@@ -1,3 +1,4 @@
+import { feeCategoryLabel, findFee } from '@/lib/fees';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import { useZodForm } from '@/hooks/useZodForm';
@@ -18,28 +19,26 @@ export default function ScheduleFeeForm({ memberId, memberCategory, onSuccess })
   const paymentType = form.watch('paymentType');
   const feeScheduleYear = form.watch('feeScheduleYear');
 
-  const matchedSchedule = feeSettings?.schedules?.find(
-    (s) => s.category === memberCategory && Number(s.year) === Number(feeScheduleYear)
-  );
-
-  let previewAmount = null;
-  if (paymentType === 'EntranceFee') {
-    previewAmount = matchedSchedule?.entranceFee ?? feeSettings?.defaultEntranceFee ?? 5000;
-  } else if (paymentType === 'AnnualFee') {
-    previewAmount = matchedSchedule?.annualFee ?? feeSettings?.defaultAnnualFee ?? 12000;
-  }
+  // P5-2: the fee schedule is the only source; no default amount.
+  const fee = feeSettings && feeScheduleYear ? findFee(feeSettings.schedules, memberCategory, feeScheduleYear) : null;
+  const previewAmount = !fee?.configured ? null : paymentType === 'EntranceFee' ? fee.entranceFee : paymentType === 'AnnualFee' ? fee.annualFee : null;
 
   return (
     <form onSubmit={form.handleSubmit((v) => mutation.mutate(omitEmpty(v)))} className="space-y-4" noValidate>
       <SelectField form={form} name="paymentType" label="Fee" options={PAYMENT_TYPES} required />
       <TextField form={form} name="feeScheduleYear" label="Fee schedule year" type="number" min="2000" max="2100" required />
       
+      {fee && !fee.configured && (
+        <p data-testid="fee-not-set" className="text-xs font-medium text-amber-700 dark:text-amber-400">
+          {fee.message}. The fee will be billed as 0 until it is set in Admin Settings.
+        </p>
+      )}
       {previewAmount !== null && (
         <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-xs flex items-center justify-between animate-in fade-in duration-150">
           <div>
             <span className="text-slate-600 dark:text-slate-400 block font-medium">Configured Chamber Fee:</span>
             <span className="text-[11px] text-slate-500">
-              {matchedSchedule ? `Tailored rate for ${memberCategory || 'category'} (${feeScheduleYear})` : 'Default chamber rate'}
+              {`Fee schedule: ${feeCategoryLabel(memberCategory)} ${feeScheduleYear}`}
             </span>
           </div>
           <span className="font-bold text-sm text-emerald-700 dark:text-emerald-400">

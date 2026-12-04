@@ -37,6 +37,7 @@ import {
   initializeParticipantBilling,
 } from '@/api/members.api';
 import { useFeeSettings } from '@/hooks/useAdminSettings';
+import { findFee } from '@/lib/fees';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
@@ -119,78 +120,35 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const resolveFeeAmount = (feeType, targetYear) => {
     const yr = parseInt(targetYear, 10) || new Date().getFullYear();
 
-    const findSchedule = (category) => {
-      const exact = schedules.find((s) => s.category === category && s.year === yr);
-      if (exact) return exact;
-      const catSchedules = schedules.filter((s) => s.category === category);
-      if (catSchedules.length > 0) {
-        catSchedules.sort((a, b) => b.year - a.year);
-        return catSchedules[0];
-      }
-      return null;
-    };
+    const source = feeSourceOf(feeType);
+    return source ? findFee(schedules, source[0], yr)[source[1]] : null; // other charges: the amount is typed in
+  };
 
+  // P5-2: the fee schedule is the only source. No active fee: no amount and "No fee set for <category> <year>".
+  const feeSourceOf = (feeType) => {
     switch (feeType) {
-      case 'EntranceFee': {
-        const sched = findSchedule(participantCategory);
-        if (sched?.entranceFee != null) return sched.entranceFee;
-        if (participantCategory === 'Corporate') return 10000;
-        if (participantCategory === 'Association') return 3000;
-        if (participantCategory === 'YouthBusinessClub') return 1000;
-        if (participantCategory === 'WomensWing') return 1000;
-        if (participantCategory === 'DifferentlyAbledNetwork') return 500;
-        if (participantCategory === 'LifeMember') return 25000;
-        return 7000; // IndividualNormal default in settings
-      }
-      case 'AnnualFee': {
-        const sched = findSchedule(participantCategory);
-        if (sched?.annualFee != null) return sched.annualFee;
-        if (participantCategory === 'Corporate') return 4000;
-        if (participantCategory === 'Association') return 1000;
-        if (participantCategory === 'YouthBusinessClub') return 2500;
-        if (participantCategory === 'WomensWing') return 2500;
-        if (participantCategory === 'DifferentlyAbledNetwork') return 1000;
-        if (participantCategory === 'LifeMember') return 5000;
-        return 1000; // IndividualNormal default in settings
-      }
-      case 'YouthBusinessClubEntranceFee': {
-        const sched = findSchedule('YouthBusinessClub');
-        return sched?.entranceFee ?? 1000;
-      }
-      case 'YouthBusinessClubSubscription': {
-        const sched = findSchedule('YouthBusinessClub');
-        return sched?.annualFee ?? 2500;
-      }
-      case 'WomensWingEntranceFee': {
-        const sched = findSchedule('WomensWing');
-        return sched?.entranceFee ?? 1000;
-      }
-      case 'WomensWingSubscription': {
-        const sched = findSchedule('WomensWing');
-        return sched?.annualFee ?? 2500;
-      }
-      case 'DifferentlyAbledNetworkEntranceFee': {
-        const sched = findSchedule('DifferentlyAbledNetwork');
-        return sched?.entranceFee ?? 500;
-      }
-      case 'DifferentlyAbledNetworkSubscription': {
-        const sched = findSchedule('DifferentlyAbledNetwork');
-        return sched?.annualFee ?? 1000;
-      }
-      case 'LifeMemberEntranceFee': {
-        const sched = findSchedule('LifeMember');
-        return sched?.entranceFee ?? 25000;
-      }
-      case 'LifeMemberSubscription': {
-        const sched = findSchedule('LifeMember');
-        return sched?.annualFee ?? 5000;
-      }
-      case 'EventSponsorship':
-        return 15000;
-      case 'OtherServiceFee':
-        return 2500;
+      case 'EntranceFee':
+        return [participantCategory, 'entranceFee'];
+      case 'AnnualFee':
+        return [participantCategory, 'annualFee'];
+      case 'YouthBusinessClubEntranceFee':
+        return ['YouthBusinessClub', 'entranceFee'];
+      case 'YouthBusinessClubSubscription':
+        return ['YouthBusinessClub', 'annualFee'];
+      case 'WomensWingEntranceFee':
+        return ['WomensWing', 'entranceFee'];
+      case 'WomensWingSubscription':
+        return ['WomensWing', 'annualFee'];
+      case 'DifferentlyAbledNetworkEntranceFee':
+        return ['DifferentlyAbledNetwork', 'entranceFee'];
+      case 'DifferentlyAbledNetworkSubscription':
+        return ['DifferentlyAbledNetwork', 'annualFee'];
+      case 'LifeMemberEntranceFee':
+        return ['LifeMember', 'entranceFee'];
+      case 'LifeMemberSubscription':
+        return ['LifeMember', 'annualFee'];
       default:
-        return 0;
+        return null;
     }
   };
 
@@ -315,7 +273,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
       const autoAmount = resolveFeeAmount(initialType, currentYear);
       setPaymentForm({
         paymentType: initialType,
-        amount: autoAmount,
+        amount: autoAmount ?? '',
         year: currentYear,
         dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         isPaidImmediately: false,
@@ -335,7 +293,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
       setPaymentForm((prev) => ({
         ...prev,
         paymentType: newFeeType,
-        amount: autoAmount,
+        amount: autoAmount ?? '',
         notes: `${prev.year} ${humanize(newFeeType)} (${categoryDisplayName})`,
       }));
     } else {
@@ -353,7 +311,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
       setPaymentForm((prev) => ({
         ...prev,
         year: newYear,
-        amount: autoAmount,
+        amount: autoAmount ?? '',
         notes: `${newYear} ${humanize(prev.paymentType)} (${categoryDisplayName})`,
       }));
     } else {
@@ -363,6 +321,12 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
       }));
     }
   };
+
+  const feeNotice = (() => {
+    const source = feeSourceOf(paymentForm.paymentType);
+    if (!source) return null;
+    return findFee(schedules, source[0], parseInt(paymentForm.year, 10) || new Date().getFullYear()).message;
+  })();
 
   // Check if the currently selected fee type is a 1-Time Entrance Fee
   const isSelectedFeeEntrance = useMemo(() => {
@@ -842,7 +806,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                     setPaymentForm((prev) => ({
                       ...prev,
                       year: currentYear,
-                      amount: autoAmount,
+                      amount: autoAmount ?? '',
                       isPaidImmediately: false,
                       notes: `${currentYear} Chamber Membership Subscription Fee (${categoryDisplayName})`,
                     }));
@@ -973,6 +937,11 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                         : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                     }`}
                   />
+                  {paymentMode === 'upcoming' && feeNotice && (
+                    <span data-testid="fee-not-set" className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5 block">
+                      {feeNotice}
+                    </span>
+                  )}
                   <span className="text-[10px] text-slate-400 mt-0.5 block">
                     {paymentMode === 'legacy'
                       ? 'Type the actual historical amount settled at that time'

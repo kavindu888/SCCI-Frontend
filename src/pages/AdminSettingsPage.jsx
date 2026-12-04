@@ -166,8 +166,9 @@ export default function AdminSettingsPage() {
     isEditing: false,
     category: 'IndividualNormal',
     year: new Date().getFullYear(),
-    entranceFee: 5000,
-    annualFee: 10000,
+    entranceFee: '',
+    annualFee: '',
+    effectiveFrom: '',
     isActive: true,
     billingTenure: 'Annual',
     feeGroup: 'Category',
@@ -387,6 +388,7 @@ export default function AdminSettingsPage() {
         year: item.year,
         entranceFee: item.entranceFee,
         annualFee: item.annualFee,
+        effectiveFrom: item.effectiveFrom ?? '',
         isActive: item.isActive ?? true,
         billingTenure: item.billingTenure || 'Annual',
         feeGroup: item.feeGroup || 'Category',
@@ -397,8 +399,9 @@ export default function AdminSettingsPage() {
         isEditing: false,
         category: 'IndividualNormal',
         year: new Date().getFullYear(),
-        entranceFee: 5000,
-        annualFee: 10000,
+        entranceFee: '',
+        annualFee: '',
+        effectiveFrom: '',
         isActive: true,
         billingTenure: 'Annual',
         feeGroup: 'Category',
@@ -416,6 +419,7 @@ export default function AdminSettingsPage() {
           year: parseInt(scheduleModal.year, 10),
           entranceFee: parseFloat(scheduleModal.entranceFee),
           annualFee: parseFloat(scheduleModal.annualFee),
+          effectiveFrom: scheduleModal.effectiveFrom || null,
           isActive: scheduleModal.isActive,
           billingTenure: scheduleModal.billingTenure,
           feeGroup: scheduleModal.feeGroup,
@@ -1805,10 +1809,11 @@ export default function AdminSettingsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label htmlFor="scheduleEntranceFee" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Entrance Fee (1-Time) *
                   </label>
                   <input
+                    id="scheduleEntranceFee"
                     type="number"
                     required
                     min={0}
@@ -1819,10 +1824,11 @@ export default function AdminSettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label htmlFor="scheduleAnnualFee" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Subscription Amount *
                   </label>
                   <input
+                    id="scheduleAnnualFee"
                     type="number"
                     required
                     min={0}
@@ -1832,6 +1838,22 @@ export default function AdminSettingsPage() {
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="scheduleEffectiveFrom" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Effective from (optional)
+                </label>
+                <input
+                  id="scheduleEffectiveFrom"
+                  type="date"
+                  value={scheduleModal.effectiveFrom}
+                  onChange={(e) => setScheduleModal({ ...scheduleModal, effectiveFrom: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                />
+                <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  Empty: from 1 January of the schedule year. Bills before this date show "No fee set".
+                </span>
               </div>
 
               <div className="flex items-center gap-2 pt-1">

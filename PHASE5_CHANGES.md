@@ -9,7 +9,7 @@ SCCI-Backend and SCCI-Frontend.
 |------|-------|
 | P5-0 Housekeeping and document rules | Done (backend + browser tests pass) |
 | P5-1 Settings engine | Done (backend + browser tests pass) |
-| P5-2 FeeService | Remaining |
+| P5-2 FeeService | Done (backend + browser tests pass) |
 | P5-3 Lifecycle engine | Remaining |
 | P5-4 Youth Club settings | Remaining |
 | P5-5 Scale engine | Remaining |
@@ -94,6 +94,34 @@ Migration `20261204164400_SettingsSectionsAndChangeLog` (adds only): `SystemSett
 Tests: `SettingsTests.cs` (seeding and defaults, role checks, field validation, version + log + history, 409, append-only
 log, preview dry run, seeding from earlier keys), `StartupTests.Default_settings_are_seeded_once`, `RoleTests`;
 browser `e2e-phase4/phase5-settings.spec.js`.
+
+## P5-2 FeeService
+
+- `Services/FeeService.cs` (`IFeeService`) is the only fee source: `MembershipFeeSchedules` (category + year), honouring
+  `isActive` and the new `effectiveFrom`. There are no default amounts anywhere (backend `AdminSettings` fee defaults,
+  the hard-coded amounts in `ParticipantsController`, the frontend fallbacks 5000 / 12000 / 10000 ... are removed).
+- No active fee: amount 0 and "No fee set for <category> <year>" (with "(the fee is inactive)" or "(the fee applies
+  from <date>)" when that is the reason).
+- Board approval (flow unchanged) bills through the FeeService. Without a fee it bills 0, the bill notes say
+  "Fee not configured: No fee set for ...; billed 0", and approval is not blocked. `POST /members/{id}/payments/schedule`
+  returns `{ payment, warning }`.
+- BR-008: once a fee is billed for a category and year, changing its amounts or its effective date returns 409.
+- `PUT /api/admin/settings/fees` takes `{ schedules }` only; a negative amount, a year outside 2000-2100, or an
+  effective date outside the fee's year returns 400.
+- Frontend: `src/lib/fees.js` (`findFee`, same rule and wording). The billing ledger and Schedule fee form show
+  "No fee set for ..." and leave the amount empty; Admin Settings -> Add Fee Schedule starts with empty amounts and has
+  "Effective from".
+
+Backend files: `Services/FeeService.cs` (new), `Models/Member.cs`, `Services/ApplicationWorkflow.cs`,
+`Controllers/MembershipApplicationsController.cs`, `Controllers/ParticipantsController.cs`,
+`Controllers/MembersController.cs`, `Controllers/AdminSettingsController.cs`, `Services/DatabaseMigrator.cs`,
+`Program.cs`. Frontend files: `src/lib/fees.js` (new), `src/components/participants/ParticipantBillingLedgerTab.jsx`,
+`src/components/members/ScheduleFeeForm.jsx`, `src/pages/AdminSettingsPage.jsx`.
+
+Migration `20261204170406_FeeEffectiveFrom` (adds only): `MembershipFeeSchedules.effectiveFrom` (nullable).
+
+Tests: `FeeServiceTests.cs` (no default, IsActive / EffectiveFrom, validation, Board approval bills 0 with the warning,
+BR-008 409), `WorkflowTests.cs`; browser `e2e-phase4/phase5-fees.spec.js`.
 
 ## How to run the tests
 
