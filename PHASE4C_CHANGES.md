@@ -9,12 +9,12 @@ Approved) is unchanged.
 | Item | State | Commits |
 | --- | --- | --- |
 | P4c-1 Documents (types, 10 MB, BR per business, bank statements 1–3, Documents tab) | Done, tested | BE 3c841ec, FE 90ea433 |
-| P4c-2 Form by participant type | Done, tested | one commit with P4c-3 (same files and migration) |
-| P4c-3 Client form fields | Done, tested | one commit with P4c-2 |
+| P4c-2 Form by participant type | Done, tested | BE e0b8a6d, FE 62d1752 (shared with P4c-3: same files and migration) |
+| P4c-3 Client form fields | Done, tested | BE e0b8a6d, FE 62d1752 |
 | P4c-4 Applications list GET has no side effects | Done, tested | BE 58b46cb, FE a90e004 |
 | P4c-5 Documents tab toast shown once | Done, tested | FE f2f7ae5 |
 | P4c-6 Detail page consistency | Done, tested | BE 84f1d0a, FE 002514d |
-| P4c-7 Tests + this file | Done | |
+| P4c-7 Tests + this file | Done | BE 16d6d6d, FE d3f40e2 |
 
 ## Changes
 
