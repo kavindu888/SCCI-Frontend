@@ -161,6 +161,30 @@ function DocumentStatus({ doc }) {
   );
 }
 
+// Real state of a core document (P4b-9). Before, both cards always showed a green tick, even with nothing on file.
+function CoreStatus({ attached, required, label, testId }) {
+  return attached ? (
+    <span
+      data-testid={testId}
+      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/80"
+    >
+      <CheckCircle2 className="h-3 w-3" /> {label} attached
+    </span>
+  ) : (
+    <span
+      data-testid={testId}
+      className={cn(
+        'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border',
+        required
+          ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700/70'
+          : 'text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700',
+      )}
+    >
+      <AlertCircle className="h-3 w-3" /> {required ? `${label} missing` : `No ${label} on file`}
+    </span>
+  );
+}
+
 function inferDocType(filename) {
   const lower = filename.toLowerCase();
   if (/proposer|seconder|recommendation|endorse/i.test(lower)) return 'ProposerEndorsement';
@@ -191,7 +215,9 @@ function readFileAsDataUrl(file) {
 // In-memory cache for live preview of uploaded documents within current session
 export const sessionFileCache = new Map();
 
-export default function DocumentChecklist({ application, participant = null, editable }) {
+export default function DocumentChecklist({ application, participant: participantProp = null, editable }) {
+  // The application page passes no participant; the application response carries it.
+  const participant = participantProp ?? application.participant ?? null;
   const queryClient = useQueryClient();
   const docs = application.supportingDocuments ?? [];
   const form = useZodForm(attachDocumentSchema, {
@@ -226,6 +252,21 @@ export default function DocumentChecklist({ application, participant = null, edi
   const nicNo = participant?.individualProfile?.nic || participant?.identifier;
   const nicDoc = participant?.individualProfile?.nicDocumentUrl || participant?.nicDocumentUrl;
   const passportDoc = participant?.individualProfile?.passportDocumentUrl || participant?.passportDocumentUrl;
+
+  // The API's coreDocument is the record the eligibility rule reads (participant upload or application document), so
+  // this card and the "Required documents" check in step 5 always agree.
+  const core = application.coreDocument;
+  const isIndividual = core ? core.kind === 'Identity' : participant?.type === 'Individual';
+  const identityAttached = isIndividual && core ? core.attached : Boolean(nicDoc || passportDoc);
+  const brAttached = !isIndividual && core
+    ? core.attached
+    : Boolean(participant?.businessProfiles?.some((b) => b.brDocumentUrl));
+  const refreshAfterUpload = () => {
+    queryClient.invalidateQueries({ queryKey: ['participant', participant.id] });
+    queryClient.invalidateQueries({ queryKey: ['participants'] });
+    // eligibility is part of the application response: without this, step 5 kept saying "Missing: NIC or passport copy"
+    queryClient.invalidateQueries({ queryKey: ['application', application.id] });
+  };
 
   const handleFilesAdded = async (filesList) => {
     if (!filesList || filesList.length === 0) return;
@@ -283,8 +324,7 @@ export default function DocumentChecklist({ application, participant = null, edi
           await participantsApi.updateBusinessProfile(participant.id, primaryBusiness.id, {
             brDocumentUrl: dataUrl,
           });
-          queryClient.invalidateQueries({ queryKey: ['participant', participant.id] });
-          queryClient.invalidateQueries({ queryKey: ['participants'] });
+          refreshAfterUpload();
           toast.success('BR certificate image attached and verified in database!');
         } else {
           toast.success('BR certificate image loaded for preview!');
@@ -310,8 +350,7 @@ export default function DocumentChecklist({ application, participant = null, edi
           await participantsApi.updateParticipant(participant.id, {
             nicDocumentUrl: dataUrl,
           });
-          queryClient.invalidateQueries({ queryKey: ['participant', participant.id] });
-          queryClient.invalidateQueries({ queryKey: ['participants'] });
+          refreshAfterUpload();
           toast.success('Identity document updated successfully in database!');
         } else {
           toast.success('Identity document loaded for preview!');
@@ -406,13 +445,13 @@ export default function DocumentChecklist({ application, participant = null, edi
             </div>
             <div>
               <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                Core Intake Documents (Auto-Verified)
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 lowercase first-letter:uppercase">
-                  ✓ Verified from Profile
-                </span>
+                Core Intake Documents
               </h4>
               <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                Core statutory and identity verification records already provided in Steps 1 &amp; 2. No re-upload required for General Membership.
+                {isIndividual
+                  ? 'The NIC or passport copy uploaded in Step 1. If it is missing, attach it here.'
+                  : 'The business registration certificate from Step 2. If it is missing, attach it here.'}
+                {core?.source ? ` On file: ${core.source}.` : ''}
               </p>
             </div>
           </div>
@@ -438,9 +477,7 @@ export default function DocumentChecklist({ application, participant = null, edi
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/80">
-                <CheckCircle2 className="h-3 w-3" /> Step 2 BR
-              </span>
+              <CoreStatus attached={brAttached} required={!isIndividual} label="BR" testId="core-br-status" />
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -479,6 +516,7 @@ export default function DocumentChecklist({ application, participant = null, edi
                     className="hidden"
                     accept=".pdf,.png,.jpg,.jpeg,.webp"
                     onChange={handleUploadBrFile}
+                    aria-label="Attach business registration certificate"
                   />
                   <UploadCloud className="h-3 w-3" /> {!brFileName?.startsWith('data:') && !sessionFileCache.get(brFileName) ? 'Attach Scan' : 'Replace'}
                 </label>
@@ -505,9 +543,7 @@ export default function DocumentChecklist({ application, participant = null, edi
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/80">
-                <CheckCircle2 className="h-3 w-3" /> Step 1 NIC
-              </span>
+              <CoreStatus attached={identityAttached} required={isIndividual} label="NIC" testId="core-identity-status" />
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -546,8 +582,9 @@ export default function DocumentChecklist({ application, participant = null, edi
                     className="hidden"
                     accept=".pdf,.png,.jpg,.jpeg,.webp"
                     onChange={handleUploadNicFile}
+                    aria-label="Attach NIC or passport copy"
                   />
-                  <UploadCloud className="h-3 w-3" /> Replace
+                  <UploadCloud className="h-3 w-3" /> {identityAttached ? 'Replace' : 'Attach NIC'}
                 </label>
               </div>
             </div>

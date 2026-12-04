@@ -110,7 +110,8 @@ export const useRegisterOrganisation = ({ onSuccess } = {}) =>
 export const useRegisterBusinessProfile = (participantId, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: (payload) => participantsApi.registerBusinessProfile(participantId, payload),
-    invalidate: () => [['participant', participantId]],
+    // establishment dates and the BR certificate feed the eligibility checks shown with the application
+    invalidate: () => [['participant', participantId], ['application']],
     success: 'Business profile saved successfully!',
     onSuccess,
   });
@@ -160,7 +161,8 @@ export const useUpdateRepresentative = (participantId, { onSuccess } = {}) =>
 export const useUpdateParticipant = (id, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: (payload) => participantsApi.updateParticipant(id, payload),
-    invalidate: () => [['participant', id], ['participants']],
+    // district and the NIC/passport copy feed the eligibility checks shown with the application (P4b-9)
+    invalidate: () => [['participant', id], ['participants'], ['application']],
     success: 'Participant details updated successfully!',
     onSuccess,
   });
@@ -195,7 +197,7 @@ export const useUpdateBusinessProfile = (participantId, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: ({ businessProfileId, ...payload }) =>
       participantsApi.updateBusinessProfile(participantId, businessProfileId, payload),
-    invalidate: () => [['participant', participantId]],
+    invalidate: () => [['participant', participantId], ['application']],
     success: 'Business profile updated successfully!',
     onSuccess,
   });

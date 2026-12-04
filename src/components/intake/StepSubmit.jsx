@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, ExternalLink, KeyRound, RefreshCw, User, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -114,6 +115,13 @@ function Summary({ application, participant }) {
 // rules as the application page); everyone else ends with "what happens next" and a link to the application.
 export default function StepSubmit({ application, participant, onStartAnother, onBack }) {
   const { can, isAdmin } = useCurrentUser();
+  const queryClient = useQueryClient();
+  // The eligibility checks come with the application. Re-read them on arrival, so a document added on an earlier
+  // step (or in another tab) is never reported missing here (P4b-9).
+  const applicationId = application?.id;
+  useEffect(() => {
+    if (applicationId) queryClient.invalidateQueries({ queryKey: ['application', applicationId] });
+  }, [applicationId, queryClient]);
   if (!application) return <Skeleton className="h-48 w-full rounded-xl" />;
 
   const status = normalizeStatus(application.status);

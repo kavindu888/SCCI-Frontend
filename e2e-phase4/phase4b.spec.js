@@ -79,3 +79,36 @@ test('P4b-8: an Individual is offered only General Membership and Women Entrepre
   expect(refused.status).toBe(400);
   expectNoConsoleErrors(errors);
 });
+
+test('P4b-9: the NIC from step 1 shows as attached in step 4 and passes the documents rule in step 5', async ({ page }) => {
+  const errors = await openAs(page, token);
+  await registerIndividualInIntake(page, { name: `P4b NIC ${stamp()}`, withNic: true });
+  await draftGeneralMembership(page);
+
+  await expect(page.getByTestId('core-identity-status')).toHaveText('NIC attached');
+  await expect(page.getByText('On file: NIC copy on the participant record.')).toBeVisible();
+
+  await page.getByRole('button', { name: /Continue to submit/ }).click();
+  await expect(documentsCheck(page)).toContainText('All required documents are attached.');
+  await expect(page.getByTestId('eligibility-checks')).not.toContainText('NIC or passport copy');
+  expectNoConsoleErrors(errors);
+});
+
+test('P4b-9: a NIC attached in step 4 counts in step 5 at once (it used to stay "Missing")', async ({ page }) => {
+  const errors = await openAs(page, token);
+  await registerIndividualInIntake(page, { name: `P4b Late NIC ${stamp()}`, withNic: false });
+  await draftGeneralMembership(page);
+
+  // Without a NIC the card no longer pretends it is there.
+  await expect(page.getByTestId('core-identity-status')).toHaveText('NIC missing');
+  await page.getByRole('button', { name: /Continue to submit/ }).click();
+  await expect(documentsCheck(page)).toContainText('Missing: NIC or passport copy.');
+
+  await page.getByRole('button', { name: 'Back to application' }).click();
+  await page.getByLabel('Attach NIC or passport copy').setInputFiles({ name: 'nic.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.getByTestId('core-identity-status')).toHaveText('NIC attached');
+
+  await page.getByRole('button', { name: /Continue to submit/ }).click();
+  await expect(documentsCheck(page)).toContainText('All required documents are attached.');
+  expectNoConsoleErrors(errors);
+});

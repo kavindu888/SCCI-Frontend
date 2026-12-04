@@ -581,6 +581,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
               <input
                 ref={nicInputRef}
                 type="file"
+                aria-label="NIC / ID card copy"
                 accept="image/*,.pdf"
                 onChange={handleNicFileChange}
                 className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
@@ -627,6 +628,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
               <input
                 ref={passportInputRef}
                 type="file"
+                aria-label="Passport copy"
                 accept="image/*,.pdf"
                 onChange={handlePassportFileChange}
                 className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
