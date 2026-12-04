@@ -41,9 +41,10 @@ export default function ParticipantDocumentsTab({ participant, onUpdated }) {
   const [isSubmittingNew, setIsSubmittingNew] = useState(false);
 
   const fileInputRef = useRef(null);
+  // One toast per update: the hook shows it (P4c-5; it used to be shown twice).
   const updateParticipantMutation = useUpdateParticipant(participant?.id, {
+    success: 'Document updated.',
     onSuccess: () => {
-      toast.success('Document updated successfully in participant profile!');
       setEditingTarget(null);
       if (onUpdated) onUpdated();
     },

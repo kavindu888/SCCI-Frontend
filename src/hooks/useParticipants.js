@@ -145,11 +145,11 @@ export const useAddRepresentative = (participantId, { onSuccess } = {}) =>
     onSuccess,
   });
 
-export const useEnrollInWing = (participantId, { onSuccess } = {}) =>
+export const useEnrollInWing = (participantId, { onSuccess, success = 'Wing enrolment completed successfully!' } = {}) =>
   useApiMutation({
     mutationFn: (payload) => participantsApi.enroll(participantId, payload),
     invalidate: () => [['participant', participantId]],
-    success: 'Wing enrolment completed successfully!',
+    success,
     onSuccess,
   });
 export const useUpdateRepresentative = (participantId, { onSuccess } = {}) =>
@@ -161,12 +161,13 @@ export const useUpdateRepresentative = (participantId, { onSuccess } = {}) =>
     onSuccess,
   });
 
-export const useUpdateParticipant = (id, { onSuccess } = {}) =>
+// success: the one toast shown on success (callers must not toast again in onSuccess).
+export const useUpdateParticipant = (id, { onSuccess, success = 'Participant details updated successfully!' } = {}) =>
   useApiMutation({
     mutationFn: (payload) => participantsApi.updateParticipant(id, payload),
     // district and the NIC/passport copy feed the eligibility checks shown with the application (P4b-9)
     invalidate: () => [['participant', id], ['participants'], ['application']],
-    success: 'Participant details updated successfully!',
+    success,
     onSuccess,
   });
 

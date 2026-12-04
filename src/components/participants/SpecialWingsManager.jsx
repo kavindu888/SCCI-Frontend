@@ -4,7 +4,6 @@ import { Award, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Edit3, Externa
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LoadingButton } from '@/components/common/LoadingButton';
-import toast from 'react-hot-toast';
 import WingEnrollmentForm from './WingEnrollmentForm';
 import { formatDate, formatDuration, humanize } from '@/lib/formatters';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -85,8 +84,8 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
   });
 
   const updateFeeMutation = useEnrollInWing(participant.id, {
+    success: 'Club membership fee payment recorded.',
     onSuccess: () => {
-      toast.success('Club membership fee payment recorded successfully!');
       setRecordingPaymentWing(null);
       if (onEnrolled) onEnrolled();
     },
