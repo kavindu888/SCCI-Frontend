@@ -112,3 +112,101 @@ test('P4b-9: a NIC attached in step 4 counts in step 5 at once (it used to stay 
   await expect(documentsCheck(page)).toContainText('All required documents are attached.');
   expectNoConsoleErrors(errors);
 });
+
+test('P4b-10: fresh Individual: override submit, Committee, Board, member code and bill', async ({ page }) => {
+  await setFee(api, 'IndividualNormal', 2000, 1500);
+  const fees = await api.get('/admin/settings/fees');
+  const fee = (fees.schedules ?? fees.feeSchedules ?? fees).find((s) => s.category === 'IndividualNormal' && s.year === YEAR);
+  const expectedBill = Number(fee.entranceFee) + Number(fee.annualFee);
+
+  const name = `P4b Flow ${stamp()}`;
+  const errors = await openAs(page, token);
+  await registerIndividualInIntake(page, { name, withNic: true });
+  await draftGeneralMembership(page);
+  await page.getByRole('button', { name: /Continue to submit/ }).click();
+
+  // Submit: rules are not met (no proposer, reasons, ...), so the admin overrides with a reason.
+  const submit = page.getByRole('button', { name: 'Submit for review with override' });
+  await expect(submit).toBeDisabled();
+  await page.getByLabel(/Administrator override reason/).fill('Founding member of the Ratnapura traders; papers verified');
+  await submit.click();
+
+  // Item 10: the intake says what happens next and opens the review screen.
+  const banner = page.getByTestId('submitted-banner');
+  await expect(banner).toContainText('Submitted, awaiting Committee decision');
+  await banner.getByRole('link', { name: 'Open application review' }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]{36}$/);
+  const appId = page.url().split('/').pop();
+  await expect(currentStatus(page)).toContainText('Under review');
+
+  // Committee approves (meeting number and date), with the override reason the rules still need.
+  const committee = page.getByTestId('committee-decision');
+  await committee.getByLabel('Meeting reference').fill('MDC 04/2026');
+  await committee.getByLabel('Meeting date').fill('2026-12-02');
+  await committee.getByLabel(/Administrator override reason/).fill('Committee accepts the paper records');
+  await committee.getByRole('button', { name: 'Record Committee decision' }).click();
+  await expect(currentStatus(page)).toContainText('Committee approved');
+
+  // Board approves: member code SCCI-M-YYYY-NNNN and the first bill.
+  const board = page.getByTestId('board-decision');
+  await board.getByLabel('Meeting reference').fill('BOD 12/2026');
+  await board.getByLabel('Meeting date').fill('2026-12-03');
+  await board.getByLabel(/Administrator override reason/).fill('Board confirms the Committee decision');
+  await board.getByRole('button', { name: 'Record Board decision' }).click();
+  const summary = page.getByTestId('approved-summary').first();
+  await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
+  await expect(summary).toContainText(`First bill: ${money(expectedBill)}`);
+
+  expectNoConsoleErrors(errors);
+});
+
+test('P4b-10: Pending further information needs a reason, then the application is resubmitted', async ({ page }) => {
+  const { appId } = await individualDraft(`P4b Info ${stamp()}`);
+  const errors = await openAs(page, token);
+  await page.goto(`/applications/${appId}`);
+
+  await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
+  await page.getByLabel(/Administrator override reason/).fill('Walk-in applicant, documents to follow');
+  await page.getByRole('button', { name: 'Submit for review with override' }).click();
+  await expect(currentStatus(page)).toContainText('Under review');
+
+  const committee = page.getByTestId('committee-decision');
+  await committee.getByRole('radio', { name: 'Pending further information' }).click();
+  const record = committee.getByRole('button', { name: 'Record Committee decision' });
+  await expect(record).toBeDisabled();
+  await committee.getByLabel('Reason (required)').fill('Provide six months of bank statements');
+  await record.click();
+  await expect(currentStatus(page)).toContainText('Pending further information');
+  await expect(page.getByTestId('status-timeline')).toContainText('Reason: Provide six months of bank statements');
+
+  // Resubmit (the rules still fail, so the override reason is asked again).
+  await page.getByLabel(/Administrator override reason/).fill('Bank statements received at the counter');
+  await page.getByRole('button', { name: 'Resubmit for review with override' }).click();
+  await expect(currentStatus(page)).toContainText('Under review');
+  await expect(page.getByTestId('activity-log')).toContainText('Resubmitted for review');
+  expectNoConsoleErrors(errors);
+});
+
+test('P4b-10: Not approved needs a reason and closes the application', async ({ page }) => {
+  const { appId } = await individualDraft(`P4b Closed ${stamp()}`);
+  await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Test applicant' });
+  const errors = await openAs(page, token);
+  await page.goto(`/applications/${appId}`);
+
+  const committee = page.getByTestId('committee-decision');
+  await committee.getByRole('radio', { name: 'Not approved' }).click();
+  const record = committee.getByRole('button', { name: 'Record Committee decision' });
+  await expect(record).toBeDisabled();
+  await committee.getByLabel('Reason (required)').fill('Applicant is not based in Sabaragamuwa');
+  await record.click();
+
+  await expect(currentStatus(page)).toContainText('Not approved');
+  await expect(page.getByTestId('status-timeline')).toContainText('Reason: Applicant is not based in Sabaragamuwa');
+  // Closed: no decision forms, no way to submit again.
+  await expect(page.getByTestId('committee-decision')).toHaveCount(0);
+  await expect(page.getByTestId('board-decision')).toHaveCount(0);
+  await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
+  await expect(page.getByRole('button', { name: /Submit for review|Resubmit for review/ })).toHaveCount(0);
+  await expect(api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'again' })).rejects.toThrow(/400/);
+  expectNoConsoleErrors(errors);
+});

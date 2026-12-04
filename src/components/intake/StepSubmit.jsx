@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, ExternalLink, KeyRound, RefreshCw, User, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleX, ExternalLink, KeyRound, RefreshCw, User, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +14,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useAdminOverrideActivate } from '@/hooks/useMembershipApplications';
 import { normalizeStatus } from '@/lib/applicationStatus';
-import { formatDate, humanize, todayDateOnly } from '@/lib/formatters';
+import { applicationStatusLabel, formatDate, humanize, todayDateOnly } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 
 const P = PERMISSIONS.Application;
@@ -71,11 +71,11 @@ function LegacyActivation({ application }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="legacy-no">Existing membership number (optional)</Label>
-            <Input id="legacy-no" value={membershipNo} onChange={(e) => setMembershipNo(e.target.value)} placeholder="Blank: next SCCI-M-YYYY-NNNN" />
+            <Input id="legacy-no" autoCase={false} value={membershipNo} onChange={(e) => setMembershipNo(e.target.value)} placeholder="Blank: next SCCI-M-YYYY-NNNN" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="legacy-ref">Approval reference (optional)</Label>
-            <Input id="legacy-ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Minutes or file reference" />
+            <Input id="legacy-ref" autoCase={false} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Minutes or file reference" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="legacy-date">Approval date</Label>
@@ -190,15 +190,34 @@ export default function StepSubmit({ application, participant, onStartAnother, o
     );
   }
 
+  // What the application waits for now (the approval flow is Committee, then Board).
+  const waiting = {
+    UnderReview: 'Submitted, awaiting Committee decision',
+    CommitteeApproved: 'Committee approved, awaiting Board decision',
+    Rejected: 'Not approved. The application is closed.',
+  }[status] ?? applicationStatusLabel(status);
+
   return (
     <div className="space-y-6">
       <Section title="Step 5: Submit" description="The application is in review.">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-500/40 dark:bg-emerald-500/10">
+        <div
+          data-testid="submitted-banner"
+          role="status"
+          className={
+            status === 'Rejected'
+              ? 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 dark:border-rose-500/40 dark:bg-rose-500/10'
+              : 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-500/40 dark:bg-emerald-500/10'
+          }
+        >
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+            {status === 'Rejected' ? (
+              <CircleX className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+            ) : (
+              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+            )}
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-slate-900 dark:text-white">Application submitted</h3>
+                <h3 className="font-semibold text-slate-900 dark:text-white">{waiting}</h3>
                 <ApplicationStatusBadge status={application.status} />
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -207,12 +226,12 @@ export default function StepSubmit({ application, participant, onStartAnother, o
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onStartAnother} className="gap-1.5">
+            <Button size="sm" variant="outline" onClick={onStartAnother} className="gap-1.5">
               <UserPlus className="h-4 w-4" /> Register another applicant
             </Button>
-            <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Button asChild size="sm" className="gap-1.5">
               <Link to={`/applications/${application.id}`}>
-                <ExternalLink className="h-3.5 w-3.5" /> Open application
+                <ExternalLink className="h-3.5 w-3.5" /> Open application review
               </Link>
             </Button>
           </div>

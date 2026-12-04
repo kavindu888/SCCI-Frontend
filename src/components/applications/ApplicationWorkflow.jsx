@@ -374,7 +374,8 @@ export function DecisionForm({ application, stage, onDone }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${idp}-meeting`}>Meeting reference</Label>
-          <Input id={`${idp}-meeting`} value={meetingNo} onChange={(e) => setMeetingNo(e.target.value)} placeholder="e.g. MDC 12/2026" />
+          {/* a reference code: kept exactly as typed (no automatic title case, which turned "MDC" into "Mdc") */}
+          <Input id={`${idp}-meeting`} autoCase={false} value={meetingNo} onChange={(e) => setMeetingNo(e.target.value)} placeholder="e.g. MDC 12/2026" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${idp}-date`}>Meeting date</Label>
