@@ -12,6 +12,11 @@ Release 1 scope: Dashboard, New Intake, Applications (Active and Deactivated), A
 - [x] P4-5 New Intake: 5 steps, wing chips, quick registration kept; fields save and reload (frontend 4747116)
 - [x] P4-6 Applications: Active and Deactivated tabs, search, filters, chips, open (frontend 1965689)
 - [x] P4-7 Header shows "Role: Admin" (frontend c89f04e; checked in the browser tests)
+- [x] P4b-8 New Intake step 4 offers only the categories of the participant type (API enforces it too)
+- [x] P4b-9 Eligibility "NIC or passport copy" reads the same record as step 4; step 5 no longer shows a stale result
+- [x] P4b-10 After submit: "Submitted, awaiting Committee decision" with a link to the review screen; full flow checked in the browser
+- [x] P4b-11 Participant page, Applications tab, "Logs (n)": the real ApprovalSteps in three groups
+- [x] P4b-12 Dashboard "Awaiting decision" card with real counts, linked to the filtered Applications list
 
 ## Changes
 
@@ -72,6 +77,42 @@ Release 1 scope: Dashboard, New Intake, Applications (Active and Deactivated), A
 - Filter chip remove buttons, the standing select and the district select have accessible names.
 - Browser test `e2e-phase4/applications.spec.js`: tabs, search, district filter chip add/remove, no-match empty state and reset, deactivated row with Activate, Open to the participant record, no console errors.
 
+## Phase 4b addendum (items 8 to 12)
+
+The approval flow is locked by the client and was not changed: Intake, Submit (eligibility), Committee, Board, Approved (member code and bill). "Not approved" and "Pending further information" both need a reason. Every step is logged with the user, the time, the status change, the reason and the meeting number.
+
+### P4b-8 Categories by participant type
+- Step 4 lists only the categories valid for the participant: Individual: General Membership, Women Entrepreneur; Organisation: Corporate Enterprise; Association: Association, Approved Association. An organisation's only category is preselected. The standalone New Application page uses the same rule.
+- The API refuses a mismatch on draft and on edit (400, for example "Corporate is not available for individual applicants. Choose Individual, Individual (Women)."). Older special categories (Life Member, Youth Business Club, Differently Abled) are not checked.
+- Tests: `CategoryRuleTests` (13). Browser: an Individual is offered exactly General Membership and Women Entrepreneur.
+
+### P4b-9 Eligibility NIC bug
+- Cause, reproduced in the browser: the NIC was saved, but step 5 showed the eligibility result that came with the application when it was first loaded. Uploading or replacing the NIC refreshed only the participant, never the application, so step 5 kept saying "Missing: NIC or passport copy". Step 4 made it look right: its "Step 1 NIC" tick was hard-coded green, with or without a file.
+- Fix (API): one lookup, `CoreDocuments.For`, finds the NIC/passport copy (individuals) or the BR certificate (organisations) on the participant record or among the application's documents. The eligibility rule uses it, and the application response returns its result as `coreDocument` (`attached`, `source`).
+- Fix (frontend): step 4 shows `coreDocument` ("NIC attached" or "NIC missing", and where the copy is on file). Uploads in step 4, participant edits and business-profile changes refresh the application. Step 5 reloads the checks when it opens.
+- Tests: `IdentityDocumentTests` (7: NIC at registration, none, uploaded after the draft, passport, NIC or passport attached to the application, submit uses the same rule). Browser: a NIC from step 1 passes in step 5; a NIC attached in step 4 counts in step 5 at once.
+
+### P4b-10 After submit
+- Step 5 shows "Submitted, awaiting Committee decision" ("Committee approved, awaiting Board decision" / "Not approved. The application is closed.") with **Open application review**, which opens the application on its review step.
+- Meeting references (and the legacy membership number and approval reference) are kept exactly as typed. The shared text input title-cased them, so "MDC 04/2026" was saved as "Mdc 04/2026".
+- Browser, fresh Individual: Step 1 with the NIC copy, Submit with an admin override reason, Committee approves (meeting MDC 04/2026, date), Board approves, member code `SCCI-M-YYYY-NNNN` and the first bill are shown. Also "Pending further information" (reason required, then resubmitted) and "Not approved" (reason required; no decision forms or submit afterwards; the API refuses a new submit).
+
+### P4b-11 Audit log on the participant page
+- Applications tab, **Logs (n)**: n is the number of ApprovalSteps. Three groups: **Eligibility screening** (submitted or resubmitted, admin overrides with their reason, where they happened and the rules not met), **Committee deliberations**, **Board governance** (decision, member created and the billing result, administrator activation). Each entry shows the user, time, status change, meeting number and date, and the reason.
+- Before, the groups looked for step types that are no longer written, so submissions, overrides and billing never appeared and no user was shown. The row's status and eligibility columns now read the same steps (Awaiting Committee decision, Awaiting Board decision, the reason for Pending further information or Not approved, Admin override).
+- Browser test: the full flow above, then the participant page shows `Logs (7)` with all three groups and every entry naming the user and time.
+
+### P4b-12 Dashboard "Awaiting decision"
+- `GET /api/dashboard/awaiting-decision` returns `{ underReview, committeeApproved, needsMoreInformation }`: active applicants per stage, with older stored statuses counted as their Release 1 stage.
+- `GET /api/participants?applicationStatus=UnderReview|CommitteeApproved|NeedsMoreInformation` filters the Applications list to the same applicants (400 for other values), so each count and its list agree.
+- Dashboard card (overview tab, under the KPI cards): Under review (Awaiting Committee), Awaiting Board, Pending further information. Each opens the Applications list with an "Application: ..." chip that can be removed. The counts refresh with every submit or decision. The full Dashboard stays in Phase 6.
+- Tests: `AwaitingDecisionTests` (3). Browser: card counts equal the API, and "Awaiting Board" opens the filtered list containing the applicant.
+
+### Phase 4b test results
+- Backend `dotnet test Scci.slnx`: 107 passed.
+- Browser `playwright.phase4.config.js`: 13 passed, 1 skipped (P4-4 "fee not configured" skips by design once that fee is billed in the throwaway database).
+- If another copy of the API is running from `bin/` (it locks `Scci.MembershipApi.exe`), build and test with `--artifacts-path obj/p4b-artifacts`.
+
 ## How to run the browser tests
 
 Throwaway database only. See the header of `playwright.phase4.config.js` (SCCI-Frontend): start the API on `scci_p4_e2e` at port 5100, Vite at 5174, then `PW_CHANNEL=msedge npx playwright test -c playwright.phase4.config.js`.
@@ -80,6 +121,8 @@ Throwaway database only. See the header of `playwright.phase4.config.js` (SCCI-F
 
 - **Client forms not available (item 5).** The task says New Intake fields must follow "the 3 client forms". Those forms are not in SCCI-Backend, SCCI-Frontend or the old monorepo, so fields were neither added nor removed; the current fields were made to save and reload correctly. Needed: the three forms (General Member, Corporate, Association) to compare field by field.
 - **Backend has no dev branch by design.** SCCI-Backend commit `7a42ac5` removed the dev branch on purpose; `DEV_SD` was created anyway because the task requires it. Pushes to `DEV_SD` and `release/r1-phase4` were accepted in both repos (no permission blocker).
+
+- **Phase 4b items 1 to 7 not found.** The addendum continues a Phase 4b list whose items 1 to 7 are in neither repo nor this file; only items 8 to 12 were done.
 
 ## Known limits
 
