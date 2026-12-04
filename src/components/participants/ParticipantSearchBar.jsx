@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -192,8 +192,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
 export default function ParticipantSearchBar({ onSelect }) {
   const { can } = useCurrentUser();
   const allowed = can(PERMISSIONS.Participant.Search);
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const statusFromUrl = searchParams.get('status');
   // The menu entry decides the list: Active Accounts or Deactivated Accounts. Clearing filters keeps it.
   const pageStatus = statusFromUrl === 'inactive' ? 'inactive' : 'active';
@@ -216,16 +215,24 @@ export default function ParticipantSearchBar({ onSelect }) {
     setPage(1);
   }, [statusFromUrl]);
 
-  const handleAccountActivated = (p) => {
-    setFilters((prev) => ({ ...prev, status: 'active' }));
-    navigate('/participants');
+  // The activated account leaves this list (the query is refreshed); the user stays on the tab they were working in.
+  const handleAccountActivated = () => {};
+
+  // The tab owns the account status: choosing a status in the drawer switches the tab.
+  const showTab = (status) => {
+    const next = new URLSearchParams(searchParams);
+    if (status === 'inactive') next.set('status', 'inactive');
+    else next.delete('status');
+    setSearchParams(next);
   };
 
   const activeFilterCount = countActiveFilters(filters);
 
   const handleApplyFilters = (newFilters) => {
-    setFilters(newFilters);
+    const status = newFilters.status === 'inactive' ? 'inactive' : 'active';
+    setFilters({ ...newFilters, status });
     setPage(1);
+    if (!onSelect && status !== pageStatus) showTab(status);
   };
 
   const handleRemoveFilter = (key) => {
@@ -411,6 +418,7 @@ export default function ParticipantSearchBar({ onSelect }) {
             }}
             className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 shadow-xs cursor-pointer"
             title="Filter by Membership Standing & Status"
+            aria-label="Membership standing"
           >
             <option value="All">Standing: All Accounts</option>
             <option value="Member">🟢 Active Members</option>
@@ -558,6 +566,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('type')}
+                aria-label="Remove type filter"
                 className="hover:text-blue-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -579,6 +588,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('memberStatus')}
+                aria-label="Remove memberStatus filter"
                 className="hover:text-emerald-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -594,6 +604,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('wing')}
+                aria-label="Remove wing filter"
                 className="hover:text-purple-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -607,6 +618,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('businessCategory')}
+                aria-label="Remove businessCategory filter"
                 className="hover:text-indigo-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -620,6 +632,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('businessScale')}
+                aria-label="Remove businessScale filter"
                 className="hover:text-indigo-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -633,6 +646,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('gender')}
+                aria-label="Remove gender filter"
                 className="hover:text-cyan-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -646,6 +660,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('district')}
+                aria-label="Remove district filter"
                 className="hover:text-amber-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -659,6 +674,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('dsDivision')}
+                aria-label="Remove dsDivision filter"
                 className="hover:text-amber-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -672,6 +688,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               <button
                 type="button"
                 onClick={() => handleRemoveFilter('gnDivision')}
+                aria-label="Remove gnDivision filter"
                 className="hover:text-amber-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
@@ -708,13 +725,17 @@ export default function ParticipantSearchBar({ onSelect }) {
           icon={Users}
           title={
             activeFilterCount > 0 || debouncedSearch
-              ? 'No participants found matching active filters'
-              : 'No participants registered yet'
+              ? `No ${pageStatus === 'inactive' ? 'deactivated' : 'active'} accounts match your search`
+              : pageStatus === 'inactive'
+                ? 'No deactivated accounts'
+                : 'No active accounts yet'
           }
           description={
             activeFilterCount > 0 || debouncedSearch
-              ? 'Try relaxing your search terms or resetting the filter drawer to view all records.'
-              : 'Register a new participant to begin processing membership records.'
+              ? 'Check the spelling, or clear the search and filters to see every account on this tab.'
+              : pageStatus === 'inactive'
+                ? 'Accounts you deactivate appear here, and can be activated again at any time.'
+                : 'Register a participant to start a membership application.'
           }
         >
           {(activeFilterCount > 0 || debouncedSearch) && (
@@ -729,12 +750,20 @@ export default function ParticipantSearchBar({ onSelect }) {
               Reset All Filters
             </Button>
           )}
-          <Button size="sm" asChild className="gap-1.5">
-            <Link to="/intake/new">
-              <UserPlus className="h-4 w-4" />
-              Register New Participant
-            </Link>
-          </Button>
+          {pageStatus === 'inactive' ? (
+            !onSelect && (
+              <Button size="sm" variant="outline" type="button" onClick={() => showTab('active')}>
+                View active accounts
+              </Button>
+            )
+          ) : (
+            <Button size="sm" asChild className="gap-1.5">
+              <Link to="/intake/new">
+                <UserPlus className="h-4 w-4" />
+                Register New Participant
+              </Link>
+            </Button>
+          )}
         </EmptyState>
       ) : (
         <div className="space-y-3">

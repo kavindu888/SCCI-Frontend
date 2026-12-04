@@ -366,6 +366,7 @@ export default function UnifiedFilterDrawer({
                   <select
                     value={draft.district}
                     onChange={(e) => handleChange('district', e.target.value)}
+                    aria-label="District"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
                     <option value="All">All Districts</option>

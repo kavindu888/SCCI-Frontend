@@ -23,6 +23,7 @@ export function apiClient(request, token) {
     get: (p) => call('get', p),
     post: (p, d) => call('post', p, d ?? {}),
     put: (p, d) => call('put', p, d ?? {}),
+    patch: (p, d) => call('patch', p, d ?? {}),
     del: (p) => call('delete', p),
   };
 }
