@@ -1,0 +1,733 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens as HSL triplets: tailwind.config.js wraps them as hsl(var(--token)), which is also what
+   lets opacity modifiers like bg-primary/90 work. (shadcn's CLI generated oklch() values here, which
+   are invalid inside hsl() and made dialogs/popovers transparent.) */
+@layer base {
+  :root {
+    --background: 240 10% 4%;
+    --foreground: 0 0% 98%;
+    --card: 240 8% 6%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 8% 6%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 6% 12%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 6% 14%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 240 6% 14%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 16%;
+    --input: 240 6% 16%;
+    --ring: 217 91% 60%;
+    --radius: 0.5rem;
+  }
+
+  html.light {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222 47% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221 83% 53%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  /* Eliminate white flash before React mounts — html + body both locked to dark canvas */
+  html {
+    background-color: #090b10;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    background-color: #090b10;
+    font-family: 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  html.light body {
+    background-color: #f1f5f9;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Glassmorphic Theme Engine — ambient dark canvas
+   ═══════════════════════════════════════════════════════════════════ */
+body.glass-canvas {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(58, 134, 255, 0.12), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(0, 245, 212, 0.08), transparent 45%),
+    #070D1E;
+  background-attachment: fixed;
+  min-height: 100vh;
+  color: #ffffff;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   App Shell — persistent canvas for authenticated pages (Neutral Corporate Palette)
+   ═══════════════════════════════════════════════════════════════════ */
+/* ── Dark Mode Shell Canvas (Default: Deep Neutral Dark Slate / Near-Black) ── */
+body.shell-canvas {
+  background: #090b10;
+  background-attachment: fixed;
+  min-height: 100vh;
+  color: #f1f5f9;
+
+  --background: 240 10% 4%;
+  --foreground: 0 0% 98%;
+  --card: 240 8% 6%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 8% 6%;
+  --popover-foreground: 0 0% 98%;
+  --border: 240 5% 15%;
+  --input: 240 5% 15%;
+  --muted: 240 6% 11%;
+  --muted-foreground: 240 5% 65%;
+  --accent: 240 5% 15%;
+  --accent-foreground: 0 0% 98%;
+  --ring: 215 20% 65%;
+}
+
+/* ── Light Mode Shell Canvas (Clean Off-White / Gray) ── */
+html:not(.dark) body.shell-canvas,
+html.light body.shell-canvas {
+  background: #f1f5f9;
+  background-attachment: fixed;
+  min-height: 100vh;
+  color: #0f172a;
+
+  --background: 210 28% 95%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --border: 214 25% 86%;
+  --input: 214 25% 86%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222 47% 11%;
+  --ring: 215 20% 25%;
+}
+
+@layer components {
+  /* ── Frosted glass card surface (Login) ── */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    border-radius: 1rem;
+  }
+
+  /* ── Frosted glass input field (Login) ── */
+  .glass-input {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border-radius: 0.75rem;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    outline: none;
+    font-size: 0.875rem;
+  }
+  .glass-input::placeholder { color: #94a3b8; }
+  .glass-input:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 1px #60a5fa;
+  }
+
+  /* ── Floating glass sidebar (Dark Default: Neutral Corporate Slate) ── */
+  .glass-sidebar {
+    background: #0c0e15;
+    border: 1px solid #1e2230;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+  }
+
+  /* ── Floating glass sidebar (Light Mode: Crisp Neutral White) ── */
+  html:not(.dark) .glass-sidebar,
+  html.light .glass-sidebar {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
+    color: #0f172a;
+  }
+
+  /* ── Glass panel (dashboard widgets - Dark Default) ── */
+  .glass-panel {
+    background: #0f1118;
+    border: 1px solid #1e2230;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .glass-panel:hover {
+    border-color: #2e3448;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+
+  /* ── Glass panel (dashboard widgets - Light Mode) ── */
+  html:not(.dark) .glass-panel,
+  html.light .glass-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  }
+  html:not(.dark) .glass-panel:hover,
+  html.light .glass-panel:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  /* ── Sidebar nav active indicator (Dark) ── */
+  .nav-active {
+    background: rgba(30, 41, 59, 0.85);
+    border-left: 2.5px solid #f8fafc;
+    color: #ffffff;
+  }
+  .nav-inactive {
+    border-left: 2.5px solid transparent;
+    color: #94a3b8;
+  }
+  .nav-inactive:hover {
+    background: rgba(30, 41, 59, 0.4);
+    border-left-color: #64748b;
+    color: #f1f5f9;
+  }
+
+  /* ── Sidebar nav active indicator (Light) ── */
+  html:not(.dark) .nav-active,
+  html.light .nav-active {
+    background: #f1f5f9;
+    border-left: 2.5px solid #0f172a;
+    color: #0f172a;
+  }
+  html:not(.dark) .nav-inactive,
+  html.light .nav-inactive {
+    border-left: 2.5px solid transparent;
+    color: #475569;
+  }
+  html:not(.dark) .nav-inactive:hover,
+  html.light .nav-inactive:hover {
+    background: #f8fafc;
+    border-left-color: #94a3b8;
+    color: #0f172a;
+  }
+
+  /* ── Stat counter card ── */
+  .stat-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(0, 245, 212, 0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* ── Quick-find command palette glass overlay (Dark Default) ── */
+  .palette-glass {
+    background: rgba(6, 12, 26, 0.88);
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    border: 1px solid rgba(0, 245, 212, 0.18);
+    box-shadow:
+      0 24px 80px rgba(0, 0, 0, 0.7),
+      0 0 0 1px rgba(255, 255, 255, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* ── Quick-find command palette glass overlay (Light Mode) ── */
+  html:not(.dark) .palette-glass,
+  html.light .palette-glass {
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    border: 1px solid rgba(226, 232, 240, 0.9) !important;
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.12),
+      0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+    color: #0f172a !important;
+  }
+
+  /* ── Glass header bar (Dark Default) ── */
+  .glass-header {
+    background: rgba(6, 12, 26, 0.65);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  /* ── Glass header bar (Light Mode) ── */
+  html:not(.dark) .glass-header,
+  html.light .glass-header {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+  }
+
+  /* ── Frosted input fields (Wizard & Forms in Dark Shell) ── */
+  html.dark body.shell-canvas input:not([type="checkbox"]):not([type="radio"]),
+  html.dark body.shell-canvas textarea,
+  html.dark body.shell-canvas button[role="combobox"] {
+    background-color: rgba(7, 12, 24, 0.70) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    border-radius: 0.75rem !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    transition: all 0.2s ease-in-out !important;
+  }
+
+  html.dark body.shell-canvas input:not([type="checkbox"]):not([type="radio"]):focus,
+  html.dark body.shell-canvas textarea:focus,
+  html.dark body.shell-canvas button[role="combobox"]:focus,
+  html.dark body.shell-canvas button[role="combobox"][data-state="open"] {
+    border-color: rgba(0, 245, 212, 0.85) !important;
+    box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.25), 0 0 12px rgba(0, 245, 212, 0.15) !important;
+    outline: none !important;
+  }
+
+  html.dark body.shell-canvas input::placeholder,
+  html.dark body.shell-canvas textarea::placeholder {
+    color: #64748b !important;
+  }
+
+  /* ── Clean input fields (Wizard & Forms in Light Shell) ── */
+  html:not(.dark) body.shell-canvas input:not([type="checkbox"]):not([type="radio"]),
+  html:not(.dark) body.shell-canvas textarea,
+  html:not(.dark) body.shell-canvas button[role="combobox"],
+  html.light body.shell-canvas input:not([type="checkbox"]):not([type="radio"]),
+  html.light body.shell-canvas textarea,
+  html.light body.shell-canvas button[role="combobox"] {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+    transition: all 0.2s ease-in-out !important;
+  }
+
+  html:not(.dark) body.shell-canvas input:not([type="checkbox"]):not([type="radio"]):focus,
+  html:not(.dark) body.shell-canvas textarea:focus,
+  html:not(.dark) body.shell-canvas button[role="combobox"]:focus,
+  html:not(.dark) body.shell-canvas button[role="combobox"][data-state="open"],
+  html.light body.shell-canvas input:not([type="checkbox"]):not([type="radio"]):focus,
+  html.light body.shell-canvas textarea:focus,
+  html.light body.shell-canvas button[role="combobox"]:focus,
+  html.light body.shell-canvas button[role="combobox"][data-state="open"] {
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2) !important;
+    outline: none !important;
+  }
+
+  html:not(.dark) body.shell-canvas input::placeholder,
+  html:not(.dark) body.shell-canvas textarea::placeholder,
+  html.light body.shell-canvas input::placeholder,
+  html.light body.shell-canvas textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  /* ── Radix Select Content in Shell (Dark) ── */
+  html.dark body.shell-canvas [data-radix-select-content] {
+    background-color: rgba(11, 19, 36, 0.95) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid rgba(0, 245, 212, 0.25) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 245, 212, 0.1) !important;
+    color: #f1f5f9 !important;
+    border-radius: 0.875rem !important;
+    padding: 6px !important;
+  }
+
+  html.dark body.shell-canvas [data-radix-select-item] {
+    color: #cbd5e1 !important;
+    border-radius: 0.5rem !important;
+    padding: 8px 12px !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+  }
+
+  html.dark body.shell-canvas [data-radix-select-item][data-highlighted] {
+    background-color: rgba(0, 245, 212, 0.15) !important;
+    color: #ffffff !important;
+    outline: none !important;
+  }
+
+  /* ── Radix Select Content in Shell (Light) ── */
+  html:not(.dark) body.shell-canvas [data-radix-select-content],
+  html.light body.shell-canvas [data-radix-select-content] {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08) !important;
+    color: #0f172a !important;
+    border-radius: 0.875rem !important;
+    padding: 6px !important;
+  }
+
+  html:not(.dark) body.shell-canvas [data-radix-select-item],
+  html.light body.shell-canvas [data-radix-select-item] {
+    color: #334155 !important;
+    border-radius: 0.5rem !important;
+    padding: 8px 12px !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+  }
+
+  html:not(.dark) body.shell-canvas [data-radix-select-item][data-highlighted],
+  html.light body.shell-canvas [data-radix-select-item][data-highlighted] {
+    background-color: #f1f5f9 !important;
+    color: #0284c7 !important;
+    outline: none !important;
+  }
+
+  /* ── Radix Tabs in Shell (Dark) ── */
+  html.dark body.shell-canvas [role="tablist"] {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 4px !important;
+    border-radius: 0.875rem !important;
+    backdrop-filter: blur(12px) !important;
+  }
+
+  html.dark body.shell-canvas [role="tab"] {
+    color: #94a3b8 !important;
+    border-radius: 0.625rem !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease-in-out !important;
+  }
+
+  html.dark body.shell-canvas [role="tab"]:hover {
+    color: #e2e8f0 !important;
+  }
+
+  html.dark body.shell-canvas [role="tab"][data-state="active"] {
+    background-color: rgba(0, 245, 212, 0.15) !important;
+    color: #00f5d4 !important;
+    border: 1px solid rgba(0, 245, 212, 0.35) !important;
+    box-shadow: 0 0 14px rgba(0, 245, 212, 0.25) !important;
+  }
+
+  /* ── Radix Tabs in Shell (Light) ── */
+  html:not(.dark) body.shell-canvas [role="tablist"],
+  html.light body.shell-canvas [role="tablist"] {
+    background-color: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    padding: 4px !important;
+    border-radius: 0.875rem !important;
+  }
+
+  html:not(.dark) body.shell-canvas [role="tab"],
+  html.light body.shell-canvas [role="tab"] {
+    color: #64748b !important;
+    border-radius: 0.625rem !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease-in-out !important;
+  }
+
+  html:not(.dark) body.shell-canvas [role="tab"]:hover,
+  html.light body.shell-canvas [role="tab"]:hover {
+    color: #0f172a !important;
+  }
+
+  html:not(.dark) body.shell-canvas [role="tab"][data-state="active"],
+  html.light body.shell-canvas [role="tab"][data-state="active"] {
+    background-color: #ffffff !important;
+    color: #0284c7 !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  }
+
+  /* ── Form Labels in Shell ── */
+  html.dark body.shell-canvas label {
+    color: #cbd5e1 !important;
+    font-weight: 500 !important;
+    font-size: 0.8125rem !important;
+  }
+  html:not(.dark) body.shell-canvas label,
+  html.light body.shell-canvas label {
+    color: #334155 !important;
+    font-weight: 500 !important;
+    font-size: 0.8125rem !important;
+  }
+
+  /* ── Action Buttons in Shell ── */
+  body.shell-canvas button[class*="bg-primary"],
+  body.shell-canvas .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9 0%, #00f5d4 100%) !important;
+    color: #050811 !important;
+    font-weight: 600 !important;
+    border: none !important;
+    box-shadow: 0 0 20px rgba(0, 245, 212, 0.3) !important;
+    transition: all 0.2s ease-in-out !important;
+  }
+
+  body.shell-canvas button[class*="bg-primary"]:hover {
+    filter: brightness(1.08) !important;
+    box-shadow: 0 0 28px rgba(0, 245, 212, 0.45) !important;
+  }
+
+  /* ── Outline Buttons in Shell (Dark) ── */
+  html.dark body.shell-canvas button[class*="border-input"],
+  html.dark body.shell-canvas button[class*="border-border"] {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    background-color: rgba(255, 255, 255, 0.03) !important;
+    color: #e2e8f0 !important;
+    transition: all 0.2s ease !important;
+  }
+
+  html.dark body.shell-canvas button[class*="border-input"]:hover,
+  html.dark body.shell-canvas button[class*="border-border"]:hover {
+    background-color: rgba(0, 245, 212, 0.08) !important;
+    border-color: rgba(0, 245, 212, 0.35) !important;
+    color: #00f5d4 !important;
+  }
+
+  /* ── Outline Buttons in Shell (Light) ── */
+  html:not(.dark) body.shell-canvas button[class*="border-input"],
+  html:not(.dark) body.shell-canvas button[class*="border-border"],
+  html.light body.shell-canvas button[class*="border-input"],
+  html.light body.shell-canvas button[class*="border-border"] {
+    border-color: #cbd5e1 !important;
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    transition: all 0.2s ease !important;
+  }
+
+  html:not(.dark) body.shell-canvas button[class*="border-input"]:hover,
+  html:not(.dark) body.shell-canvas button[class*="border-border"]:hover,
+  html.light body.shell-canvas button[class*="border-input"]:hover,
+  html.light body.shell-canvas button[class*="border-border"]:hover {
+    background-color: #f8fafc !important;
+    border-color: #94a3b8 !important;
+    color: #0284c7 !important;
+  }
+
+  /* ── Radix Dialog / Modal Content in Shell (Dark) ── */
+  html.dark body.shell-canvas [data-radix-dialog-content],
+  html.dark body.shell-canvas [role="dialog"] {
+    background-color: rgba(11, 19, 36, 0.96) !important;
+    border: 1px solid rgba(0, 245, 212, 0.25) !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 245, 212, 0.15) !important;
+    backdrop-filter: blur(28px) !important;
+    -webkit-backdrop-filter: blur(28px) !important;
+  }
+
+  /* ── Radix Dialog / Modal Content in Shell (Light) ── */
+  html:not(.dark) body.shell-canvas [data-radix-dialog-content],
+  html:not(.dark) body.shell-canvas [role="dialog"],
+  html.light body.shell-canvas [data-radix-dialog-content],
+  html.light body.shell-canvas [role="dialog"] {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.14) !important;
+    backdrop-filter: blur(28px) !important;
+    -webkit-backdrop-filter: blur(28px) !important;
+  }
+
+  html.dark body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(0.85) sepia(1) saturate(5) hue-rotate(130deg);
+    cursor: pointer;
+  }
+
+  html:not(.dark) body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator,
+  html.light body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none;
+    cursor: pointer;
+  }
+
+  /* ── Universal Invisible Scrollbars (Full Smooth Scrolling Functionality with Hidden Scrollbar UI) ── */
+  html,
+  body,
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none !important; /* Firefox */
+    -ms-overflow-style: none !important; /* IE and Edge */
+  }
+
+  *::-webkit-scrollbar,
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none !important; /* Chrome, Safari, Opera */
+    width: 0px !important;
+    height: 0px !important;
+    background: transparent !important;
+  }
+
+  .no-scrollbar,
+  .hide-scrollbar {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+  .no-scrollbar::-webkit-scrollbar,
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none !important;
+    width: 0px !important;
+    height: 0px !important;
+    background: transparent !important;
+  }
+
+  /* ── Sleek Responsive Horizontal Scrollbar for Data Tables & Wide Containers ── */
+  .overflow-x-auto,
+  [class*="overflow-x-auto"] {
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent !important;
+    -ms-overflow-style: auto !important;
+  }
+  .dark .overflow-x-auto,
+  .dark [class*="overflow-x-auto"] {
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent !important;
+  }
+
+  .overflow-x-auto::-webkit-scrollbar,
+  [class*="overflow-x-auto"]::-webkit-scrollbar {
+    display: block !important;
+    height: 7px !important;
+    width: 7px !important;
+  }
+  .overflow-x-auto::-webkit-scrollbar-track,
+  [class*="overflow-x-auto"]::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.04) !important;
+    border-radius: 9999px !important;
+  }
+  .dark .overflow-x-auto::-webkit-scrollbar-track,
+  .dark [class*="overflow-x-auto"]::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03) !important;
+  }
+  .overflow-x-auto::-webkit-scrollbar-thumb,
+  [class*="overflow-x-auto"]::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.5) !important;
+    border-radius: 9999px !important;
+    transition: background 0.2s ease-in-out;
+  }
+  .overflow-x-auto::-webkit-scrollbar-thumb:hover,
+  [class*="overflow-x-auto"]::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.8) !important;
+  }
+  .dark .overflow-x-auto::-webkit-scrollbar-thumb,
+  .dark [class*="overflow-x-auto"]::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22) !important;
+  }
+  .dark .overflow-x-auto::-webkit-scrollbar-thumb:hover,
+  .dark [class*="overflow-x-auto"]::-webkit-scrollbar-thumb:hover {
+    background: rgba(59, 130, 246, 0.7) !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Chamber-Wheel & Chamfered Wings Animation Engine
+   ═══════════════════════════════════════════════════════════════════ */
+@keyframes chamber-wheel-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes chamber-wheel-spin-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes chamber-spin-cw {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes chamber-spin-ccw {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes chamber-pulse-glow {
+  0%, 100% {
+    opacity: 0.7;
+    filter: drop-shadow(0 0 16px rgba(0, 245, 212, 0.45));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 32px rgba(0, 245, 212, 0.85)) drop-shadow(0 0 50px rgba(56, 189, 248, 0.5));
+  }
+}
+
+.animate-chamber-wheel {
+  animation: chamber-wheel-spin 20s linear infinite;
+}
+
+.animate-chamber-wheel-reverse {
+  animation: chamber-wheel-spin-reverse 14s linear infinite;
+}
+
+.animate-chamber-spin-cw {
+  animation: chamber-spin-cw 12s linear infinite;
+}
+
+.animate-chamber-spin-ccw {
+  animation: chamber-spin-ccw 12s linear infinite;
+}
+
+.animate-chamber-pulse {
+  animation: chamber-pulse-glow 3.5s ease-in-out infinite;
+}
+
+/* Glassmorphic input autofill override — completely eliminate Chrome's solid/grey autofill block */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-box-shadow: none !important;
+  box-shadow: none !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #00f5d4 !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+  letter-spacing: 0.025em !important;
+  transition: background-color 5000000s ease-in-out 0s;
+}

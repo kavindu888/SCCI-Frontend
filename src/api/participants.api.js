@@ -1,0 +1,142 @@
+import client from './client';
+
+// Function names mirror participant.service.js / businessProfile.service.js / representative.service.js /
+// wingEnrollment.service.js on the backend. Import as a namespace: `import * as participantsApi ...`.
+
+export const registerIndividual = (payload) =>
+  client.post('/participants/individuals', payload).then((r) => r.data);
+
+export const registerOrganisation = (payload) =>
+  client.post('/participants/organisations', payload).then((r) => r.data);
+
+// GET /participants?page=&pageSize=&search=&type=&wing=&status=&serviceRegional= -> { items, total, page, pageSize }: browse everyone, alphabetically.
+export const listParticipants = ({
+  page = 1,
+  pageSize = 10,
+  search,
+  type,
+  wing,
+  status,
+  serviceRegional,
+  gender,
+  businessCategory,
+  businessScale,
+  district,
+  dsDivision,
+  gnDivision,
+  memberStatus,
+} = {}) =>
+  client
+    .get('/participants', {
+      params: {
+        page,
+        pageSize,
+        ...(search ? { search } : {}),
+        ...(type && type !== 'All' ? { type } : {}),
+        ...(wing && wing !== 'All' ? { wing } : {}),
+        ...(status && status !== 'All' ? { status } : {}),
+        ...(serviceRegional && serviceRegional !== 'All' ? { serviceRegional } : {}),
+        ...(gender && gender !== 'All' ? { gender } : {}),
+        ...(businessCategory && businessCategory !== 'All' ? { businessCategory } : {}),
+        ...(businessScale && businessScale !== 'All' ? { businessScale } : {}),
+        ...(district && district !== 'All' ? { district } : {}),
+        ...(dsDivision && dsDivision !== 'All' ? { dsDivision } : {}),
+        ...(gnDivision && gnDivision !== 'All' ? { gnDivision } : {}),
+        ...(memberStatus && memberStatus !== 'All' ? { memberStatus } : {}),
+      },
+    })
+    .then((r) => r.data);
+
+export const downloadExcelTemplate = () =>
+  client
+    .get('/participants/template/excel', {
+      responseType: 'blob',
+    })
+    .then((r) => r.data);
+
+export const downloadCorporateExcelTemplate = () =>
+  client
+    .get('/participants/template/corporate-excel', {
+      responseType: 'blob',
+    })
+    .then((r) => r.data);
+
+export const exportRoster = (participantId) =>
+  client
+    .get(`/participants/${participantId}/export-roster`, {
+      responseType: 'blob',
+    })
+    .then((r) => r.data);
+
+export const bulkImportParticipants = (formData) =>
+  client
+    .post('/participants/bulk-import', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+    .then((r) => r.data);
+
+export const getCertificateData = (participantId) =>
+  client.get(`/participants/${participantId}/certificate-data`).then((r) => r.data);
+
+export const findByIdentifier = (identifier) =>
+  client.get('/participants/search', { params: { identifier } }).then((r) => r.data);
+
+export const getById = (id) => client.get(`/participants/${id}`).then((r) => r.data);
+
+export const registerBusinessProfile = (participantId, payload) =>
+  client.post(`/participants/${participantId}/business-profiles`, payload).then((r) => r.data);
+
+export const addBankAccount = (participantId, businessProfileId, payload) =>
+  client
+    .post(`/participants/${participantId}/business-profiles/${businessProfileId}/bank-accounts`, payload)
+    .then((r) => r.data);
+
+export const recordStatutoryCompliance = (participantId, businessProfileId, payload) =>
+  client
+    .post(`/participants/${participantId}/business-profiles/${businessProfileId}/statutory-compliance`, payload)
+    .then((r) => r.data);
+
+export const addRepresentative = (participantId, payload) =>
+  client.post(`/participants/${participantId}/representatives`, payload).then((r) => r.data);
+
+export const updateRepresentative = (participantId, representativeId, payload) =>
+  client.put(`/participants/${participantId}/representatives/${representativeId}`, payload).then((r) => r.data);
+
+// wingEnrollment.service.enroll
+export const enroll = (participantId, payload) =>
+  client.post(`/participants/${participantId}/wing-enrollments`, payload).then((r) => r.data);
+
+export const updateParticipant = (id, payload) =>
+  client.put(`/participants/${id}`, payload).then((r) => r.data);
+
+export const toggleStatus = (id, isActive) =>
+  client.patch(`/participants/${id}/status`, { isActive }).then((r) => r.data);
+
+export const updateBusinessProfile = (participantId, businessProfileId, payload) =>
+  client.put(`/participants/${participantId}/business-profiles/${businessProfileId}`, payload).then((r) => r.data);
+
+export const deleteBusinessProfile = (participantId, businessProfileId) =>
+  client.delete(`/participants/${participantId}/business-profiles/${businessProfileId}`).then((r) => r.data);
+
+export const deleteRepresentative = (participantId, representativeId) =>
+  client.delete(`/participants/${participantId}/representatives/${representativeId}`).then((r) => r.data);
+
+export const deleteParticipant = (id, reason) =>
+  client.post(`/participants/${id}/purge`, { reason }).then((r) => r.data);
+
+export const upgradeToMember = (participantId, payload) =>
+  client.post(`/participants/${participantId}/upgrade-to-member`, payload).then((r) => r.data);
+
+export const purgeParticipant = (id, reason) =>
+  client.post(`/participants/${id}/purge`, { reason }).then((r) => r.data);
+
+export const getPurgedRecords = () =>
+  client.get('/participants/purged-records').then((r) => r.data);
+
+export const deletePurgedRecord = (id) =>
+  client.delete(`/participants/purged-records/${id}`).then((r) => r.data);
+
+export const deleteWingEnrollment = (participantId, wingCode) =>
+  client.delete(`/participants/${participantId}/wing-enrollments/${wingCode}`).then((r) => r.data);

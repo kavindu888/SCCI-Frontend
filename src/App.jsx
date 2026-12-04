@@ -1,0 +1,100 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { Toaster } from 'react-hot-toast';
+import { setPasswordChangeRequiredHandler, setUnauthorizedHandler } from '@/api/client';
+import { ThemeProvider } from '@/context/ThemeContext';
+import AppShell from '@/components/layout/AppShell';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
+import ProtectedRoute from '@/components/layout/ProtectedRoute';
+import { RequirePermission } from '@/components/layout/ProtectedRoute';
+import { RequireModule } from '@/components/layout/RequireModule';
+import { PERMISSIONS as P } from '@/lib/permissions';
+import LoginPage from '@/pages/LoginPage';
+import ChangePasswordPage from '@/pages/ChangePasswordPage';
+import DashboardPage from '@/pages/DashboardPage';
+import ParticipantSearchPage from '@/pages/ParticipantSearchPage';
+import ParticipantDetailPage from '@/pages/ParticipantDetailPage';
+import NewApplicationPage from '@/pages/NewApplicationPage';
+import ApplicationDetailPage from '@/pages/ApplicationDetailPage';
+import MemberDetailPage from '@/pages/MemberDetailPage';
+import ArrearsReportPage from '@/pages/ArrearsReportPage';
+import IntakeWizardPage from '@/pages/IntakeWizardPage';
+import ChamberServicesPage from '@/pages/ChamberServicesPage';
+import TrainingProgrammesPage from '@/pages/TrainingProgrammesPage';
+import LobbyingActivitiesPage from '@/pages/LobbyingActivitiesPage';
+import ProjectsAndEventsPage from '@/pages/ProjectsAndEventsPage';
+import ForeignToursPage from '@/pages/ForeignToursPage';
+import ConsultationAssignmentsPage from '@/pages/ConsultationAssignmentsPage';
+import JobBankPage from '@/pages/JobBankPage';
+import AdminSettingsPage from '@/pages/AdminSettingsPage';
+import WingDirectoryPage from '@/pages/WingDirectoryPage';
+
+const guard = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+      // Retry only network/5xx failures; a 4xx (403, 404, 422) will not fix itself.
+      retry: (count, error) => (!error?.response || error.response.status >= 500) && count < 2,
+    },
+  },
+});
+
+// Lives inside <BrowserRouter> so the 401 handler can navigate without a hard page reload.
+function AuthBridge() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      queryClient.clear();
+      navigate('/login', { replace: true });
+    });
+    setPasswordChangeRequiredHandler(() => navigate('/change-password', { replace: true }));
+  }, [navigate]);
+  return null;
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthBridge />
+          <Toaster position="top-right" />
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="change-password" element={<ChangePasswordPage />} />
+              <Route element={<AppShell />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="intake/new" element={<ErrorBoundary><>{guard(P.Participant.Register, <IntakeWizardPage />)}</></ErrorBoundary>} />
+                <Route path="participants" element={guard(P.Participant.Search, <ParticipantSearchPage />)} />
+                <Route path="participants/:id" element={guard(P.Participant.View, <ParticipantDetailPage />)} />
+                <Route path="applications/new" element={guard(P.Application.Create, <NewApplicationPage />)} />
+                <Route path="applications/:id" element={guard(P.Application.View, <ApplicationDetailPage />)} />
+                <Route path="members/:id" element={guard(P.Member.View, <MemberDetailPage />)} />
+                {/* Direct navigation is guarded too, not just the hidden sidebar link */}
+                <Route path="arrears" element={guard(P.Member.ViewArrears, <ArrearsReportPage />)} />
+                {/* ── Sections B through H: only when switched on (Features:Modules:*) ── */}
+                <Route path="chamber-services" element={<RequireModule module="ChamberServices">{guard(P.ChamberService.View, <ChamberServicesPage />)}</RequireModule>} />
+                <Route path="training-programmes" element={<RequireModule module="Academy">{guard(P.TrainingProgramme.View, <TrainingProgrammesPage />)}</RequireModule>} />
+                <Route path="lobbying-activities" element={<RequireModule module="Lobbying">{guard(P.LobbyingActivity.View, <LobbyingActivitiesPage />)}</RequireModule>} />
+                <Route path="projects-and-events" element={<RequireModule module="Projects">{guard(P.ProjectAndEvent.View, <ProjectsAndEventsPage />)}</RequireModule>} />
+                <Route path="foreign-tours" element={<RequireModule module="Tours">{guard(P.ForeignTour.View, <ForeignToursPage />)}</RequireModule>} />
+                <Route path="consultation-assignments" element={<RequireModule module="Consultations">{guard(P.ConsultationAssignment.View, <ConsultationAssignmentsPage />)}</RequireModule>} />
+                <Route path="job-bank" element={<RequireModule module="JobBank">{guard(P.JobBank.View, <JobBankPage />)}</RequireModule>} />
+                <Route path="wings/:wingType" element={<WingDirectoryPage />} />
+                <Route path="admin/settings" element={guard(P.Admin.Settings, <AdminSettingsPage />)} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+        <ReactQueryDevtools initialIsOpen={false} />
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}
