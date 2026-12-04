@@ -140,7 +140,11 @@ export default function RepresentativeForm({
   };
 
   const submit = (values) => {
-    const payload = omitEmpty(values);
+    // New record: send only what was filled in. Edit: send every field, with cleared ones as null,
+    // so the API stores the cleared value instead of keeping the old one.
+    const payload = isEditing
+      ? Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v === '' || Number.isNaN(v) ? null : v]))
+      : omitEmpty(values);
     payload.isParticipant = mode === 'self';
     if (!isProposer) delete payload.membershipNo;
     if (isEditing) {
