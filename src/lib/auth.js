@@ -33,16 +33,15 @@ export function decodeUser(token = getToken()) {
   if (!token) return null;
   try {
     const payload = jwtDecode(token);
-    const role =
-      payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
-      payload.role ||
-      (Array.isArray(payload.roles) ? payload.roles[0] : payload.roles) ||
-      'RegularMember';
-    const roles = Array.isArray(payload.roles)
-      ? payload.roles
-      : (Array.isArray(payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'])
-          ? payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
-          : (role ? [role] : []));
+    // The API sends the same role under several claim names, so one claim can arrive as an array
+    // (["Admin", "Admin"]). Collect every value, drop duplicates, and expose `role` as a single string.
+    const claimValues = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+    const roles = [...new Set([
+      ...claimValues(payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']),
+      ...claimValues(payload.role),
+      ...claimValues(payload.roles),
+    ].filter((r) => typeof r === 'string' && r.trim()))];
+    const role = roles[0] ?? 'Viewer';
 
     const storedAvatar = localStorage.getItem(AVATAR_KEY);
 
