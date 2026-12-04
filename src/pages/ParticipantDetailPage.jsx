@@ -6,7 +6,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ApplicationStatusBadge, DetailSkeleton, EmptyState, ErrorState, InfoItem, PageHeader, StatusBadge } from '@/components/common/Common';
+import { ApplicationStatusBadge, DetailSkeleton, EmptyState, ErrorState, InfoItem, PageHeader } from '@/components/common/Common';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { FormDialog } from '@/components/common/FormDialog';
 import { RowActions } from '@/components/common/RowActions';
@@ -24,7 +24,7 @@ import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
 import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
-import MembershipStandingBadge, { resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
+import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
 import { downloadDocument } from '@/components/applications/DocumentChecklist';
 import * as participantsApi from '@/api/participants.api';
 import {
@@ -629,7 +629,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                       Standing: {standing.label}
                     </h3>
-                    <MembershipStandingBadge participant={participant} size="sm" />
+                    <AccountStateBadge participant={participant} testId="membership-state" />
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {standing.subText} &bull; SCCI code {participant.scciCode || '—'}
@@ -654,7 +654,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               <InfoItem label={registrationLabel(participant.type)}>{registrationValue(participant.identifier)}</InfoItem>
               <InfoItem label="Standing Classification">{standing.label}</InfoItem>
               <InfoItem label="Record Type">{humanize(participant.type)}</InfoItem>
-              <InfoItem label="Account Status">{participant.isActive !== false ? 'Active' : 'Deactivated'}</InfoItem>
+              <InfoItem label="Account Status">{resolveAccountState(participant).text}</InfoItem>
               <InfoItem label="Enrolled Wings / Forums">
                 {participant.wingEnrollments?.length > 0
                   ? participant.wingEnrollments.map((w) => humanize(w.wingType)).join(', ')
@@ -684,7 +684,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     Membership #{member.membershipNo}
                   </h3>
-                  <StatusBadge status={member.status || 'Active'} />
+                  <AccountStateBadge participant={participant} testId="membership-state" />
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Official SCCI Membership Record
@@ -698,9 +698,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
             <InfoItem label="Category">{humanize(member.category)}</InfoItem>
             <InfoItem label="Role">{member.role || 'Member'}</InfoItem>
             <InfoItem label="Joined Date">{formatDate(member.joinDate)}</InfoItem>
-            <InfoItem label="Status">
-              <StatusBadge status={member.status || 'Active'} />
-            </InfoItem>
+            <InfoItem label="Status">{resolveAccountState(participant).text}</InfoItem>
             <InfoItem label="Valid Until">
               <span className={cn('font-semibold', member.validUntil && new Date(member.validUntil) < new Date() ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
                 {member.validUntil ? formatDate(member.validUntil) : 'Continuous / Not Set'}
@@ -855,21 +853,8 @@ export default function ParticipantDetailPage() {
               </Button>
             )}
 
-            {/* Active / Inactive Status Badge */}
-            <span
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold tracking-wide flex items-center gap-1.5",
-                participant.isActive !== false
-                  ? "border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300"
-              )}
-            >
-              <span className={cn("h-1.5 w-1.5 rounded-full", participant.isActive !== false ? "bg-emerald-500" : "bg-rose-500")} />
-              {participant.isActive !== false ? 'Active' : 'Inactive'}
-            </span>
-
-            {/* Precise Membership Standing Badge */}
-            <MembershipStandingBadge participant={participant} size="lg" />
+            {/* One state for the account and its membership (P4c-6): Deactivated, Active member, Active member · renewal overdue, ... */}
+            <AccountStateBadge participant={participant} size="lg" />
 
             {canManage && (<>
             {/* Toggle Status Button */}
@@ -943,7 +928,7 @@ export default function ParticipantDetailPage() {
       )}
 
       {/* Renewal Overdue Alert Banner */}
-      {standing.key === 'renewal_overdue' && (
+      {standing.key === 'renewal_overdue' && participant.isActive !== false && (
         <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 border border-amber-300 dark:border-amber-800 shadow-xs flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">

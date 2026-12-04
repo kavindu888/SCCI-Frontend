@@ -196,3 +196,64 @@ export default function MembershipStandingBadge({ participant, size = 'sm', show
     </div>
   );
 }
+
+/**
+ * P4c-6: one state for the account and its membership, so the header and the Membership tab always agree.
+ * A deactivated account is "Deactivated" whatever its membership; an active member whose renewal is overdue is
+ * "Active member · renewal overdue" (one state, not "Active" next to "Overdue").
+ */
+export function resolveAccountState(p) {
+  const standing = resolveMembershipStanding(p);
+  if (p?.isActive === false) {
+    return { key: 'deactivated', text: 'Deactivated', detail: 'Account deactivated. Activate it to restore the membership standing.', color: 'rose', standing };
+  }
+  const memNo = (p?.member || p?.Member)?.membershipNo;
+  const suffix = memNo ? ` (${memNo})` : '';
+  switch (standing.key) {
+    case 'active_member':
+      return { key: 'active_member', text: 'Active member', detail: `Membership${suffix} in good standing.`, color: 'emerald', standing };
+    case 'renewal_overdue':
+      return { key: 'renewal_overdue', text: 'Active member · renewal overdue', detail: `Membership${suffix} renewal or subscription is overdue.`, color: 'amber', standing };
+    case 'club_affiliate':
+      return { key: 'club_affiliate', text: 'Active · club affiliate', detail: standing.subText, color: 'cyan', standing };
+    case 'application_pending':
+      return {
+        key: 'application_pending',
+        text: standing.label === 'Application Not Submitted' ? 'Active · application not submitted' : 'Active · application in review',
+        detail: standing.subText,
+        color: 'yellow',
+        standing,
+      };
+    default:
+      return { key: 'directory_contact', text: 'Active · not a member', detail: standing.subText, color: 'slate', standing };
+  }
+}
+
+const ACCOUNT_COLORS = {
+  rose: 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
+  emerald: 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
+  amber: 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300',
+  cyan: 'border-cyan-300 dark:border-cyan-800 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300',
+  yellow: 'border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
+  slate: 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+};
+
+export function AccountStateBadge({ participant, size = 'sm', testId = 'account-state', className }) {
+  const state = resolveAccountState(participant);
+  const Icon = { rose: AlertCircle, emerald: Award, amber: AlertCircle, cyan: Sparkles, yellow: Clock }[state.color] || ShieldCheck;
+  return (
+    <span
+      data-testid={testId}
+      title={state.detail}
+      className={cn(
+        'inline-flex items-center rounded-full border font-semibold tracking-wide shrink-0',
+        size === 'lg' ? 'px-3 py-1 text-xs gap-1.5' : 'px-2.5 py-0.5 text-xs gap-1',
+        ACCOUNT_COLORS[state.color],
+        className,
+      )}
+    >
+      <Icon className={cn('shrink-0', size === 'lg' ? 'h-3.5 w-3.5' : 'h-3 w-3')} aria-hidden />
+      <span>{state.text}</span>
+    </span>
+  );
+}

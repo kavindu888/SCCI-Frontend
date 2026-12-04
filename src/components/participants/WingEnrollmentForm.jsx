@@ -25,6 +25,11 @@ const BUSINESS_SECTORS = [
   'Other / Custom',
 ];
 
+
+const WOMENS_WING_FEMALE_ONLY =
+  "The Women's Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.";
+const EXIT_BEFORE_ENROLLED = 'The exit date cannot be before the enrolled date.';
+
 export default function WingEnrollmentForm({
   participantId,
   participant = null,
@@ -166,9 +171,25 @@ export default function WingEnrollmentForm({
   }, [participant]);
 
   // ─── Gender check for Women Entrepreneurs' Wing ───────────────────────────
-  const isMaleIndividual = participant?.individualProfile?.gender === 'Male';
+  // P4c-6: the Women's Wing is for female members only (the API refuses it too).
+  const womensWingBlocked =
+    wingType === 'WomensWing' &&
+    participant?.type === 'Individual' &&
+    participant?.individualProfile?.gender !== 'Female';
+  const enrolledDate = form.watch('enrolledDate');
+  const exitBeforeEnrolled =
+    wingType === 'YouthBusinessClub' && extraData.isAlumniRecord && extraData.exitDate && enrolledDate &&
+    extraData.exitDate < enrolledDate;
 
   const submit = (values) => {
+    if (womensWingBlocked) {
+      toast.error(WOMENS_WING_FEMALE_ONLY);
+      return;
+    }
+    if (exitBeforeEnrolled) {
+      toast.error(EXIT_BEFORE_ENROLLED);
+      return;
+    }
     if (wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement) {
       toast.error(
         !lifeMemberDurationInfo.isMember
@@ -351,12 +372,14 @@ export default function WingEnrollmentForm({
           </div>
 
           {/* Gender eligibility note */}
-          {isMaleIndividual && (
-            <div className="flex items-start gap-2 rounded-lg border border-pink-500/20 bg-pink-500/10 p-3 text-xs text-pink-700 dark:text-pink-300">
-              <Info className="h-4 w-4 shrink-0 mt-0.5 text-pink-500" />
-              <span>
-                <strong>Chamber Guideline:</strong> The Women Entrepreneurs' Wing is dedicated to female entrepreneurs and women-led enterprises. If this business has female co-founders, directors, or representatives, it is fully eligible to enroll without strict age barriers.
-              </span>
+          {womensWingBlocked && (
+            <div
+              role="alert"
+              data-testid="womens-wing-blocked"
+              className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300"
+            >
+              <Info className="h-4 w-4 shrink-0 mt-0.5 text-red-500" />
+              <span>{WOMENS_WING_FEMALE_ONLY}</span>
             </div>
           )}
 
@@ -492,10 +515,15 @@ export default function WingEnrollmentForm({
                   </label>
                   <input
                     type="date"
+                    aria-label="Graduation / Exit Date"
+                    min={enrolledDate || undefined}
                     value={extraData.exitDate || ''}
                     onChange={(e) => handleExtraChange('exitDate', e.target.value)}
                     className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   />
+                  {exitBeforeEnrolled && (
+                    <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{EXIT_BEFORE_ENROLLED}</p>
+                  )}
                 </div>
 
                 <div>
@@ -783,7 +811,11 @@ export default function WingEnrollmentForm({
         <LoadingButton
           type="submit"
           loading={mutation.isPending}
-          disabled={wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement}
+          disabled={
+            womensWingBlocked ||
+            Boolean(exitBeforeEnrolled) ||
+            (wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement)
+          }
         >
           Enrol in Wing
         </LoadingButton>
