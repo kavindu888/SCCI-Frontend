@@ -21,6 +21,7 @@ import RecentApplicationsWidget from '@/components/dashboard/RecentApplicationsW
 import SriLankanCalendarModal from '@/components/dashboard/SriLankanCalendarModal';
 import ExecutiveReportDialog from '@/components/dashboard/ExecutiveReportDialog';
 import DashboardKpiCards from '@/components/dashboard/DashboardKpiCards';
+import AwaitingDecisionCard from '@/components/dashboard/AwaitingDecisionCard';
 import ModernExecutiveChartsSection from '@/components/dashboard/ModernExecutiveChartsSection';
 import SectorScaleAnalytics from '@/components/dashboard/SectorScaleAnalytics';
 import WingsGenderAnalytics from '@/components/dashboard/WingsGenderAnalytics';
@@ -222,6 +223,9 @@ export default function DashboardPage() {
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Top 4 Core KPI Cards */}
           <DashboardKpiCards kpis={analytics?.kpis} isLoading={isLoading} />
+
+          {/* Applications waiting for the Committee or the Board, linked to the Applications list */}
+          {can(PERMISSIONS.Participant.Search) && <AwaitingDecisionCard />}
 
           {/* Futuristic Executive Wave & Neon Donut Suite (matching reference visual style) */}
           <ModernExecutiveChartsSection analytics={analytics} />

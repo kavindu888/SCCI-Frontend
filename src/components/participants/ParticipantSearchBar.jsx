@@ -189,6 +189,12 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
   );
 }
 
+const APPLICATION_STAGE_LABELS = {
+  UnderReview: 'Awaiting Committee',
+  CommitteeApproved: 'Awaiting Board',
+  NeedsMoreInformation: 'Pending further information',
+};
+
 export default function ParticipantSearchBar({ onSelect }) {
   const { can } = useCurrentUser();
   const allowed = can(PERMISSIONS.Participant.Search);
@@ -196,6 +202,9 @@ export default function ParticipantSearchBar({ onSelect }) {
   const statusFromUrl = searchParams.get('status');
   // The menu entry decides the list: Active Accounts or Deactivated Accounts. Clearing filters keeps it.
   const pageStatus = statusFromUrl === 'inactive' ? 'inactive' : 'active';
+  // Dashboard "Awaiting decision" links: applicants in one review stage (P4b-12).
+  const stageParam = searchParams.get('applicationStatus');
+  const applicationStatus = APPLICATION_STAGE_LABELS[stageParam] ? stageParam : undefined;
 
   const [text, setText] = useState('');
   const debouncedSearch = useDebounce(text.trim(), 300);
@@ -227,6 +236,14 @@ export default function ParticipantSearchBar({ onSelect }) {
   };
 
   const activeFilterCount = countActiveFilters(filters);
+  const hasFilters = activeFilterCount > 0 || Boolean(debouncedSearch) || Boolean(applicationStatus);
+
+  const clearApplicationStatus = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('applicationStatus');
+    setSearchParams(next);
+    setPage(1);
+  };
 
   const handleApplyFilters = (newFilters) => {
     const status = newFilters.status === 'inactive' ? 'inactive' : 'active';
@@ -249,6 +266,7 @@ export default function ParticipantSearchBar({ onSelect }) {
     setFilters({ ...INITIAL_FILTERS, status: pageStatus });
     setText('');
     setPage(1);
+    if (applicationStatus) clearApplicationStatus();
   };
 
   const { data, isLoading, isError, isPlaceholderData, refetch } = useParticipantList(
@@ -266,6 +284,7 @@ export default function ParticipantSearchBar({ onSelect }) {
       dsDivision: filters.dsDivision,
       gnDivision: filters.gnDivision,
       memberStatus: filters.memberStatus,
+      applicationStatus,
     },
     { enabled: allowed }
   );
@@ -309,6 +328,7 @@ export default function ParticipantSearchBar({ onSelect }) {
           dsDivision: filters.dsDivision,
           gnDivision: filters.gnDivision,
           memberStatus: filters.memberStatus,
+          applicationStatus,
         };
       }
 
@@ -541,7 +561,7 @@ export default function ParticipantSearchBar({ onSelect }) {
       </div>
 
       {/* Active Filter Chips Bar */}
-      {(activeFilterCount > 0 || debouncedSearch) && (
+      {hasFilters && (
         <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 text-xs">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
             Active Filters:
@@ -554,6 +574,23 @@ export default function ParticipantSearchBar({ onSelect }) {
                 type="button"
                 onClick={() => setText('')}
                 className="hover:text-blue-950 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
+          {applicationStatus && (
+            <span
+              data-testid="application-stage-chip"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-900 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800"
+            >
+              Application: {APPLICATION_STAGE_LABELS[applicationStatus]}
+              <button
+                type="button"
+                onClick={clearApplicationStatus}
+                aria-label="Remove application stage filter"
+                className="hover:text-amber-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -724,21 +761,21 @@ export default function ParticipantSearchBar({ onSelect }) {
         <EmptyState
           icon={Users}
           title={
-            activeFilterCount > 0 || debouncedSearch
+            hasFilters
               ? `No ${pageStatus === 'inactive' ? 'deactivated' : 'active'} accounts match your search`
               : pageStatus === 'inactive'
                 ? 'No deactivated accounts'
                 : 'No active accounts yet'
           }
           description={
-            activeFilterCount > 0 || debouncedSearch
+            hasFilters
               ? 'Check the spelling, or clear the search and filters to see every account on this tab.'
               : pageStatus === 'inactive'
                 ? 'Accounts you deactivate appear here, and can be activated again at any time.'
                 : 'Register a participant to start a membership application.'
           }
         >
-          {(activeFilterCount > 0 || debouncedSearch) && (
+          {hasFilters && (
             <Button
               type="button"
               variant="outline"

@@ -19,6 +19,7 @@ export const useParticipantList = (
     dsDivision,
     gnDivision,
     memberStatus,
+    applicationStatus,
   } = {},
   { enabled = true } = {}
 ) =>
@@ -40,6 +41,7 @@ export const useParticipantList = (
       dsDivision,
       gnDivision,
       memberStatus,
+      applicationStatus,
     ],
     queryFn: () =>
       participantsApi.listParticipants({
@@ -57,6 +59,7 @@ export const useParticipantList = (
         dsDivision,
         gnDivision,
         memberStatus,
+        applicationStatus,
       }),
     placeholderData: keepPreviousData,
     enabled,

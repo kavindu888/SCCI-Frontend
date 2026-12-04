@@ -25,6 +25,7 @@ export const listParticipants = ({
   dsDivision,
   gnDivision,
   memberStatus,
+  applicationStatus, // UnderReview | CommitteeApproved | NeedsMoreInformation (dashboard "Awaiting decision")
 } = {}) =>
   client
     .get('/participants', {
@@ -43,6 +44,7 @@ export const listParticipants = ({
         ...(dsDivision && dsDivision !== 'All' ? { dsDivision } : {}),
         ...(gnDivision && gnDivision !== 'All' ? { gnDivision } : {}),
         ...(memberStatus && memberStatus !== 'All' ? { memberStatus } : {}),
+        ...(applicationStatus ? { applicationStatus } : {}),
       },
     })
     .then((r) => r.data);

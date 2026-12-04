@@ -10,6 +10,15 @@ export const useDashboardAnalytics = (params = {}, options = {}) =>
     ...options,
   });
 
+// Dashboard "Awaiting decision" card. Under the ['dashboard', 'analytics'] key, so every submit and decision
+// (which already refresh that key) refreshes the counts too.
+export const useAwaitingDecision = () =>
+  useQuery({
+    queryKey: ['dashboard', 'analytics', 'awaiting-decision'],
+    queryFn: dashboardApi.getAwaitingDecision,
+    refetchInterval: 30000,
+  });
+
 export const useHistoricalReport = (params = {}, options = {}) =>
   useQuery({
     queryKey: ['dashboard', 'historical-report', params],

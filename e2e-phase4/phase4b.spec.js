@@ -242,3 +242,33 @@ test('P4b-10: Not approved needs a reason and closes the application', async ({ 
   await expect(api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'again' })).rejects.toThrow(/400/);
   expectNoConsoleErrors(errors);
 });
+
+test('P4b-12: the dashboard "Awaiting decision" counts are real and open the filtered Applications list', async ({ page }) => {
+  // One applicant waiting for the Board.
+  const name = `P4b Board Wait ${stamp()}`;
+  const { appId } = await individualDraft(name);
+  await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Test applicant' });
+  await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved', overrideReason: 'Test applicant' });
+  const counts = await api.get('/dashboard/awaiting-decision');
+  expect(counts.committeeApproved).toBeGreaterThanOrEqual(1);
+
+  const errors = await openAs(page, token);
+  await page.goto('/');
+  const card = page.getByTestId('awaiting-decision-card');
+  await expect(card.getByRole('heading', { name: 'Awaiting decision' })).toBeVisible();
+  await expect(card.getByTestId('awaiting-UnderReview').getByTestId('count')).toHaveText(String(counts.underReview));
+  await expect(card.getByTestId('awaiting-CommitteeApproved').getByTestId('count')).toHaveText(String(counts.committeeApproved));
+  await expect(card.getByTestId('awaiting-NeedsMoreInformation').getByTestId('count')).toHaveText(String(counts.needsMoreInformation));
+
+  await card.getByTestId('awaiting-CommitteeApproved').click();
+  await expect(page).toHaveURL(/\/participants\?applicationStatus=CommitteeApproved$/);
+  await expect(page.getByTestId('application-stage-chip')).toContainText('Application: Awaiting Board');
+  await page.getByPlaceholder(/search/i).first().fill(name);
+  await expect(page.getByText(name).first()).toBeVisible();
+
+  // Removing the chip shows every active account again.
+  await page.getByRole('button', { name: 'Remove application stage filter' }).click();
+  await expect(page).toHaveURL(/\/participants$/);
+  await expect(page.getByTestId('application-stage-chip')).toHaveCount(0);
+  expectNoConsoleErrors(errors);
+});
