@@ -46,7 +46,15 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
 
   const handle1ClickAdopt = () => {
     if (!parentBusiness) return;
+    // The copy needs the BR certificate too (P4c-1). Without one on file, the form opens to attach it.
+    if (!parentBusiness.brDocumentUrl) {
+      toast.error(`${parentRole}'s business has no BR certificate on file. Attach it in the form below.`);
+      handleCustomizeAdopt();
+      return;
+    }
     const payload = {
+      brDocumentUrl: parentBusiness.brDocumentUrl,
+      brDocumentName: parentBusiness.brDocumentName || 'BR certificate',
       businessName: parentBusiness.businessName || `${parent?.displayName}'s Enterprise`,
       tradingName: parentBusiness.tradingName || parentBusiness.businessName || '',
       businessRegistrationNo: parentBusiness.businessRegistrationNo || parentBusiness.registrationNo || '',
@@ -204,7 +212,9 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
             <EmptyState
               icon={Building2}
               title="No Business Profiles Recorded"
-              description="You can record one or more business profiles for this applicant now, or skip directly to representatives if not applicable yet."
+              description={participant?.type === 'Individual'
+                ? 'An individual without a business needs only the NIC or passport copy. If the applicant runs a business, add it with its BR number and BR certificate.'
+                : 'A corporate or association applicant needs at least one business with its BR number and BR certificate.'}
             />
           )
         )}

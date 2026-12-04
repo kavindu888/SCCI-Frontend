@@ -28,6 +28,11 @@ export function apiClient(request, token) {
   };
 }
 
+// Smallest valid files the API accepts (P4c-1: PDF, PNG or JPG up to 10 MB).
+export const PDF_DATA_URL = 'data:application/pdf;base64,JVBERi0xLjQKJSVFT0YK';
+export const PDF = Buffer.from('JVBERi0xLjQKJSVFT0YK', 'base64');
+export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
 const rnd = () => Math.floor(100000 + Math.random() * 899999);
 export const randomNic = () => `${Math.floor(100000000 + Math.random() * 899999999)}V`;
 
@@ -42,6 +47,7 @@ export async function draftApplication(api, { category = 'Corporate', complete =
     await api.put(`/participants/${org.id}`, { district: 'Ratnapura' });
     await api.post(`/participants/${org.id}/business-profiles`, {
       businessName: `${name} Trading`, businessRegistrationNo: `PV ${rnd()}`, registrationDate: '2018-06-01', isPrimary: true,
+      brDocumentUrl: PDF_DATA_URL, brDocumentName: 'br-certificate.pdf', // P4c-1: every business needs its BR certificate
     });
   }
   const app = await api.post('/membership-applications', { participantId: org.id, categoryApplied: category });

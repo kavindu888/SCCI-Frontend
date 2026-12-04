@@ -21,7 +21,7 @@ import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import OfficialDataSheetModal from '@/components/participants/OfficialDataSheetModal';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
-import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import MembershipStandingBadge, { resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
@@ -1002,11 +1002,8 @@ export default function ParticipantDetailPage() {
           </TabsTrigger>
           <TabsTrigger value="documents" className="gap-1.5 text-blue-700 dark:text-cyan-400 font-semibold">
             <FileText className="h-3.5 w-3.5" />
-            <span>Documents ({
-              (participant.businessProfiles?.filter((b) => b.brDocumentUrl).length || 0) +
-              (participant.individualProfile?.nicDocumentUrl || participant.nicDocumentUrl ? 1 : 0) +
-              (participant.membershipApplications?.reduce((acc, a) => acc + (a.supportingDocuments?.length || 0), 0) || 0)
-            })</span>
+            {/* Same total as the vault inside the tab (P4c-6). */}
+            <span>Documents ({documentSummaryOf(participant).total})</span>
           </TabsTrigger>
           {(participant.type === 'Association' || participant.type === 'Organisation') && (
             <TabsTrigger value="roster" className="gap-1.5 text-blue-700 dark:text-sky-400 font-semibold">
@@ -1510,7 +1507,7 @@ export default function ParticipantDetailPage() {
 
         <TabsContent value="documents">
           <TabHeader title="Documents & Verification Vault" />
-          <ParticipantDocumentsTab participant={participant} onUpdated={() => refetch()} />
+          <ParticipantDocumentsTab participant={participant} onUpdated={() => refetch()} canManage={canManage} />
         </TabsContent>
 
         {(participant.type === 'Association' || participant.type === 'Organisation') && (

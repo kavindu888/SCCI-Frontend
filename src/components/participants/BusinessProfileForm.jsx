@@ -21,6 +21,7 @@ import { SECTOR_GROUPS } from '@/lib/enums';
 import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { businessProfileSchema } from '@/schemas/businessProfile.schema';
+import { DOCUMENT_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 
 function calculateEnterpriseScale(turnoverMillions, employeeCount, sectorGroup, thresholds) {
   const turnover = Number(turnoverMillions) || 0;
@@ -220,6 +221,14 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
 
   const handleFileSelect = (file) => {
     if (!file) return;
+    // PDF, PNG or JPG up to 10 MB, the same rule as the API (P4c-1).
+    const problem = checkDocumentFile(file, { what: 'The BR certificate' });
+    if (problem) {
+      setBrFile(null);
+      setBrFileError(problem);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       setBrFile({
@@ -249,8 +258,9 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
   };
 
   const onSubmit = (values) => {
-    if (!brFile) {
-      setBrFileError('Business Registration (BR) Document is mandatory. Please upload the BR certificate to proceed.');
+    // Every business needs its BR certificate; only a proposed / future venture may add it later (P4c-1).
+    if (!brFile && !values.isFuture) {
+      setBrFileError('Upload the BR certificate of this business (PDF, PNG or JPG, up to 10 MB), or mark it as a proposed / future business venture.');
       return;
     }
 
@@ -258,7 +268,10 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
     if (!payload.sector && payload.sectorGroup && payload.sectorGroup !== 'Other / Custom') {
       payload.sector = payload.sectorGroup;
     }
-    payload.brDocumentUrl = brFile.dataUrl || brFile.previewUrl || brFile.name;
+    if (brFile) {
+      payload.brDocumentUrl = brFile.dataUrl;
+      payload.brDocumentName = brFile.name;
+    }
 
     mutation.mutate(omitEmpty(payload));
   };
@@ -435,7 +448,10 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
             <div className="flex items-center gap-2">
               <UploadCloud className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
               <label className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                Business Registration (BR) Certificate <span className="text-rose-500">* (Mandatory)</span>
+                Business Registration (BR) Certificate{' '}
+                {isFuture
+                  ? <span className="text-sky-600 dark:text-sky-400">(BR pending: may be added later for a future venture)</span>
+                  : <span className="text-rose-500">* (Required)</span>}
               </label>
             </div>
             {brFile && (
@@ -452,7 +468,8 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.png,.jpg,.jpeg"
+            accept={DOCUMENT_ACCEPT}
+            aria-label="BR certificate file"
             className="hidden"
             onChange={(e) => {
               if (e.target.files && e.target.files[0]) {
@@ -481,7 +498,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
               <p className="text-xs font-medium text-slate-700 dark:text-slate-300 text-center">
                 Click or drag & drop the BR certificate document here
               </p>
-              <span className="text-[10px] text-slate-400 mt-0.5">PDF or image format</span>
+              <span className="text-[10px] text-slate-400 mt-0.5">PDF, PNG or JPG, up to 10 MB</span>
             </div>
           ) : (
             <div className="flex items-center justify-between p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-500/10">
@@ -494,7 +511,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
                     {brFile.name}
                   </p>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    {formatBytes(brFile.size)}
+                    {[brFile.type === 'application/pdf' ? 'PDF' : brFile.type === 'image/png' ? 'PNG' : 'JPG', formatBytes(brFile.size)].join(' · ')}
                   </p>
                 </div>
               </div>
@@ -525,7 +542,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           )}
 
           {brFileError && (
-            <div className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+            <div role="alert" className="flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{brFileError}</span>
             </div>

@@ -42,6 +42,8 @@ import { DOCUMENT_TYPES } from '@/lib/enums';
 import { humanize, omitEmpty } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { attachDocumentSchema } from '@/schemas/misc.schema';
+import { apiErrorMessage } from '@/api/client';
+import { DOCUMENT_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 
 export const DOCUMENT_TYPE_LABELS = {
   AuditedFinancials: 'Audited Financial Statements (Last 2–3 Years)',
@@ -185,6 +187,21 @@ function CoreStatus({ attached, required, label, testId }) {
   );
 }
 
+// State of one required-document slot from the API (P4c-1).
+function SlotStatus({ state }) {
+  const styles = {
+    Attached: 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/80',
+    Missing: 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700/70',
+    Pending: 'text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border-sky-300 dark:border-sky-700/70',
+  };
+  return (
+    <span data-testid="slot-state" className={cn('inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border', styles[state])}>
+      {state === 'Attached' ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+      {state === 'Pending' ? 'BR pending (future venture)' : state}
+    </span>
+  );
+}
+
 function inferDocType(filename) {
   const lower = filename.toLowerCase();
   if (/proposer|seconder|recommendation|endorse/i.test(lower)) return 'ProposerEndorsement';
@@ -240,15 +257,6 @@ export default function DocumentChecklist({ application, participant: participan
   const deleteDocMutation = useDeleteDocument(application.id);
 
   // Core intake master data from participant & business profile
-  const primaryBusiness = participant?.businessProfiles?.[0];
-  const brFileName = primaryBusiness?.brDocumentUrl || participant?.brDocumentUrl;
-  const brRegNo =
-    primaryBusiness?.businessRegistrationNo ||
-    primaryBusiness?.registrationNo ||
-    participant?.organisationProfile?.registrationNo ||
-    (participant?.type === 'Organisation' ? participant?.identifier : null) ||
-    'Recorded in Step 2';
-  const businessName = primaryBusiness?.businessName || participant?.displayName;
   const nicNo = participant?.individualProfile?.nic || participant?.identifier;
   const nicDoc = participant?.individualProfile?.nicDocumentUrl || participant?.nicDocumentUrl;
   const passportDoc = participant?.individualProfile?.passportDocumentUrl || participant?.passportDocumentUrl;
@@ -256,11 +264,11 @@ export default function DocumentChecklist({ application, participant: participan
   // The API's coreDocument is the record the eligibility rule reads (participant upload or application document), so
   // this card and the "Required documents" check in step 5 always agree.
   const core = application.coreDocument;
+  const slots = application.requiredDocuments ?? [];
+  const brSlots = slots.filter((x) => x.kind === 'BusinessRegistration');
+  const bankSlot = slots.find((x) => x.kind === 'BankStatement');
   const isIndividual = core ? core.kind === 'Identity' : participant?.type === 'Individual';
   const identityAttached = isIndividual && core ? core.attached : Boolean(nicDoc || passportDoc);
-  const brAttached = !isIndividual && core
-    ? core.attached
-    : Boolean(participant?.businessProfiles?.some((b) => b.brDocumentUrl));
   const refreshAfterUpload = () => {
     queryClient.invalidateQueries({ queryKey: ['participant', participant.id] });
     queryClient.invalidateQueries({ queryKey: ['participants'] });
@@ -270,7 +278,12 @@ export default function DocumentChecklist({ application, participant: participan
 
   const handleFilesAdded = async (filesList) => {
     if (!filesList || filesList.length === 0) return;
-    const filesArray = Array.from(filesList);
+    const filesArray = Array.from(filesList).filter((file) => {
+      const problem = checkDocumentFile(file, { what: `"${file.name}"` });
+      if (problem) toast.error(problem);
+      return !problem;
+    });
+    if (filesArray.length === 0) return;
     const newStaged = await Promise.all(
       filesArray.map(async (file, idx) => {
         const previewUrl = URL.createObjectURL(file);
@@ -309,35 +322,48 @@ export default function DocumentChecklist({ application, participant: participan
     }
   };
 
-  // Quick in-line scan uploads for core records
-  const handleUploadBrFile = (e) => {
+  // PDF, PNG or JPG up to 10 MB, the same rule as the API (P4c-1). Returns the file, or null after saying why.
+  const acceptable = (e, what) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return null;
+    const problem = checkDocumentFile(file, { what });
+    if (problem) {
+      toast.error(problem);
+      return null;
+    }
+    return file;
+  };
+
+  // BR certificate of one business (P4c-1: one per business).
+  const handleUploadBrFile = async (e, businessProfileId) => {
+    const file = acceptable(e, 'The BR certificate');
+    if (!file || !participant?.id) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      await participantsApi.updateBusinessProfile(participant.id, businessProfileId, { brDocumentUrl: dataUrl, brDocumentName: file.name });
+      refreshAfterUpload();
+      toast.success('BR certificate attached.');
+    } catch (err) {
+      toast.error(apiErrorMessage(err));
+    }
+  };
+
+  const handleAddBankStatement = async (e) => {
+    const file = acceptable(e, 'The bank statement');
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result;
-      sessionFileCache.set(file.name, dataUrl);
-      if (brFileName) sessionFileCache.set(brFileName, dataUrl);
-      sessionFileCache.set('brDocumentUrl', dataUrl);
-      try {
-        if (primaryBusiness?.id && participant?.id) {
-          await participantsApi.updateBusinessProfile(participant.id, primaryBusiness.id, {
-            brDocumentUrl: dataUrl,
-          });
-          refreshAfterUpload();
-          toast.success('BR certificate image attached and verified in database!');
-        } else {
-          toast.success('BR certificate image loaded for preview!');
-        }
-      } catch (err) {
-        toast.error('Failed to save file: ' + (err.message || 'Error'));
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      await applicationsApi.attachDocument(application.id, { type: 'BankStatement', isMandatory: false, fileReference: file.name, fileData: dataUrl });
+      refreshAfterUpload();
+      toast.success('Bank statement attached.');
+    } catch (err) {
+      toast.error(apiErrorMessage(err));
+    }
   };
 
   const handleUploadNicFile = (e) => {
-    const file = e.target.files?.[0];
+    const file = acceptable(e, 'The NIC copy');
     if (!file) return;
     const reader = new FileReader();
     reader.onload = async () => {
@@ -349,6 +375,7 @@ export default function DocumentChecklist({ application, participant: participan
         if (participant?.id) {
           await participantsApi.updateParticipant(participant.id, {
             nicDocumentUrl: dataUrl,
+            nicDocumentName: file.name,
           });
           refreshAfterUpload();
           toast.success('Identity document updated successfully in database!');
@@ -449,8 +476,8 @@ export default function DocumentChecklist({ application, participant: participan
               </h4>
               <p className="text-[11px] text-slate-600 dark:text-slate-300">
                 {isIndividual
-                  ? 'The NIC or passport copy uploaded in Step 1. If it is missing, attach it here.'
-                  : 'The business registration certificate from Step 2. If it is missing, attach it here.'}
+                  ? 'The NIC or passport copy from Step 1, a BR certificate for each business from Step 2, and 1 to 3 bank statements. Attach what is missing here.'
+                  : 'A BR certificate for each business from Step 2, and 1 to 3 bank statements. Attach what is missing here.'}
                 {core?.source ? ` On file: ${core.source}.` : ''}
               </p>
             </div>
@@ -458,73 +485,72 @@ export default function DocumentChecklist({ application, participant: participan
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          {/* Business Registration Record */}
-          <div className="flex items-start justify-between p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 shadow-xs">
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-cyan-400 shrink-0 mt-0.5">
-                <Building2 className="h-4 w-4" />
+          {/* One BR row per business, from the API slots (P4c-1): every business needs its BR certificate. */}
+          {brSlots.map((slot) => (
+            <div
+              key={slot.businessProfileId || 'no-business'}
+              data-testid="br-slot"
+              className="flex items-start justify-between p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 shadow-xs"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-cyan-400 shrink-0 mt-0.5">
+                  <Building2 className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block tracking-wider">
+                    Business Registration (BR)
+                  </span>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{slot.label}</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {slot.fileName || (slot.businessProfileId ? 'No file on record' : 'Add the business with its BR certificate in Step 2')}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block tracking-wider">
-                  Business Registration (BR)
-                </span>
-                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                  {businessName || 'Registered Enterprise'}
-                </p>
-                <p className="text-[11px] font-mono text-slate-500 truncate">
-                  Reg No: <span className="font-semibold text-slate-700 dark:text-slate-300">{primaryBusiness?.businessRegistrationNo || 'Recorded in Step 2'}</span>
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <CoreStatus attached={brAttached} required={!isIndividual} label="BR" testId="core-br-status" />
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const activeUrl = sessionFileCache.get(brFileName) || sessionFileCache.get('brDocumentUrl') || brFileName;
-                    setPreviewDoc({
-                      title: 'Business Registration (BR) Certificate',
-                      url: activeUrl,
-                      participantName: businessName || participant?.displayName,
-                      identifier: brRegNo !== 'Recorded in Step 2' ? brRegNo : (businessName || 'BR-RECORD'),
-                      type: activeUrl?.startsWith('data:application/pdf') ? 'application/pdf' : 'image/png',
-                    });
-                  }}
-                  className="text-[11px] text-blue-600 dark:text-cyan-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                >
-                  <Eye className="h-3 w-3" /> Preview
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const activeUrl = sessionFileCache.get(brFileName) || sessionFileCache.get('brDocumentUrl') || brFileName;
-                    downloadDocument({
-                      title: 'Business Registration (BR) Certificate',
-                      url: activeUrl,
-                      participantName: businessName || participant?.displayName,
-                      identifier: brRegNo !== 'Recorded in Step 2' ? brRegNo : (businessName || 'BR-RECORD'),
-                    });
-                  }}
-                  className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                >
-                  <Download className="h-3 w-3" /> Download
-                </button>
-                <label className="text-[11px] text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer">
-                  <input
-                    type="file"
-                    className="hidden"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp"
-                    onChange={handleUploadBrFile}
-                    aria-label="Attach business registration certificate"
-                  />
-                  <UploadCloud className="h-3 w-3" /> {!brFileName?.startsWith('data:') && !sessionFileCache.get(brFileName) ? 'Attach Scan' : 'Replace'}
-                </label>
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                <SlotStatus state={slot.state} />
+                {slot.businessProfileId && (
+                  <label className="text-[11px] text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer">
+                    <input
+                      type="file"
+                      className="sr-only"
+                      accept={DOCUMENT_ACCEPT}
+                      onChange={(e) => handleUploadBrFile(e, slot.businessProfileId)}
+                      aria-label={`Attach BR certificate: ${slot.label}`}
+                    />
+                    <UploadCloud className="h-3 w-3" /> {slot.state === 'Attached' ? 'Replace' : 'Attach'}
+                  </label>
+                )}
               </div>
             </div>
-          </div>
+          ))}
 
-          {/* National Identity Record */}
+          {/* Bank statements: 1 to 3 (BR-015) */}
+          {bankSlot && (
+            <div
+              data-testid="bank-statements-slot"
+              className="flex items-start justify-between p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 shadow-xs"
+            >
+              <div className="min-w-0">
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block tracking-wider">Bank statements (BR-015)</span>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">{bankSlot.label}</p>
+                <p className="text-[11px] text-slate-500">At least 1, up to {bankSlot.max}.</p>
+              </div>
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                <SlotStatus state={bankSlot.state} />
+                {bankSlot.count >= bankSlot.max ? (
+                  <span className="text-[11px] text-slate-500">Remove one below to add another.</span>
+                ) : (
+                  <label className="text-[11px] text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer">
+                    <input type="file" className="sr-only" accept={DOCUMENT_ACCEPT} onChange={handleAddBankStatement} aria-label="Add bank statement" />
+                    <UploadCloud className="h-3 w-3" /> Add statement
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* National Identity Record (individuals) */}
+          {isIndividual && (
           <div className="flex items-start justify-between p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 shadow-xs">
             <div className="flex items-start gap-3 min-w-0">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5">
@@ -580,7 +606,7 @@ export default function DocumentChecklist({ application, participant: participan
                   <input
                     type="file"
                     className="hidden"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    accept={DOCUMENT_ACCEPT}
                     onChange={handleUploadNicFile}
                     aria-label="Attach NIC or passport copy"
                   />
@@ -589,6 +615,7 @@ export default function DocumentChecklist({ application, participant: participan
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
 
@@ -757,7 +784,7 @@ export default function DocumentChecklist({ application, participant: participan
               onChange={(e) => {
                 if (e.target.files) handleFilesAdded(e.target.files);
               }}
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+              accept={DOCUMENT_ACCEPT}
               className="hidden"
             />
 

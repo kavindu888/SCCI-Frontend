@@ -54,3 +54,7 @@ export const legacyBoardApproved = () =>
 
 export const finalizeLegacyBoardApproved = () =>
   client.post('/membership-applications/legacy-board-approved/finalize', {}).then((r) => r.data);
+
+// P4c-1: replaces the file of one document (e.g. one of the three bank statements).
+export const replaceDocument = (id, documentId, payload) =>
+  client.put(`/membership-applications/${id}/documents/${documentId}`, payload).then((r) => r.data);

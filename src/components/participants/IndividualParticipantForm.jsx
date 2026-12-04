@@ -12,6 +12,8 @@ import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
 import { cn } from '@/lib/utils';
+import toast from 'react-hot-toast';
+import { DOCUMENT_ACCEPT, PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 
 const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',
@@ -85,6 +87,20 @@ export default function IndividualParticipantForm({ onSuccess }) {
   const [picturePreview, setPicturePreview] = useState(null);
   const [nicFileName, setNicFileName] = useState('');
   const [passportFileName, setPassportFileName] = useState('');
+  const [pictureFileName, setPictureFileName] = useState('');
+
+  // PDF, PNG or JPG up to 10 MB (the photo: PNG or JPG), the same rule as the API (P4c-1).
+  const acceptable = (e, what, photo = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return null;
+    const problem = checkDocumentFile(file, { what, photo });
+    if (problem) {
+      toast.error(problem);
+      e.target.value = '';
+      return null;
+    }
+    return file;
+  };
   const [previewDoc, setPreviewDoc] = useState(null);
 
   const pictureInputRef = useRef(null);
@@ -92,8 +108,9 @@ export default function IndividualParticipantForm({ onSuccess }) {
   const passportInputRef = useRef(null);
 
   const handlePictureChange = (e) => {
-    const file = e.target.files?.[0];
+    const file = acceptable(e, 'The photo', true);
     if (file) {
+      setPictureFileName(file.name);
       const reader = new FileReader();
       reader.onload = () => {
         setPicturePreview(reader.result);
@@ -110,7 +127,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
   };
 
   const handleNicFileChange = (e) => {
-    const file = e.target.files?.[0];
+    const file = acceptable(e, 'The NIC copy');
     if (file) {
       setNicFileName(file.name);
       const reader = new FileReader();
@@ -128,7 +145,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
   };
 
   const handlePassportFileChange = (e) => {
-    const file = e.target.files?.[0];
+    const file = acceptable(e, 'The passport copy');
     if (file) {
       setPassportFileName(file.name);
       const reader = new FileReader();
@@ -193,6 +210,9 @@ export default function IndividualParticipantForm({ onSuccess }) {
 
   const handleSubmit = (values) => {
     const payload = omitEmpty(values);
+    if (payload.nicDocumentUrl) payload.nicDocumentName = nicFileName;
+    if (payload.passportDocumentUrl) payload.passportDocumentName = passportFileName;
+    if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
     if (selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
@@ -521,7 +541,8 @@ export default function IndividualParticipantForm({ onSuccess }) {
               <input
                 ref={pictureInputRef}
                 type="file"
-                accept="image/*"
+                accept={PHOTO_ACCEPT}
+                aria-label="Member picture"
                 onChange={handlePictureChange}
                 className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
               />
@@ -582,7 +603,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
                 ref={nicInputRef}
                 type="file"
                 aria-label="NIC / ID card copy"
-                accept="image/*,.pdf"
+                accept={DOCUMENT_ACCEPT}
                 onChange={handleNicFileChange}
                 className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
               />
@@ -629,7 +650,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
                 ref={passportInputRef}
                 type="file"
                 aria-label="Passport copy"
-                accept="image/*,.pdf"
+                accept={DOCUMENT_ACCEPT}
                 onChange={handlePassportFileChange}
                 className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
               />
