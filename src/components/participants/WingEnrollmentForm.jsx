@@ -5,7 +5,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useEnrollInWing } from '@/hooks/useParticipants';
-import { useAdminSettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { WING_TYPES } from '@/lib/enums';
 import { formatDate, formatDuration, omitEmpty, todayDateOnly } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
@@ -55,8 +55,17 @@ export default function WingEnrollmentForm({
   lockWing = false,
   onSuccess,
 }) {
-  const { data: adminSettings } = useAdminSettings();
-  const policy = adminSettings?.policy || { youthMinAge: 18, youthMaxAge: 40, lifeMemberMinYears: 3 };
+  // P5-1: limits from the YouthClub and Membership settings (no numbers in the code).
+  const { value: youthSettings } = useSettings('YouthClub');
+  const { value: membershipSettings } = useSettings('Membership');
+  const policy = useMemo(
+    () => ({
+      youthMinAge: youthSettings?.minAge,
+      youthMaxAge: youthSettings?.maxAge,
+      lifeMemberMinYears: membershipSettings?.lifeMemberMinYears,
+    }),
+    [youthSettings, membershipSettings],
+  );
 
   const [extraData, setExtraData] = useState(() => ({
     businessSector: initialWingData?.businessSector || '',
@@ -116,7 +125,7 @@ export default function WingEnrollmentForm({
   // ─── Duration calculation for Life Member Wing (Supports Legacy / Historical Verification) ─
   const lifeMemberDurationInfo = useMemo(() => {
     if (wingType !== 'LifeMember') return null;
-    const minYears = policy.lifeMemberMinYears || 3;
+    const minYears = policy.lifeMemberMinYears;
 
     // 1. Check system membership record
     const isActuallyMember = Boolean(
@@ -210,7 +219,7 @@ export default function WingEnrollmentForm({
       toast.error(
         !lifeMemberDurationInfo.isMember
           ? 'Life Membership strictly requires active chamber membership.'
-          : `Life Membership strictly requires at least ${policy.lifeMemberMinYears || 3} years of continuous active membership (current: ${lifeMemberDurationInfo.activeYears} years).`
+          : `Life Membership strictly requires at least ${policy.lifeMemberMinYears} years of continuous active membership (current: ${lifeMemberDurationInfo.activeYears} years).`
       );
       return;
     }
@@ -793,7 +802,7 @@ export default function WingEnrollmentForm({
               <div>
                 <strong className="font-bold">Life Member Tenure Verified:</strong>{' '}
                 <span>
-                  Recorded Chamber Standing: <strong>{lifeMemberDurationInfo.activeYears} Year(s)</strong> (Exceeds min {policy.lifeMemberMinYears || 3} years requirement).
+                  Recorded Chamber Standing: <strong>{lifeMemberDurationInfo.activeYears} Year(s)</strong> (Exceeds min {policy.lifeMemberMinYears} years requirement).
                 </span>
                 {lifeMemberDurationInfo.isLegacyVerified && (
                   <span className="block text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5">
@@ -807,7 +816,7 @@ export default function WingEnrollmentForm({
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
               <div>
                 <strong className="font-bold">Chamber Requirement:</strong> Life Membership strictly requires at least{' '}
-                <span className="font-bold underline">{policy.lifeMemberMinYears || 3} years</span> of active Chamber membership.
+                <span className="font-bold underline">{policy.lifeMemberMinYears} years</span> of active Chamber membership.
                 <span className="block mt-1">
                   Please enter the historical Chamber Join Date or years of active standing above to verify legacy membership.
                 </span>

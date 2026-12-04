@@ -17,10 +17,14 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRenewMember } from '@/hooks/useDashboard';
+import { useSettings } from '@/hooks/useSettings';
 import { formatDate } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 export default function DashboardAlertsWidget({ alerts }) {
+  // P5-1: limits come from the settings, not from the code.
+  const { value: youth } = useSettings('YouthClub');
+  const { value: lifecycle } = useSettings('Lifecycle');
   const [hoveredExpiryId, setHoveredExpiryId] = useState(null);
   const [hoveredYouthId, setHoveredYouthId] = useState(null);
 
@@ -121,7 +125,7 @@ export default function DashboardAlertsWidget({ alerts }) {
                 {youthList.length}
               </p>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-sky-300 border-blue-200 dark:border-blue-800/80">
-                Approaching Age 40
+                Approaching Age {youth?.maxAge ?? '…'}
               </span>
             </div>
             <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1.5 font-roboto">
@@ -163,7 +167,7 @@ export default function DashboardAlertsWidget({ alerts }) {
               All Memberships in Continuous Good Standing
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
-              No active chamber memberships are expiring within the next 90 days. All statutory annual subscription fees are paid.
+              No active chamber memberships are expiring within the next {lifecycle?.expiryAlertDays ?? '…'} days. All statutory annual subscription fees are paid.
             </p>
           </div>
         ) : (
@@ -291,7 +295,7 @@ export default function DashboardAlertsWidget({ alerts }) {
               No Pending Age-Out Transitions
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
-              All active Youth Business Club participants are well within the statutory age limit of 40.
+              All active Youth Business Club participants are well within the age limit of {youth?.maxAge ?? '…'}.
             </p>
           </div>
         ) : (

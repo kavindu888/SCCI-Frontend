@@ -4,7 +4,6 @@ import { setStoredAvatar, setToken } from '@/lib/auth';
 import {
   getAdminSettings,
   updateAdminSettings,
-  updateChamberPolicy,
   getFeeSettings,
   updateFeeSettings,
   deleteFeeSchedule,
@@ -12,14 +11,11 @@ import {
   updateScaleThresholds,
   recalculateScale,
   evaluateLifecycle,
-  getSignatorySettings,
-  updateSignatorySettings,
 } from '@/api/adminSettings.api';
 
 export const ADMIN_SETTINGS_KEY = ['admin', 'settings'];
 export const FEE_SETTINGS_KEY = ['admin', 'settings', 'fees'];
 export const SCALE_THRESHOLDS_KEY = ['admin', 'settings', 'scale-thresholds'];
-export const SIGNATORY_SETTINGS_KEY = ['admin', 'settings', 'signatories'];
 
 export function useAdminSettings(options = {}) {
   return useQuery({
@@ -49,26 +45,6 @@ export function useUpdateAdminSettings(options = {}) {
     },
     onError: (err) => {
       const msg = err.response?.data?.error?.message || err.message || 'Failed to update admin settings';
-      toast.error(msg);
-      options.onError?.(err);
-    },
-  });
-}
-
-export function useUpdateChamberPolicy(options = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateChamberPolicy,
-    onSuccess: (data) => {
-      queryClient.setQueryData(ADMIN_SETTINGS_KEY, (prev) => ({
-        ...prev,
-        policy: data.policy,
-      }));
-      toast.success(data.message || 'Chamber policies and wing rules updated successfully');
-      options.onSuccess?.(data);
-    },
-    onError: (err) => {
-      const msg = err.response?.data?.error?.message || err.message || 'Failed to update policy settings';
       toast.error(msg);
       options.onError?.(err);
     },
@@ -175,32 +151,6 @@ export function useEvaluateLifecycle(options = {}) {
     },
     onError: (err) => {
       const msg = err.response?.data?.error?.message || err.message || 'Failed to evaluate lifecycle';
-      toast.error(msg);
-      options.onError?.(err);
-    },
-  });
-}
-
-export function useSignatorySettings(options = {}) {
-  return useQuery({
-    queryKey: SIGNATORY_SETTINGS_KEY,
-    queryFn: getSignatorySettings,
-    ...options,
-  });
-}
-
-export function useUpdateSignatorySettings(options = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateSignatorySettings,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: SIGNATORY_SETTINGS_KEY });
-      queryClient.invalidateQueries({ queryKey: ADMIN_SETTINGS_KEY });
-      toast.success(data.message || 'Chamber signatories and official seal updated successfully');
-      options.onSuccess?.(data);
-    },
-    onError: (err) => {
-      const msg = err.response?.data?.error?.message || err.message || 'Failed to update signatories';
       toast.error(msg);
       options.onError?.(err);
     },

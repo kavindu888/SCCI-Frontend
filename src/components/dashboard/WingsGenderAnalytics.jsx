@@ -16,7 +16,7 @@ import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
-import { useAdminSettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import DualToneDonutChart from './DualToneDonutChart';
 
@@ -25,11 +25,8 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
   const [hoveredWingGender, setHoveredWingGender] = useState(null); // { wingCode, gender, count, pct }
 
   // Dynamically load Youth Age Policy
-  const { data: adminSettings } = useAdminSettings({
-    refetchOnMount: 'always',
-    staleTime: 0,
-  });
-  const youthMaxAge = adminSettings?.policy?.youthMaxAge ?? 40;
+  const { value: youthSettings } = useSettings('YouthClub');
+  const youthMaxAge = youthSettings?.maxAge ?? '…';
 
   // Filter ONLY the 4 Core Specialized Clubs (Corporate & Association belong to Categories)
   const WING_CLUB_CODES = ['YouthBusinessClub', 'WomensWing', 'LifeMember', 'DifferentlyAbledNetwork'];

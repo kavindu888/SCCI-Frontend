@@ -29,7 +29,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/formatters';
 import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
-import { useSignatorySettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 
 export default function ExecutiveReportDialog({
   open,
@@ -41,16 +41,20 @@ export default function ExecutiveReportDialog({
   const [customStartDate, setCustomStartDate] = useState('2026-01-01');
   const [customEndDate, setCustomEndDate] = useState('2026-11-12');
 
-  const { data: signatorySettings } = useSignatorySettings();
-  const sig1Name = signatorySettings?.signatory1Name || 'K. H. Senanayake';
-  const sig1Title = signatorySettings?.signatory1Title || 'President / Chairman of the Board';
-  const sig1Image = signatorySettings?.signatory1Signature || '';
+  // P5-1: signatories from the Signatories settings (empty until an administrator enters them).
+  const { value: signatorySettings } = useSettings('Signatories');
+  const { value: youthRules } = useSettings('YouthClub');
+  const { value: lifecycleRules } = useSettings('Lifecycle');
+  const sig = (i) => signatorySettings?.signatories?.[i] || {};
+  const sig1Name = sig(0).name || '';
+  const sig1Title = sig(0).title || '';
+  const sig1Image = sig(0).signature || '';
 
-  const sig2Name = signatorySettings?.signatory2Name || 'M. R. Wickramasinghe';
-  const sig2Title = signatorySettings?.signatory2Title || 'Honorary Secretary General';
-  const sig2Image = signatorySettings?.signatory2Signature || '';
+  const sig2Name = sig(1).name || '';
+  const sig2Title = sig(1).title || '';
+  const sig2Image = sig(1).signature || '';
 
-  const officialSeal = signatorySettings?.chamberSeal || '';
+  const officialSeal = signatorySettings?.seal || '';
 
   const kpis = analytics?.kpis;
   const sectorDist = analytics?.sectorDistribution;
@@ -354,7 +358,7 @@ export default function ExecutiveReportDialog({
         autoTable(doc, {
           startY: currentY,
           head: [['Compliance Status']],
-          body: [['All active chamber memberships are in Good Standing. No subscriptions expiring within 90 days.']],
+          body: [[`All active chamber memberships are in Good Standing. No subscriptions expiring within ${lifecycleRules?.expiryAlertDays ?? ''} days.`]],
           theme: 'plain',
           styles: { fontSize: 8, fontStyle: 'italic', textColor: [5, 150, 105] },
           margin: { left: 12, right: 12 },
@@ -772,7 +776,7 @@ export default function ExecutiveReportDialog({
 
               {expiryAlerts.length === 0 ? (
                 <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200 text-center text-xs text-emerald-800 font-semibold mb-3">
-                  All active chamber memberships are in Good Standing. No subscriptions expiring within the next 90 days.
+                  All active chamber memberships are in Good Standing. No subscriptions expiring within the next {lifecycleRules?.expiryAlertDays} days.
                 </div>
               ) : (
                 <table className="w-full text-left text-xs border border-slate-200 mb-3">
@@ -801,15 +805,15 @@ export default function ExecutiveReportDialog({
                 </table>
               )}
 
-              {/* Youth 40 Rule Transitions */}
+              {/* Youth age-out transitions */}
               <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
                 <span className="font-bold text-purple-900 block mb-1">
-                  Youth Wing Auto-Age-Out Predictive Status (Statutory Under-40 Archiving Rule):
+                  Youth Wing Auto-Age-Out Predictive Status (age limit {youthRules?.maxAge}):
                 </span>
                 <p className="text-slate-600">
                   {youthAlerts.length === 0
                     ? 'All enrolled Youth Business Club leaders are well within statutory threshold. Zero participants scheduled for alumni archiving in this cycle.'
-                    : `${youthAlerts.length} Youth participant(s) approaching statutory milestone age of 40 within 6 months. Scheduled for automatic transfer to Historical Chamber Alumni records upon milestone.`}
+                    : `${youthAlerts.length} Youth participant(s) approaching the age limit of ${youthRules?.maxAge} within ${youthRules?.nearAgeOutAlertDays} days. Scheduled for automatic transfer to Historical Chamber Alumni records upon milestone.`}
                 </p>
               </div>
             </div>

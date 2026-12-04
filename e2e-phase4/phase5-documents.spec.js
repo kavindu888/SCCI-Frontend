@@ -38,6 +38,8 @@ async function addOther(page, label, file) {
   await form.getByLabel('Document name').fill(label);
   await form.getByLabel('Document file').setInputFiles(file);
   await form.getByRole('button', { name: 'Add document' }).click();
+  // Wait until it is listed (the form is cleared then), before the next action.
+  await expect(page.getByTestId('other-document-row').filter({ hasText: label })).toHaveCount(1);
 }
 
 test('P5-0: Documents tab: BR slot, photo placeholder/replace/remove, 3 named documents then blocked, one toast, count = total', async ({ page }) => {

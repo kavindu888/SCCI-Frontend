@@ -23,7 +23,7 @@ import autoTable from 'jspdf-autotable';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatDateTime, formatCurrency, humanize, formatDuration } from '@/lib/formatters';
 import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
-import { useSignatorySettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 
 const formatChamberRoles = (roles) => {
@@ -51,17 +51,19 @@ export default function OfficialDataSheetModal({
   participant,
 }) {
   const [isExporting, setIsExporting] = useState(false);
-  const { data: signatorySettings } = useSignatorySettings();
+  // P5-1: signatories from the Signatories settings (empty until an administrator enters them).
+  const { value: signatorySettings } = useSettings('Signatories');
+  const sig = (i) => signatorySettings?.signatories?.[i] || {};
 
-  const sig1Name = signatorySettings?.signatory1Name || 'K. H. Senanayake';
-  const sig1Title = signatorySettings?.signatory1Title || 'President / Chairman of the Board';
-  const sig1Image = signatorySettings?.signatory1Signature || '';
+  const sig1Name = sig(0).name || '';
+  const sig1Title = sig(0).title || '';
+  const sig1Image = sig(0).signature || '';
 
-  const sig2Name = signatorySettings?.signatory2Name || 'M. R. Wickramasinghe';
-  const sig2Title = signatorySettings?.signatory2Title || 'Honorary Secretary General';
-  const sig2Image = signatorySettings?.signatory2Signature || '';
+  const sig2Name = sig(1).name || '';
+  const sig2Title = sig(1).title || '';
+  const sig2Image = sig(1).signature || '';
 
-  const officialSeal = signatorySettings?.chamberSeal || '';
+  const officialSeal = signatorySettings?.seal || '';
 
   if (!isOpen || !participant) return null;
 

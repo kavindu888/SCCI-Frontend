@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { UserAccountsPanel } from '@/components/admin/UserAccountsPanel';
 import LegacyBoardApprovedPanel from '@/components/admin/LegacyBoardApprovedPanel';
+import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
+import {
+  ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, YOUTH_FIELDS,
+  chamberWarning, signatoriesWarning,
+} from '@/components/settings/settingsFields';
 import {
   Award,
   Building2,
@@ -54,20 +59,16 @@ import { PageHeader, TableSkeleton } from '@/components/common/Common';
 import {
   useAdminSettings,
   useUpdateAdminSettings,
-  useUpdateChamberPolicy,
   useFeeSettings,
   useUpdateFeeSettings,
   useDeleteFeeSchedule,
   useScaleThresholds,
   useUpdateScaleThresholds,
   useRecalculateScale,
-  useSignatorySettings,
-  useUpdateSignatorySettings,
 } from '@/hooks/useAdminSettings';
 import { setStoredAvatar } from '@/lib/auth';
 import {
   toggleFeeSchedule,
-  updateChamberMetadata,
   evaluateLifecycle,
 } from '@/api/adminSettings.api';
 import { validateEmail, validateSriLankanPhone } from '@/lib/validation';
@@ -116,20 +117,14 @@ function evaluatePasswordStrength(pwd) {
 export default function AdminSettingsPage() {
   const { data, isLoading, isError, refetch } = useAdminSettings();
   const updateMutation = useUpdateAdminSettings();
-  const updatePolicyMutation = useUpdateChamberPolicy();
   const { data: feeData, refetch: refetchFees } = useFeeSettings();
   const updateFeeMutation = useUpdateFeeSettings();
   const deleteFeeScheduleMutation = useDeleteFeeSchedule();
   const { data: scaleData, isLoading: isLoadingScale } = useScaleThresholds();
   const updateScaleMutation = useUpdateScaleThresholds();
   const recalculateScaleMutation = useRecalculateScale();
-  const { data: signatoryData } = useSignatorySettings();
-  const updateSignatoryMutation = useUpdateSignatorySettings();
 
   const fileInputRef = useRef(null);
-  const sig1FileRef = useRef(null);
-  const sig2FileRef = useRef(null);
-  const sealFileRef = useRef(null);
 
   // Active Sub-Navigation Tab
   const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'security' | 'metadata' | 'fees' | 'scale' | 'policy' | 'signatories' | 'users'
@@ -143,17 +138,6 @@ export default function AdminSettingsPage() {
     avatarUrl: '',
   });
 
-  // Digital Signatories & Seal Form
-  const [signatoryForm, setSignatoryForm] = useState({
-    signatory1Name: 'K. H. Senanayake',
-    signatory1Title: 'President / Chairman of the Board',
-    signatory1Signature: '',
-    signatory2Name: 'M. R. Wickramasinghe',
-    signatory2Title: 'Honorary Secretary General',
-    signatory2Signature: '',
-    chamberSeal: '',
-  });
-
   // Password & Security Hub Form
   const [securityForm, setSecurityForm] = useState({
     currentPassword: '',
@@ -164,28 +148,6 @@ export default function AdminSettingsPage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  // Chamber Institutional Metadata Form
-  const [metadataForm, setMetadataForm] = useState({
-    chamberName: '',
-    legalStatus: '',
-    province: '',
-    headOffice: '',
-    hotline: '',
-    generalEmail: '',
-    website: '',
-    systemVersion: '',
-  });
-  const [isSavingMetadata, setIsSavingMetadata] = useState(false);
-
-  // Policies Form
-  const [policyForm, setPolicyForm] = useState({
-    youthMinAge: 18,
-    youthMaxAge: 40,
-    lifeMemberMinYears: 3,
-    defaultValidityYears: 1,
-    alertThresholdDays: 90,
-  });
 
   // Scale Engine Form
   const [scaleForm, setScaleForm] = useState(null);
@@ -222,30 +184,9 @@ export default function AdminSettingsPage() {
       setProfileForm({
         username: data.profile.username || '',
         displayName: data.profile.name || '',
-        email: data.profile.email || 'admin@saborachamber.lk',
-        phone: data.profile.phone || '+94712345678',
+        email: data.profile.email || '',
+        phone: data.profile.phone || '',
         avatarUrl: data.profile.avatarUrl || '',
-      });
-    }
-    if (data?.chamberSettings) {
-      setMetadataForm({
-        chamberName: data.chamberSettings.chamberName || '',
-        legalStatus: data.chamberSettings.legalStatus || '',
-        province: data.chamberSettings.province || '',
-        headOffice: data.chamberSettings.headOffice || '',
-        hotline: data.chamberSettings.hotline || '',
-        generalEmail: data.chamberSettings.generalEmail || '',
-        website: data.chamberSettings.website || '',
-        systemVersion: data.chamberSettings.systemVersion || '',
-      });
-    }
-    if (data?.policy) {
-      setPolicyForm({
-        youthMinAge: data.policy.youthMinAge ?? 18,
-        youthMaxAge: data.policy.youthMaxAge ?? 40,
-        lifeMemberMinYears: data.policy.lifeMemberMinYears ?? 3,
-        defaultValidityYears: data.policy.defaultValidityYears ?? 1,
-        alertThresholdDays: data.policy.alertThresholdDays ?? 90,
       });
     }
   }, [data]);
@@ -310,45 +251,6 @@ export default function AdminSettingsPage() {
     }
   }, [scaleData, isLoadingScale]);
 
-  useEffect(() => {
-    const src = signatoryData || data?.signatorySettings;
-    if (src) {
-      setSignatoryForm({
-        signatory1Name: src.signatory1Name || 'K. H. Senanayake',
-        signatory1Title: src.signatory1Title || 'President / Chairman of the Board',
-        signatory1Signature: src.signatory1Signature || '',
-        signatory2Name: src.signatory2Name || 'M. R. Wickramasinghe',
-        signatory2Title: src.signatory2Title || 'Honorary Secretary General',
-        signatory2Signature: src.signatory2Signature || '',
-        chamberSeal: src.chamberSeal || '',
-      });
-    }
-  }, [signatoryData, data?.signatorySettings]);
-
-  const handleSignatoryImageUpload = (file, key) => {
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please upload a valid image file (PNG, JPG, WebP)');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('File size exceeds the maximum allowed security limit of 5MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setSignatoryForm((prev) => ({ ...prev, [key]: reader.result }));
-      toast.success('Digital asset selected. Click "Save Signatory & Seal Settings" to persist.');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSaveSignatories = (e) => {
-    e.preventDefault();
-    updateSignatoryMutation.mutate(signatoryForm);
-  };
-
-  // Handle Avatar Image File Upload
   const handleAvatarFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -461,21 +363,6 @@ export default function AdminSettingsPage() {
   };
 
   // Save Chamber Metadata
-  const handleSaveMetadata = async (e) => {
-    e.preventDefault();
-    setIsSavingMetadata(true);
-    try {
-      await updateChamberMetadata(metadataForm);
-      toast.success('Chamber Institutional Metadata updated across system');
-      refetch();
-    } catch (err) {
-      toast.error(err?.response?.data?.error?.message || 'Failed to update chamber metadata');
-    } finally {
-      setIsSavingMetadata(false);
-    }
-  };
-
-  // Toggle Fee Schedule Active / Inactive
   const handleToggleFee = async (category, year) => {
     setTogglingCategory(`${category}-${year}`);
     try {
@@ -571,19 +458,6 @@ export default function AdminSettingsPage() {
   };
 
   // Save Policies
-  const handlePolicySubmit = (e) => {
-    e.preventDefault();
-    updatePolicyMutation.mutate(policyForm, {
-      onSuccess: () => {
-        toast.success('Chamber policy rules saved successfully');
-        refetch();
-      },
-      onError: (err) => {
-        toast.error(err?.response?.data?.error?.message || 'Failed to update policy rules');
-      },
-    });
-  };
-
   // Lifecycle check
   const handleRunLifecycle = async () => {
     setIsEvaluatingLifecycle(true);
@@ -1109,461 +983,27 @@ export default function AdminSettingsPage() {
           {/* TAB 3: CHAMBER INSTITUTIONAL METADATA */}
           {/* ========================================================================= */}
           {activeTab === 'metadata' && (
-            <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-              <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                  <Building2 className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                  Chamber Institutional Metadata & Official Credentials
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
-                  Configure corporate chamber branding, legal registration act, official hotlines, and web endpoints.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-6">
-                <form onSubmit={handleSaveMetadata} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Chamber Registered Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.chamberName}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, chamberName: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Legal Status & Charter Act *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.legalStatus}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, legalStatus: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Province & Regional Territory *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.province}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, province: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Secretariat Head Office Address *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.headOffice}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, headOffice: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Chamber Secretariat Hotline *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.hotline}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, hotline: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Official Secretariat Email *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={metadataForm.generalEmail}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, generalEmail: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Official Chamber Portal URL *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.website}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, website: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        ERP System Version *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={metadataForm.systemVersion}
-                        onChange={(e) => setMetadataForm({ ...metadataForm, systemVersion: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end pt-3">
-                    <LoadingButton
-                      type="submit"
-                      loading={isSavingMetadata}
-                      className="rounded-xl px-5 py-2.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
-                    >
-                      <Save className="h-4 w-4 mr-1.5" /> Save Chamber Metadata
-                    </LoadingButton>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+            <SettingsSectionPanel
+              section="Chamber"
+              title="Chamber details"
+              description="Name, legal status and contacts used on certificates, data sheets, PDFs, report headers and the login page."
+              icon={Building2}
+              fields={CHAMBER_FIELDS}
+              warning={chamberWarning}
+            />
           )}
 
-          {/* ========================================================================= */}
-          {/* TAB 3.5: SIGNATURES & OFFICIAL CHAMBER SEAL */}
-          {/* ========================================================================= */}
           {activeTab === 'signatories' && (
-            <div className="space-y-6">
-              <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-                <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Award className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                    Executive Signatories &amp; Official Chamber Seal
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Configure authorized administrative signatories and the official chamber seal. These are dynamically injected into Membership Certificates, PDF dossiers, and Executive Reports.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-6">
-                  <form onSubmit={handleSaveSignatories} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {/* Signatory 1 Card (President / Chairman) */}
-                      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800 pb-2">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full bg-blue-600"></span> Signatory 1 (President / Board Chair)
-                          </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-sky-300 font-bold">
-                            Primary Sign-Off
-                          </span>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Full Legal Name *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={signatoryForm.signatory1Name}
-                            onChange={(e) => setSignatoryForm({ ...signatoryForm, signatory1Name: e.target.value })}
-                            placeholder="e.g. K. H. Senanayake"
-                            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Official Title / Designation *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={signatoryForm.signatory1Title}
-                            onChange={(e) => setSignatoryForm({ ...signatoryForm, signatory1Title: e.target.value })}
-                            placeholder="e.g. President / Chairman of the Board"
-                            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Digital Signature PNG (Max 5MB)
-                          </label>
-                          <input
-                            ref={sig1FileRef}
-                            type="file"
-                            accept="image/png,image/webp,image/jpeg"
-                            className="hidden"
-                            onChange={(e) => {
-                              if (e.target.files?.[0]) handleSignatoryImageUpload(e.target.files[0], 'signatory1Signature');
-                            }}
-                          />
-                          {signatoryForm.signatory1Signature ? (
-                            <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex items-center justify-between">
-                              <div className="h-12 flex items-center px-2">
-                                <img
-                                  src={signatoryForm.signatory1Signature}
-                                  alt="Signatory 1"
-                                  className="max-h-10 max-w-[140px] object-contain"
-                                />
-                              </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setSignatoryForm({ ...signatoryForm, signatory1Signature: '' })}
-                                className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5 mr-1" /> Remove
-                              </Button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => sig1FileRef.current?.click()}
-                              className="w-full border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center hover:border-blue-500 dark:hover:border-sky-500 transition-colors cursor-pointer"
-                            >
-                              <Upload className="h-4 w-4 mx-auto mb-1 text-slate-400" />
-                              <span className="text-xs font-medium text-slate-600 dark:text-slate-300 block">
-                                Upload Signature PNG
-                              </span>
-                              <span className="text-[10px] text-slate-400">Transparent background recommended</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Signatory 2 Card (Secretary General / CEO) */}
-                      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800 pb-2">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full bg-indigo-600"></span> Signatory 2 (Secretary / CEO)
-                          </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold">
-                            Secretariat Attestation
-                          </span>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Full Legal Name *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={signatoryForm.signatory2Name}
-                            onChange={(e) => setSignatoryForm({ ...signatoryForm, signatory2Name: e.target.value })}
-                            placeholder="e.g. M. R. Wickramasinghe"
-                            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Official Title / Designation *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={signatoryForm.signatory2Title}
-                            onChange={(e) => setSignatoryForm({ ...signatoryForm, signatory2Title: e.target.value })}
-                            placeholder="e.g. Honorary Secretary General"
-                            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Digital Signature PNG (Max 5MB)
-                          </label>
-                          <input
-                            ref={sig2FileRef}
-                            type="file"
-                            accept="image/png,image/webp,image/jpeg"
-                            className="hidden"
-                            onChange={(e) => {
-                              if (e.target.files?.[0]) handleSignatoryImageUpload(e.target.files[0], 'signatory2Signature');
-                            }}
-                          />
-                          {signatoryForm.signatory2Signature ? (
-                            <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex items-center justify-between">
-                              <div className="h-12 flex items-center px-2">
-                                <img
-                                  src={signatoryForm.signatory2Signature}
-                                  alt="Signatory 2"
-                                  className="max-h-10 max-w-[140px] object-contain"
-                                />
-                              </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setSignatoryForm({ ...signatoryForm, signatory2Signature: '' })}
-                                className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5 mr-1" /> Remove
-                              </Button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => sig2FileRef.current?.click()}
-                              className="w-full border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center hover:border-indigo-500 dark:hover:border-indigo-500 transition-colors cursor-pointer"
-                            >
-                              <Upload className="h-4 w-4 mx-auto mb-1 text-slate-400" />
-                              <span className="text-xs font-medium text-slate-600 dark:text-slate-300 block">
-                                Upload Signature PNG
-                              </span>
-                              <span className="text-[10px] text-slate-400">Transparent background recommended</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Official Chamber Seal / Stamp Card */}
-                    <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-950/10 space-y-4">
-                      <div className="flex items-center justify-between border-b border-amber-200/50 dark:border-amber-900/30 pb-2">
-                        <span className="text-xs font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-                          <Award className="h-4 w-4 text-amber-600" /> Official Sabaragamuwa Chamber Seal / Embossment Stamp
-                        </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-200 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold">
-                          Official Certificate Seal
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                        <div className="sm:col-span-8 space-y-2">
-                          <p className="text-xs text-slate-600 dark:text-slate-300">
-                            Upload the official circular crest seal or legal stamp of the Chamber. This emblem is embossed on every newly generated Membership Certificate and verified institutional dossier.
-                          </p>
-                          <input
-                            ref={sealFileRef}
-                            type="file"
-                            accept="image/png,image/webp,image/jpeg"
-                            className="hidden"
-                            onChange={(e) => {
-                              if (e.target.files?.[0]) handleSignatoryImageUpload(e.target.files[0], 'chamberSeal');
-                            }}
-                          />
-                          <div className="flex items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => sealFileRef.current?.click()}
-                              className="rounded-xl text-xs font-semibold cursor-pointer border-amber-300 dark:border-amber-800"
-                            >
-                              <Upload className="h-3.5 w-3.5 mr-1 text-amber-600" /> Choose Official Seal PNG
-                            </Button>
-                            {signatoryForm.chamberSeal && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setSignatoryForm({ ...signatoryForm, chamberSeal: '' })}
-                                className="text-rose-500 hover:text-rose-700 text-xs cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5 mr-1" /> Clear Seal
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="sm:col-span-4 flex justify-center sm:justify-end">
-                          <div className="h-24 w-24 rounded-full border-2 border-dashed border-amber-500 flex items-center justify-center p-2 bg-white dark:bg-slate-900 shadow-inner">
-                            {signatoryForm.chamberSeal ? (
-                              <img
-                                src={signatoryForm.chamberSeal}
-                                alt="Chamber Seal"
-                                className="h-full w-full object-contain"
-                              />
-                            ) : (
-                              <div className="text-center">
-                                <Award className="h-6 w-6 text-amber-500 mx-auto opacity-60" />
-                                <span className="text-[8px] uppercase font-bold text-amber-700 dark:text-amber-300 block mt-1">
-                                  Default Seal
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Live Document Attestation Preview */}
-                    <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                          <Eye className="h-4 w-4 text-blue-600" /> Live Certificate &amp; Dossier Attestation Preview
-                        </span>
-                        <span className="text-[10px] text-slate-400">Instantly reflected on all generated PDFs</span>
-                      </div>
-
-                      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 grid grid-cols-3 gap-4 items-end text-center">
-                        <div className="space-y-1">
-                          <div className="h-10 flex items-end justify-center">
-                            {signatoryForm.signatory1Signature ? (
-                              <img src={signatoryForm.signatory1Signature} alt="Signature 1" className="max-h-8 object-contain" />
-                            ) : (
-                              <span className="font-serif italic text-xs text-slate-400">{signatoryForm.signatory1Name}</span>
-                            )}
-                          </div>
-                          <div className="h-px bg-slate-400 w-3/4 mx-auto" />
-                          <p className="text-[11px] font-bold text-slate-900 dark:text-white">{signatoryForm.signatory1Name}</p>
-                          <p className="text-[9px] text-slate-500">{signatoryForm.signatory1Title}</p>
-                        </div>
-
-                        <div className="flex flex-col items-center justify-center">
-                          <div className="h-14 w-14 rounded-full border border-amber-600/40 p-1 flex items-center justify-center bg-amber-50/30 dark:bg-amber-950/20">
-                            {signatoryForm.chamberSeal ? (
-                              <img src={signatoryForm.chamberSeal} alt="Seal Preview" className="h-full w-full object-contain" />
-                            ) : (
-                              <div className="text-[8px] font-bold text-amber-700 uppercase">★ SCCI SEAL ★</div>
-                            )}
-                          </div>
-                          <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-400 mt-1">Official Seal</span>
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="h-10 flex items-end justify-center">
-                            {signatoryForm.signatory2Signature ? (
-                              <img src={signatoryForm.signatory2Signature} alt="Signature 2" className="max-h-8 object-contain" />
-                            ) : (
-                              <span className="font-serif italic text-xs text-slate-400">{signatoryForm.signatory2Name}</span>
-                            )}
-                          </div>
-                          <div className="h-px bg-slate-400 w-3/4 mx-auto" />
-                          <p className="text-[11px] font-bold text-slate-900 dark:text-white">{signatoryForm.signatory2Name}</p>
-                          <p className="text-[9px] text-slate-500">{signatoryForm.signatory2Title}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-2">
-                      <LoadingButton
-                        type="submit"
-                        loading={updateSignatoryMutation.isPending}
-                        className="rounded-xl px-5 py-2.5 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
-                      >
-                        <Save className="h-4 w-4 mr-1.5" /> Save Signatory &amp; Seal Settings
-                      </LoadingButton>
-                    </div>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
+            <SettingsSectionPanel
+              section="Signatories"
+              title="Signatories and seal"
+              description="Names, titles and signature images printed on certificates and reports, and the chamber seal."
+              icon={Award}
+              fields={SIGNATORY_FIELDS}
+              warning={signatoriesWarning}
+            />
           )}
 
-          {/* ========================================================================= */}
-          {/* TAB 4: CATEGORY & CLUB FEE MATRIX */}
-          {/* ========================================================================= */}
           {activeTab === 'fees' && (
             <div className="space-y-6">
               <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
@@ -2233,104 +1673,14 @@ export default function AdminSettingsPage() {
           {activeTab === 'policy' && (
             <div className="space-y-6">
               <LegacyBoardApprovedPanel />
-              {/* Membership Policies Card */}
-              <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-                <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Sliders className="h-5 w-5 text-blue-600 dark:text-sky-400" />
-                    Chamber Constitution & Governance Age Rules
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
-                    Defines youth wing age ceilings, life member qualification years, and tenure expiration warning alerts.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-6">
-                  <form onSubmit={handlePolicySubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Youth Club Minimum Age (Years) *
-                        </label>
-                        <input
-                          type="number"
-                          required
-                          min={16}
-                          max={35}
-                          value={policyForm.youthMinAge}
-                          onChange={(e) => setPolicyForm({ ...policyForm, youthMinAge: parseInt(e.target.value, 10) || 18 })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Youth Club Maximum Age (Ceiling) *
-                        </label>
-                        <input
-                          type="number"
-                          required
-                          min={25}
-                          max={50}
-                          value={policyForm.youthMaxAge}
-                          onChange={(e) => setPolicyForm({ ...policyForm, youthMaxAge: parseInt(e.target.value, 10) || 40 })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Life Member Minimum Standing (Years) *
-                        </label>
-                        <input
-                          type="number"
-                          required
-                          min={1}
-                          max={25}
-                          value={policyForm.lifeMemberMinYears}
-                          onChange={(e) => setPolicyForm({ ...policyForm, lifeMemberMinYears: parseInt(e.target.value, 10) || 3 })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Default Validity Tenure (Years) *
-                        </label>
-                        <select
-                          value={policyForm.defaultValidityYears}
-                          onChange={(e) => setPolicyForm({ ...policyForm, defaultValidityYears: parseInt(e.target.value, 10) || 1 })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        >
-                          <option value={1}>1 Year (Standard Annual Renewal)</option>
-                          <option value={2}>2 Years (Bi-Annual Renewal)</option>
-                          <option value={3}>3 Years (Tri-Annual Renewal)</option>
-                          <option value={5}>5 Years (Long-Term Tenure)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Expiry Alert Warning Threshold (Days) *
-                        </label>
-                        <input
-                          type="number"
-                          required
-                          min={15}
-                          max={180}
-                          value={policyForm.alertThresholdDays}
-                          onChange={(e) => setPolicyForm({ ...policyForm, alertThresholdDays: parseInt(e.target.value, 10) || 90 })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                        />
-                      </div>
-                    </div>
-                    <div className="flex justify-end pt-2">
-                      <LoadingButton
-                        type="submit"
-                        loading={updatePolicyMutation.isPending}
-                        className="rounded-xl px-5 py-2.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-                      >
-                        <Save className="h-4 w-4 mr-1.5" /> Save Policy Rules
-                      </LoadingButton>
-                    </div>
-                  </form>
-                </CardContent>
-              </Card>
+              <SettingsSectionPanel section="Membership" title="Membership" icon={Sliders} fields={MEMBERSHIP_FIELDS}
+                description="Validity of a new or renewed membership, and years before Life Membership." />
+              <SettingsSectionPanel section="Lifecycle" title="Membership lifecycle" icon={Sliders} fields={LIFECYCLE_FIELDS}
+                description="Active, Grace, Arrears, Deactivated, Deleted. Life Members never expire." />
+              <SettingsSectionPanel section="YouthClub" title="Youth Club" icon={Sliders} fields={YOUTH_FIELDS} countLabels={YOUTH_COUNT_LABELS}
+                description="Age range for enrolment and what happens when a member ages out." />
+              <SettingsSectionPanel section="Alerts" title="Dashboard alerts" icon={Sliders} fields={ALERT_FIELDS}
+                description="Which alerts the dashboard shows." />
 
               {/* Database Maintenance & Expiry Daemon Card (Preserved from Screenshot) */}
               <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
@@ -2352,7 +1702,7 @@ export default function AdminSettingsPage() {
                         Default Membership Validity Period & Auto-Inactive Engine
                       </h4>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xl">
-                        Runs an immediate lifecycle audit: automatically transitions expired memberships past validity tenure to Inactive and archives Youth Club members above age {policyForm.youthMaxAge} to Alumni.
+                        Runs an immediate lifecycle audit: automatically transitions expired memberships past validity tenure to Inactive and archives Youth Club members above the Youth Club maximum age to Alumni.
                       </p>
                     </div>
                     <LoadingButton

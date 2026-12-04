@@ -31,7 +31,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useParticipantList } from '@/hooks/useParticipants';
-import { useAdminSettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import { formatDate, formatDuration, humanize } from '@/lib/formatters';
 
@@ -104,11 +104,8 @@ export default function WingDirectoryPage() {
   });
 
   // Dynamically load Youth Age Policy from Admin Settings
-  const { data: adminSettings } = useAdminSettings({
-    refetchOnMount: 'always',
-    staleTime: 0,
-  });
-  const youthMaxAge = adminSettings?.policy?.youthMaxAge ?? 40;
+  const { value: youthSettings } = useSettings('YouthClub');
+  const youthMaxAge = youthSettings?.maxAge ?? '…';
 
   // Construct dynamic wing configuration reflecting real-time policy rules
   const config = useMemo(() => {

@@ -1,0 +1,333 @@
+import { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { AlertTriangle, Eye, History, Save, Trash2 } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/common/LoadingButton';
+import { apiErrorMessage } from '@/api/client';
+import { usePreviewSettings, useSaveSettings, useSettings, useSettingsHistory } from '@/hooks/useSettings';
+import { checkDocumentFile, PHOTO_ACCEPT, readAsDataUrl } from '@/lib/documentFiles';
+import { formatDateTime } from '@/lib/formatters';
+
+// P5-1 / P5-7: one panel per settings section: fields, Save (with an optional reason), Preview impact (dry run),
+// Change history, "last changed by / at", and the API's per-field errors shown under each field.
+
+const inputClass =
+  'w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
+
+/** "signatories[0].name" -> ['signatories', 0, 'name'] */
+const parts = (path) => path.split(/\.|\[(\d+)\]/).filter((p) => p !== undefined && p !== '').map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+export const getPath = (obj, path) => parts(path).reduce((o, k) => (o == null ? undefined : o[k]), obj);
+export function setPath(obj, path, value) {
+  const keys = parts(path);
+  const copy = Array.isArray(obj) ? [...obj] : { ...obj };
+  let cur = copy;
+  keys.forEach((k, i) => {
+    if (i === keys.length - 1) cur[k] = value;
+    else {
+      const next = cur[k];
+      cur[k] = Array.isArray(next) ? [...next] : { ...(next ?? (typeof keys[i + 1] === 'number' ? [] : {})) };
+      cur = cur[k];
+    }
+  });
+  return copy;
+}
+
+function Field({ field, value, error, onChange, disabled }) {
+  const id = `setting-${field.path.replace(/[^a-zA-Z0-9]/g, '-')}`;
+  const label = (
+    <label htmlFor={id} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+      {field.label}
+    </label>
+  );
+  let control;
+  if (field.type === 'boolean') {
+    return (
+      <div className={field.wide ? 'sm:col-span-2' : ''}>
+        <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+          <input id={id} type="checkbox" checked={Boolean(value)} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+          {field.label}
+        </label>
+        {field.help && <p className="mt-1 text-[11px] text-slate-500">{field.help}</p>}
+        {error && <p role="alert" data-field-error={field.path} className="mt-1 text-[11px] font-semibold text-rose-600">{error}</p>}
+      </div>
+    );
+  }
+  if (field.type === 'select') {
+    control = (
+      <select id={id} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        {field.options.map((o) => {
+          const opt = typeof o === 'string' ? { value: o, label: o } : o;
+          return (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          );
+        })}
+      </select>
+    );
+  } else if (field.type === 'number') {
+    control = (
+      <input
+        id={id}
+        type="number"
+        min={field.min}
+        max={field.max}
+        step={field.step ?? 1}
+        value={value ?? ''}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        className={inputClass}
+      />
+    );
+  } else if (field.type === 'textarea') {
+    control = <textarea id={id} rows={2} value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={inputClass} />;
+  } else if (field.type === 'image') {
+    control = (
+      <div className="flex items-center gap-3">
+        {value ? (
+          <img src={value} alt={field.label} className="h-12 max-w-[160px] object-contain rounded border border-slate-200 dark:border-slate-700 bg-white" />
+        ) : (
+          <span className="text-[11px] text-slate-500">No image</span>
+        )}
+        {!disabled && (
+          <label className="text-xs font-semibold underline cursor-pointer text-slate-700 dark:text-slate-300">
+            <input
+              id={id}
+              type="file"
+              className="sr-only"
+              accept={PHOTO_ACCEPT}
+              aria-label={`Upload ${field.label}`}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                const problem = checkDocumentFile(file, { what: field.label, photo: true });
+                if (problem) {
+                  toast.error(problem);
+                  return;
+                }
+                onChange(await readAsDataUrl(file));
+              }}
+            />
+            {value ? 'Replace' : 'Upload'}
+          </label>
+        )}
+        {!disabled && value && (
+          <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${field.label}`} className="h-7 text-xs text-rose-600 gap-1 p-1" onClick={() => onChange('')}>
+            <Trash2 className="h-3.5 w-3.5" /> Remove
+          </Button>
+        )}
+      </div>
+    );
+  } else {
+    control = (
+      <input
+        id={id}
+        type={field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text'}
+        value={value ?? ''}
+        placeholder={field.placeholder}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+      />
+    );
+  }
+  return (
+    <div className={field.wide ? 'sm:col-span-2' : ''}>
+      {label}
+      {control}
+      {field.help && <p className="mt-1 text-[11px] text-slate-500">{field.help}</p>}
+      {error && (
+        <p role="alert" data-field-error={field.path} className="mt-1 text-[11px] font-semibold text-rose-600">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const when = (d) => (d ? formatDateTime(d) : '');
+
+function ChangeList({ changes }) {
+  if (!changes?.length) return <p className="text-[11px] text-slate-500">No field changed.</p>;
+  return (
+    <ul className="text-[11px] space-y-0.5">
+      {changes.map((c) => (
+        <li key={c.field}>
+          <span className="font-semibold">{c.field}</span>: {c.from ?? '(empty)'} → {c.to ?? '(empty)'}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function HistoryPanel({ section }) {
+  const { data, isLoading } = useSettingsHistory(section);
+  if (isLoading) return <p className="text-[11px] text-slate-500">Loading history…</p>;
+  if (!data?.length) return <p className="text-[11px] text-slate-500">No changes yet.</p>;
+  return (
+    <ol data-testid={`settings-history-${section}`} className="space-y-2">
+      {data.map((h) => (
+        <li key={h.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5">
+          <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+            Version {h.version} · {when(h.changedAt)} · {h.changedBy}
+          </p>
+          {h.reason && <p className="text-[11px] text-slate-600 dark:text-slate-400">Reason: {h.reason}</p>}
+          <ChangeList changes={h.changes} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * section: settings section name. fields: [{ path, label, type, options, min, max, help, wide }].
+ * warning(value) returns a message to show above the form (e.g. "not configured"). countLabels: { countKey: label }.
+ */
+export default function SettingsSectionPanel({ section, title, description, icon: Icon, fields, warning, countLabels = {}, children }) {
+  const settings = useSettings(section);
+  const save = useSaveSettings(section);
+  const preview = usePreviewSettings(section);
+  const [draft, setDraft] = useState(null);
+  const [reason, setReason] = useState('');
+  const [errors, setErrors] = useState({});
+  const [previewResult, setPreviewResult] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    if (settings.value) setDraft(settings.value);
+  }, [settings.value]);
+
+  const dirty = useMemo(() => draft && settings.value && JSON.stringify(draft) !== JSON.stringify(settings.value), [draft, settings.value]);
+  const warningText = draft && warning ? warning(settings.value || draft) : null;
+
+  const change = (path, value) => {
+    setDraft((d) => setPath(d, path, value));
+    setPreviewResult(null);
+    if (errors[path]) setErrors(({ [path]: _, ...rest }) => rest);
+  };
+
+  const onPreview = async () => {
+    try {
+      const r = await preview.mutateAsync(draft);
+      setPreviewResult(r);
+      setErrors(r.valid ? {} : r.errors || {});
+    } catch (err) {
+      toast.error(apiErrorMessage(err));
+    }
+  };
+
+  const onSave = async (e) => {
+    e.preventDefault();
+    try {
+      // Inline validation first (the dry run checks every field and saves nothing).
+      const check = await preview.mutateAsync(draft);
+      if (!check.valid) {
+        setErrors(check.errors || {});
+        const n = Object.keys(check.errors || {}).length;
+        toast.error(n === 1 ? Object.values(check.errors)[0] : `${n} settings need correcting.`);
+        return;
+      }
+      await save.mutateAsync({ value: draft, reason, version: settings.version });
+      setErrors({});
+      setReason('');
+      setPreviewResult(null);
+      toast.success(`${title} saved.`);
+    } catch (err) {
+      const fieldsErr = err.response?.data?.error?.fields;
+      if (fieldsErr) setErrors(fieldsErr);
+      toast.error(apiErrorMessage(err));
+    }
+  };
+
+  const generalError = errors[''];
+
+  return (
+    <Card data-testid={`settings-panel-${section}`} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+      <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
+        <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+          {Icon && <Icon className="h-5 w-5 text-blue-600 dark:text-sky-400" />}
+          {title}
+        </CardTitle>
+        {description && <CardDescription className="text-xs text-slate-500 dark:text-slate-400">{description}</CardDescription>}
+        {settings.updatedAt && (
+          <p data-testid={`settings-last-changed-${section}`} className="text-[11px] text-slate-500 dark:text-slate-400">
+            Last changed by {settings.updatedBy} on {when(settings.updatedAt)} (version {settings.version})
+          </p>
+        )}
+      </CardHeader>
+      <CardContent className="pt-6">
+        {settings.isLoading || !draft ? (
+          <p className="text-xs text-slate-500">Loading…</p>
+        ) : (
+          <form onSubmit={onSave} className="space-y-4" noValidate>
+            {warningText && (
+              <p role="status" data-testid={`settings-warning-${section}`} className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> {warningText}
+              </p>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {fields.map((f) =>
+                f.heading ? (
+                  <h4 key={f.heading} className="sm:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white pt-2">
+                    {f.heading}
+                  </h4>
+                ) : (
+                  <Field key={f.path} field={f} value={getPath(draft, f.path)} error={errors[f.path]} onChange={(v) => change(f.path, v)} />
+                ),
+              )}
+            </div>
+            {children?.({ draft, change, errors })}
+            <div>
+              <label htmlFor={`reason-${section}`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Reason for the change (optional, kept in the change history)
+              </label>
+              <input id={`reason-${section}`} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className={inputClass} />
+            </div>
+            {generalError && (
+              <p role="alert" className="text-xs font-semibold text-rose-600">
+                {generalError}
+              </p>
+            )}
+            {previewResult && (
+              <div data-testid={`settings-preview-${section}`} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2 text-xs">
+                <p className="font-bold">{previewResult.valid ? 'Preview: nothing is saved yet.' : 'Preview: some values need correcting.'}</p>
+                {previewResult.valid && <ChangeList changes={previewResult.changes} />}
+                {Object.entries(previewResult.counts || {}).map(([k, v]) => (
+                  <p key={k} data-testid={`preview-count-${k}`}>
+                    {countLabels[k] || k}: <strong>{v}</strong>
+                  </p>
+                ))}
+                {previewResult.samples?.length > 0 && (
+                  <ul className="list-disc pl-5 text-[11px]">
+                    {previewResult.samples.map((s, i) => (
+                      <li key={i}>{s.name || s.businessName || s.displayName || JSON.stringify(s)}{s.age != null ? ` (age ${s.age})` : ''}{s.from && s.to ? `: ${s.from} → ${s.to}` : ''}</li>
+                    ))}
+                  </ul>
+                )}
+                {previewResult.notes?.map((n) => (
+                  <p key={n} className="text-[11px] text-slate-600 dark:text-slate-400">
+                    {n}
+                  </p>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => setShowHistory((s) => !s)}>
+                <History className="h-3.5 w-3.5" /> Change history
+              </Button>
+              <LoadingButton type="button" variant="outline" size="sm" className="gap-1.5 text-xs" loading={preview.isPending} onClick={onPreview}>
+                <Eye className="h-3.5 w-3.5" /> Preview impact
+              </LoadingButton>
+              <LoadingButton type="submit" size="sm" className="gap-1.5 text-xs" loading={save.isPending} disabled={!dirty}>
+                <Save className="h-3.5 w-3.5" /> Save
+              </LoadingButton>
+            </div>
+            {showHistory && <HistoryPanel section={section} />}
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

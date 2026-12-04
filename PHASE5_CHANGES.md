@@ -8,7 +8,7 @@ SCCI-Backend and SCCI-Frontend.
 | Item | State |
 |------|-------|
 | P5-0 Housekeeping and document rules | Done (backend + browser tests pass) |
-| P5-1 Settings engine | Remaining |
+| P5-1 Settings engine | Done (backend + browser tests pass) |
 | P5-2 FeeService | Remaining |
 | P5-3 Lifecycle engine | Remaining |
 | P5-4 Youth Club settings | Remaining |
@@ -60,6 +60,40 @@ and `memberPictureUrl` is copied to `Participants.photoUrl`. It can run twice sa
 Tests: `DocumentRuleTests.cs` (rewritten), `MigrationTests.P5_document_migration_keeps_old_files_as_labelled_documents_and_the_photo`,
 `ReadOnlyGetTests.P5_admin_settings_and_fee_GETs_write_nothing`, `WorkflowTests.cs`; browser
 `e2e-phase4/phase5-documents.spec.js` (replaces `phase4c-documents.spec.js`; the P4b-9 NIC tests were removed).
+
+## P5-1 Settings engine
+
+- `SystemSettings` holds one row per section: `Chamber`, `Signatories`, `Membership`, `Lifecycle`, `YouthClub`, `Scale`,
+  `Alerts` (key = section, value = typed JSON) with `version`, `updatedBy`, `updatedAt`. The older single-value keys
+  (`Policy:*`, `Signatory:*`, `Chamber:*`) are kept in the table but no longer read.
+- `Services/Settings/SettingsDefaults.cs` is the only place with default values, used only to create a missing section
+  (startup, or first read). A missing section takes the earlier single-value keys when the database has them; the
+  signatory names the old startup code wrote by itself are not carried over. Chamber details and signatories start
+  empty (the page warns until they are entered).
+- `ISettingsService.GetAsync<T>()` / `Get<T>()` with an in-memory cache (`SettingsCache`) cleared on save.
+- API (`Controllers/SettingsController.cs`): `GET /api/settings`, `GET /api/settings/{section}` (any signed-in user);
+  `PUT /api/settings/{section}` `{ value, reason, version }` (Admin only, 403 otherwise; 400 with `error.fields` per
+  field; 409 when `version` is stale); `POST /api/settings/{section}/preview` (dry run: changes, counts, samples, notes);
+  `GET /api/settings/{section}/history`.
+- `SettingsChangeLogs` (section, version, oldJson, newJson, changedBy, changedAt, reason) is written on every save. No
+  endpoint deletes it and a database trigger refuses UPDATE, DELETE and TRUNCATE.
+- Readers moved to the service: dashboard alerts (expiry days, youth max age, near-age-out days, alert switches), the
+  executive report signatories, approval billing validity years, Life Member years, reactivation validity, the
+  lifecycle job youth age. The old endpoints `GET/PUT /api/admin/settings/signatories`, `PUT .../policy`,
+  `PUT .../metadata` and their DTOs are removed; `GET /api/admin/settings` no longer returns chamber/policy/signatories.
+- Frontend: `src/hooks/useSettings.js` (`useSettings(section)`, save, preview, history), `src/api/settings.api.js`,
+  `src/components/settings/SettingsSectionPanel.jsx` (fields, Save with reason, Preview impact, Change history, last
+  changed by/at, inline errors; Save validates through the dry run first), `settingsFields.js`. Admin Settings tabs
+  "Chamber Institutional Info", "Signatures & Chamber Seal" and the policy part of "Policies & DB Maintenance" use the
+  panels. Certificates, data sheets, the executive report, wing pages, the wing enrolment form and dashboard alerts read
+  `useSettings` instead of hard-coded names and numbers.
+
+Migration `20261204164400_SettingsSectionsAndChangeLog` (adds only): `SystemSettings.version/updatedBy`, table
+`SettingsChangeLogs` with its index and the append-only trigger.
+
+Tests: `SettingsTests.cs` (seeding and defaults, role checks, field validation, version + log + history, 409, append-only
+log, preview dry run, seeding from earlier keys), `StartupTests.Default_settings_are_seeded_once`, `RoleTests`;
+browser `e2e-phase4/phase5-settings.spec.js`.
 
 ## How to run the tests
 
