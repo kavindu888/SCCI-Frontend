@@ -21,5 +21,10 @@ export const individualParticipantSchema = z.object({
   parentRelationship: optionalText(100),
   parentRole: optionalText(50),
   childRole: optionalText(50),
+  // P4c-3
+  nameWithInitials: optionalText(150),
+  telephone: optionalText(30),
+  website: optionalText(255),
+  socialMedia: optionalText(500),
   ...contactFields,
 });

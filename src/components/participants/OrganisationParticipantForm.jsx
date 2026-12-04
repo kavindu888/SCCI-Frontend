@@ -12,6 +12,11 @@ import * as participantsApi from '@/api/participants.api';
 import { downloadAssociationExcelTemplate, downloadAssociationBlankPdf } from '@/lib/exportTemplates';
 import { Users, Upload, FileSpreadsheet, FileText, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CheckboxGroup, PeopleTable, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import {
+  COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, MAJOR_MARKETS,
+  ORGANISATION_TYPES, SECTORS, cleanDetails,
+} from '@/lib/clientForm';
 
 const EMPTY = {
   displayName: '',
@@ -31,25 +36,24 @@ const EMPTY = {
   mobile: '',
   whatsappOrViber: '',
   email: '',
+  telephone: '',
+  website: '',
+  socialMedia: '',
+  organisationType: '',
+  corporateForm: '',
 };
 
-const TRADE_CLASSIFICATIONS = [
-  'Retail Trade',
-  'Wholesale Distribution',
-  'Export & International Trade',
-  'Import Operations',
-  'Gem & Jewellery',
-  'Plantation & Agriculture',
-  'Tourism & Hospitality',
-  'ICT & Digital Services',
-  'Manufacturing & Industrial',
-  'Construction & Engineering',
-  'Healthcare & Pharmaceuticals',
-  'Financial Services',
-  'Education & Training',
-  'Transport & Logistics',
-  'Other',
+// P4c-2: the directors / owners table and the ONE main contact.
+const DIRECTOR_COLUMNS = [
+  { key: 'name', label: 'Name' },
+  { key: 'nic', label: 'NIC' },
+  { key: 'designation', label: 'Position' },
+  { key: 'ownershipPercentage', label: 'Ownership %', type: 'number' },
 ];
+const EMPTY_CONTACT = { name: '', designation: '', nic: '', mobile: '', email: '', preferredCommunication: '' };
+const ORG_DISTRICTS = [...SRI_LANKA_DISTRICTS, 'Other'];
+
+const TRADE_CLASSIFICATIONS = [...SECTORS, 'Other'];
 
 export default function OrganisationParticipantForm({ onSuccess, entityType = 'Organisation' }) {
   const isAssociation = entityType === 'Association';
@@ -60,6 +64,14 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
 
   const form = useZodForm(organisationParticipantSchema, initialValues);
   const mutation = useRegisterOrganisation({ onSuccess });
+
+  const [mainContact, setMainContact] = useState(EMPTY_CONTACT);
+  const [directors, setDirectors] = useState([]);
+  const [details, setDetails] = useState({});
+  const [peopleError, setPeopleError] = useState('');
+  const setContact = (key) => (value) => setMainContact((c) => ({ ...c, [key]: value }));
+  const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
+  const ownershipTotal = directors.reduce((sum, d) => sum + (Number(d.ownershipPercentage) || 0), 0);
 
   const [rosterFile, setRosterFile] = useState(null);
   const [isUploadingRoster, setIsUploadingRoster] = useState(false);
@@ -102,6 +114,30 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
     if (!showAssociationType) delete payload.associationType;
     payload.entityType = isAssociation ? 'Association' : entityType;
     payload.type = isAssociation ? 'Association' : entityType;
+    if (isAssociation) delete payload.corporateForm;
+
+    // P4c-2: ONE main contact (name and mobile required) and the directors / owners table.
+    if (!mainContact.name.trim() || !mainContact.mobile.trim()) {
+      setPeopleError('Enter the main contact: a name and a mobile number.');
+      return;
+    }
+    const rows = directors.filter((d) => Object.values(d).some((v) => String(v ?? '').trim() !== ''));
+    if (rows.some((d) => !String(d.name ?? '').trim())) {
+      setPeopleError('Each director / owner needs a name.');
+      return;
+    }
+    if (ownershipTotal > 100) {
+      setPeopleError('The ownership of all directors / owners together cannot be more than 100 %.');
+      return;
+    }
+    setPeopleError('');
+    payload.mainContact = omitEmpty(mainContact);
+    payload.directors = rows.map((d) => ({
+      ...omitEmpty(d),
+      ownershipPercentage: d.ownershipPercentage === '' || d.ownershipPercentage == null ? undefined : Number(d.ownershipPercentage),
+    }));
+    const profileDetails = cleanDetails(isAssociation ? { ...details, majorMarkets: undefined, exportCountries: undefined } : details);
+    if (profileDetails) payload.profileDetails = profileDetails;
 
     mutation.mutate(payload, {
       onSuccess: async (createdOrg) => {
@@ -156,6 +192,10 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           options={LEGAL_STATUSES}
           required
         />
+        <SelectField form={form} name="organisationType" label="Organisation type" options={ORGANISATION_TYPES} />
+        {!isAssociation && (
+          <SelectField form={form} name="corporateForm" label="Corporate membership form" options={CORPORATE_FORMS} />
+        )}
         {showAssociationType && (
           <TextField
             form={form}
@@ -180,9 +220,12 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           max={today}
         />
         <TextField form={form} name="mobile" label="Official Mobile / Contact" required />
+        <TextField form={form} name="telephone" label="Telephone" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
         <TextField form={form} name="email" label="Official Email" type="email" required />
-        <SelectField form={form} name="district" label="District" options={SRI_LANKA_DISTRICTS} />
+        <SelectField form={form} name="district" label="District" options={ORG_DISTRICTS} />
+        <TextField form={form} name="website" label="Website" placeholder="https://" />
+        <TextField form={form} name="socialMedia" label="Social media" placeholder="e.g. linkedin.com/company/..." />
         <SelectField
           form={form}
           name="dsDivision"
@@ -215,18 +258,64 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Executive Representatives & Board Members
-          </label>
-          <textarea
-            {...form.register('executiveRepresentatives')}
-            rows={2}
-            placeholder="Managing Director, CEO, Resident Directors, Authorized Corporate Signatories"
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
+      </div>
+
+      {/* P4c-2: ONE main contact */}
+      <div data-testid="main-contact" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
+        <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Main contact (one person)</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <PlainInput label="Contact name" value={mainContact.name} onChange={setContact('name')} required />
+          <PlainInput label="Contact designation" value={mainContact.designation} onChange={setContact('designation')} />
+          <PlainInput label="Contact NIC" value={mainContact.nic} onChange={setContact('nic')} />
+          <PlainInput label="Contact mobile" value={mainContact.mobile} onChange={setContact('mobile')} required />
+          <PlainInput label="Contact email" type="email" value={mainContact.email} onChange={setContact('email')} />
+          <PlainSelect label="Preferred communication" options={COMMUNICATION_METHODS}
+            value={mainContact.preferredCommunication} onChange={setContact('preferredCommunication')} />
         </div>
       </div>
+
+      {/* P4c-2: directors / owners table */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+        <PeopleTable
+          title={isAssociation ? 'Office bearers / directors' : 'Board of directors / owners'}
+          addLabel="Add director / owner"
+          testId="directors-table"
+          columns={DIRECTOR_COLUMNS}
+          rows={directors}
+          onChange={setDirectors}
+          footer={
+            directors.length > 0 && (
+              <p data-testid="ownership-total" className={`text-xs ${ownershipTotal > 100 ? 'text-red-600' : 'text-slate-500'}`}>
+                Total ownership: {ownershipTotal}%
+              </p>
+            )
+          }
+        />
+      </div>
+
+      {/* P4c-3: categories, markets and benefits */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
+        <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
+          value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
+        {!isAssociation && (
+          <>
+            <CheckboxGroup label="Major markets" testId="major-markets" options={MAJOR_MARKETS}
+              value={details.majorMarkets} onChange={setDetail('majorMarkets')} />
+            {details.majorMarkets?.includes('Export') && (
+              <PlainInput label="Export countries" placeholder="e.g. Japan, UAE" value={details.exportCountries} onChange={setDetail('exportCountries')} />
+            )}
+          </>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PlainSelect label="Communication language" options={COMMUNICATION_LANGUAGES}
+            value={details.communicationLanguage} onChange={setDetail('communicationLanguage')} />
+          <PlainInput label="Expected benefits from the Chamber" value={details.expectedBenefits} onChange={setDetail('expectedBenefits')} />
+        </div>
+      </div>
+
+      {peopleError && (
+        <p role="alert" className="text-xs font-semibold text-red-600 dark:text-red-400">{peopleError}</p>
+      )}
 
       {/* Member Roster (Optional at Registration for Associations) */}
       {showAssociationType && (

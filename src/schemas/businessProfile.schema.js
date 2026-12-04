@@ -25,6 +25,14 @@ export const businessProfileSchema = z.object({
   gnDivision: optionalText(100),
   serviceRegional: optionalText(100),
   establishmentDate: optionalDate,
+  // P4c-3
+  registrationType: optionalText(30),
+  mainProducts: optionalText(500),
+  employeesPermanentMale: optionalNumber(z.number().int('Whole number').min(0, 'Cannot be negative')),
+  employeesPermanentFemale: optionalNumber(z.number().int('Whole number').min(0, 'Cannot be negative')),
+  employeesTemporaryMale: optionalNumber(z.number().int('Whole number').min(0, 'Cannot be negative')),
+  employeesTemporaryFemale: optionalNumber(z.number().int('Whole number').min(0, 'Cannot be negative')),
+  annualTurnover: optionalNumber(z.number().min(0, 'Cannot be negative')),
 }).superRefine((data, ctx) => {
   if (!data.isFuture && !data.businessRegistrationNo?.trim()) {
     ctx.addIssue({

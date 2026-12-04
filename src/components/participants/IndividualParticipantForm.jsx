@@ -7,7 +7,11 @@ import CustomizableSelectField from '@/components/common/CustomizableSelectField
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterIndividual, useParticipantList } from '@/hooks/useParticipants';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
+import {
+  BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
+  INDIVIDUAL_DISTRICTS, SERVICES_REQUIRED, ageFrom, cleanDetails,
+} from '@/lib/clientForm';
+import { CheckboxGroup, PlainSelect } from '@/components/common/ClientFormControls';
 import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
@@ -20,6 +24,7 @@ const EMPTY = {
   spouseName: '', spouseContact: '',
   address: '', district: 'Ratnapura', dsDivision: '', gnDivision: '', mobile: '', whatsappOrViber: '', email: '',
   memberPictureUrl: '', nicDocumentUrl: '', passportDocumentUrl: '',
+  nameWithInitials: '', telephone: '', website: '', socialMedia: '',
 };
 
 const TITLES = [
@@ -52,6 +57,10 @@ const PRESET_CHAMBER_ROLES = [
 export default function IndividualParticipantForm({ onSuccess }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
   const mutation = useRegisterIndividual({ onSuccess });
+  // P4c-3: multi-select answers, sent as profileDetails.
+  const [details, setDetails] = useState({});
+  const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
+  const age = ageFrom(form.watch('dateOfBirth'));
   const maritalStatus = form.watch('maritalStatus');
   const isMarried = maritalStatus === 'Married';
   const today = new Date().toISOString().split('T')[0];
@@ -216,6 +225,8 @@ export default function IndividualParticipantForm({ onSuccess }) {
     if (selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
+    const profileDetails = cleanDetails(details);
+    if (profileDetails) payload.profileDetails = profileDetails;
     if (isLinkingParent && selectedParent?.id) {
       payload.parentParticipantId = selectedParent.id;
       payload.parentRole = parentRole || 'Father';
@@ -232,6 +243,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
         <SelectField form={form} name="title" label="Title" options={TITLES} />
         <TextField form={form} name="displayName" label="Full name" required />
       </div>
+      <TextField form={form} name="nameWithInitials" label="Name with initials" placeholder="e.g. K. A. Perera" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField form={form} name="nic" label="NIC / Identification" required />
@@ -246,10 +258,15 @@ export default function IndividualParticipantForm({ onSuccess }) {
           max={today}
           required
         />
+        <div className="text-xs text-slate-600 dark:text-slate-400 self-end pb-2" data-testid="individual-age">
+          Age: <strong className="text-slate-900 dark:text-white">{age == null ? '—' : `${age} years`}</strong>
+          <span className="ml-1 text-[11px]">(from the date of birth, not stored)</span>
+        </div>
         <TextField form={form} name="mobile" label="Mobile number" required />
+        <TextField form={form} name="telephone" label="Telephone (land line)" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
         <TextField form={form} name="email" label="Email address" type="email" required />
-        <SelectField form={form} name="district" label="District" options={SRI_LANKA_DISTRICTS} />
+        <SelectField form={form} name="district" label="District" options={INDIVIDUAL_DISTRICTS} />
         <SelectField
           form={form}
           name="dsDivision"
@@ -516,6 +533,30 @@ export default function IndividualParticipantForm({ onSuccess }) {
       )}
 
       <TextField form={form} name="address" label="Residential / Postal address" />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField form={form} name="website" label="Website" placeholder="https://" />
+        <TextField form={form} name="socialMedia" label="Social media" placeholder="e.g. facebook.com/yourpage" />
+      </div>
+
+      {/* P4c-3: categories, challenges, services, communication and committee interests */}
+      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
+        <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+        <CheckboxGroup label="Entrepreneur categories" testId="entrepreneur-categories" options={ENTREPRENEUR_CATEGORIES}
+          value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
+        <CheckboxGroup label="Business challenges" options={BUSINESS_CHALLENGES}
+          value={details.businessChallenges} onChange={setDetail('businessChallenges')} />
+        <CheckboxGroup label="Services required" options={SERVICES_REQUIRED}
+          value={details.servicesRequired} onChange={setDetail('servicesRequired')} />
+        <CheckboxGroup label="Committee interests" options={COMMITTEE_INTERESTS}
+          value={details.committeeInterests} onChange={setDetail('committeeInterests')} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PlainSelect label="Communication language" options={COMMUNICATION_LANGUAGES}
+            value={details.communicationLanguage} onChange={setDetail('communicationLanguage')} />
+          <PlainSelect label="Communication method" options={COMMUNICATION_METHODS}
+            value={details.communicationMethod} onChange={setDetail('communicationMethod')} />
+        </div>
+      </div>
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* Isolated Document Storage (Member Picture, NIC, Passport)                */}

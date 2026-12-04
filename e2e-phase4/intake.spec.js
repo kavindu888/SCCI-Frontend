@@ -38,6 +38,9 @@ test('P4-5: New Intake keeps 5 steps; fields save, survive a reload, and a clear
   await page.getByLabel('Official Email').fill(`intake${stamp}@example.lk`);
   await page.getByRole('combobox', { name: 'District' }).click();
   await page.getByRole('option', { name: 'Ratnapura' }).click();
+  // P4c-2: ONE main contact is required.
+  await page.getByLabel('Contact name').fill('Intake Contact');
+  await page.getByLabel('Contact mobile').fill('0771234568');
   await page.getByRole('button', { name: 'Register Corporate / Corporation' }).click();
 
   await expect(page.getByTestId('intake-applicant')).toContainText(name);

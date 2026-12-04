@@ -1,4 +1,5 @@
 import { Fragment, useState, useRef } from 'react';
+import { CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, ORGANISATION_TYPES } from '@/lib/clientForm';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,10 @@ import { isApprovalActionable } from '@/lib/quickActions';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 
+
+/** P4c-3: label of a stored option value. */
+const labelOf = (options) => (value) => options.find((o) => o.value === value)?.label ?? value;
+
 function EligibilityBadge({ status, notes }) {
   const norm = (status || 'Pending').toLowerCase().replace(/\s+/g, '');
   let badgeClasses = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200 dark:border-amber-800/60';
@@ -111,6 +116,7 @@ function EligibilityBadge({ status, notes }) {
 function ProfileTab({ participant: p }) {
   const ind = p.individualProfile;
   const org = p.organisationProfile;
+  const details = p.profileDetails ?? {};
   const [activeDoc, setActiveDoc] = useState(null);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
 
@@ -436,9 +442,25 @@ function ProfileTab({ participant: p }) {
             <InfoItem label="DS Division">{p.dsDivision || primaryBusiness?.dsDivision || '—'}</InfoItem>
             <InfoItem label="GN Division (Grama Niladhari Vasama)">{p.gnDivision || primaryBusiness?.gnDivision || '—'}</InfoItem>
             <InfoItem label="Address">{p.address}</InfoItem>
+            {/* P4c-3 */}
+            {p.telephone && <InfoItem label="Telephone">{p.telephone}</InfoItem>}
+            {p.website && <InfoItem label="Website">{p.website}</InfoItem>}
+            {p.socialMedia && <InfoItem label="Social media">{p.socialMedia}</InfoItem>}
+            {details.entrepreneurCategories?.length > 0 && (
+              <InfoItem label="Entrepreneur categories">{details.entrepreneurCategories.map(labelOf(ENTREPRENEUR_CATEGORIES)).join(', ')}</InfoItem>
+            )}
+            {details.businessChallenges?.length > 0 && <InfoItem label="Business challenges">{details.businessChallenges.join(', ')}</InfoItem>}
+            {details.servicesRequired?.length > 0 && <InfoItem label="Services required">{details.servicesRequired.join(', ')}</InfoItem>}
+            {details.committeeInterests?.length > 0 && <InfoItem label="Committee interests">{details.committeeInterests.join(', ')}</InfoItem>}
+            {details.communicationLanguage && <InfoItem label="Communication language">{details.communicationLanguage}</InfoItem>}
+            {details.communicationMethod && <InfoItem label="Communication method">{details.communicationMethod}</InfoItem>}
+            {details.majorMarkets?.length > 0 && <InfoItem label="Major markets">{details.majorMarkets.join(', ')}</InfoItem>}
+            {details.exportCountries && <InfoItem label="Export countries">{details.exportCountries}</InfoItem>}
+            {details.expectedBenefits && <InfoItem label="Expected benefits">{details.expectedBenefits}</InfoItem>}
             {ind && (
               <>
                 <InfoItem label="Title">{ind.title}</InfoItem>
+                {ind.nameWithInitials && <InfoItem label="Name with initials">{ind.nameWithInitials}</InfoItem>}
                 <InfoItem label="Gender">{ind.gender}</InfoItem>
                 <InfoItem label="Marital status">{ind.maritalStatus}</InfoItem>
                 {ind.spouseName && <InfoItem label="Spouse Name">{ind.spouseName}</InfoItem>}
@@ -451,6 +473,8 @@ function ProfileTab({ participant: p }) {
                 <InfoItem label="Registered name">{org.registeredName}</InfoItem>
                 <InfoItem label="Trading name">{org.tradingName}</InfoItem>
                 <InfoItem label="Legal status">{humanize(org.legalStatus)}</InfoItem>
+                {org.organisationType && <InfoItem label="Organisation type">{labelOf(ORGANISATION_TYPES)(org.organisationType)}</InfoItem>}
+                {org.corporateForm && <InfoItem label="Corporate form">{labelOf(CORPORATE_FORMS)(org.corporateForm)}</InfoItem>}
                 {org.tradeClassification && (
                   <InfoItem label="Trade classification">{org.tradeClassification}</InfoItem>
                 )}

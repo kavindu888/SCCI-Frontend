@@ -79,7 +79,7 @@ test.describe('participant details', () => {
     await page.fill('#businessRegistrationNo', 'PV 99999');
     await pick(page, 'sectorGroup', 'Manufacturing');
     await page.fill('#applicantEquityPercent', '150');
-    await page.fill('#annualTurnoverMillions', '100');
+    await page.fill('#annualTurnover', '100000000');
     await page.fill('#employeeCount', '10');
     await dialog().getByRole('button', { name: 'Add business' }).click();
     await expect(dialog().getByText('Must be 0-100')).toBeVisible();

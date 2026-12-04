@@ -18,6 +18,7 @@ import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
 import { useScaleThresholds } from '@/hooks/useAdminSettings';
 import { SECTOR_GROUPS } from '@/lib/enums';
+import { REGISTRATION_TYPES, SECTORS } from '@/lib/clientForm';
 import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { businessProfileSchema } from '@/schemas/businessProfile.schema';
@@ -57,7 +58,17 @@ const EMPTY = {
   applicantEquityPercent: '', annualTurnoverMillions: '', employeeCount: '', sizeCategory: '',
   isPrimary: true, isFuture: false, isFamilyBusiness: false, isManualScaleOverride: false,
   dsDivision: '', gnDivision: '', establishmentDate: '',
+  registrationType: '', mainProducts: '', annualTurnover: '',
+  employeesPermanentMale: '', employeesPermanentFemale: '', employeesTemporaryMale: '', employeesTemporaryFemale: '',
 };
+
+// P4c-3: permanent / temporary x male / female.
+const EMPLOYEE_FIELDS = [
+  ['employeesPermanentMale', 'Permanent male'],
+  ['employeesPermanentFemale', 'Permanent female'],
+  ['employeesTemporaryMale', 'Temporary male'],
+  ['employeesTemporaryFemale', 'Temporary female'],
+];
 
 const SABARAGAMUWA_DS_DIVISIONS = [
   'Ratnapura',
@@ -130,6 +141,22 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
   const isManualOverride = form.watch('isManualScaleOverride');
 
   const { data: scaleThresholds } = useScaleThresholds();
+
+  // P4c-3: the total employees and the turnover in millions follow the detailed numbers (as the API does).
+  const employeeParts = form.watch(EMPLOYEE_FIELDS.map(([key]) => key));
+  const exactTurnover = form.watch('annualTurnover');
+  const hasEmployeeParts = employeeParts.some((v) => v !== '' && v != null);
+  const employeeTotal = employeeParts.reduce((sum, v) => sum + (Number(v) || 0), 0);
+  useEffect(() => {
+    if (hasEmployeeParts) form.setValue('employeeCount', String(employeeTotal));
+  }, [hasEmployeeParts, employeeTotal, form]);
+  useEffect(() => {
+    if (exactTurnover !== '' && exactTurnover != null && !Number.isNaN(Number(exactTurnover))) {
+      form.setValue('annualTurnoverMillions', String(Number(exactTurnover) / 1_000_000));
+    }
+  }, [exactTurnover, form]);
+  const currentSector = form.watch('sector');
+  const sectorChoices = currentSector && !SECTORS.includes(currentSector) ? [...SECTORS, currentSector] : SECTORS;
 
   const calculatedScale = useMemo(() => {
     return calculateEnterpriseScale(turnover, employees, sectorGroup, scaleThresholds);
@@ -323,7 +350,9 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           <TextField form={form} name="registrationDate" label="Registration date (DD/MM/YYYY)" type="date" min="1900-01-01" max={today} />
           <TextField form={form} name="establishmentDate" label="Establishment / Commencement date (DD/MM/YYYY)" type="date" min="1900-01-01" max={today} />
           <TextField form={form} name="websiteUrl" label="Website URL" placeholder="https://example.com" />
-          <TextField form={form} name="sector" label="Sector / Line of business" placeholder="e.g. Gem Mining & Cutting, Cinnamon Processing" />
+          <SelectField form={form} name="sector" label="Sector / Line of business" options={sectorChoices} />
+          <SelectField form={form} name="registrationType" label="Registration type" options={REGISTRATION_TYPES} />
+          <TextField form={form} name="mainProducts" label="Main products / services" placeholder="e.g. Blue sapphires, cut and polished stones" />
           <SelectField
             form={form}
             name="sectorGroup"
@@ -360,8 +389,15 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
             placeholder="Select GN Division..."
           />
           <TextField form={form} name="applicantEquityPercent" label="Applicant equity / ownership (%)" type="number" step="0.01" min="0" max="100" placeholder="0 - 100" />
-          <TextField form={form} name="annualTurnoverMillions" label="Annual turnover (LKR millions)" type="number" step="0.01" min="0" placeholder="0.00" />
-          <TextField form={form} name="employeeCount" label="Number of employees" type="number" step="1" min="0" placeholder="0" />
+          <TextField form={form} name="annualTurnover" label="Annual turnover (exact amount, LKR)" type="number" step="0.01" min="0" placeholder="e.g. 12500000.00" />
+          <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-5 gap-3 items-end" data-testid="employee-counts">
+            {EMPLOYEE_FIELDS.map(([key, label]) => (
+              <TextField key={key} form={form} name={key} label={`Employees: ${label}`} type="number" step="1" min="0" placeholder="0" />
+            ))}
+            <div className="text-xs text-slate-600 dark:text-slate-400 pb-2" data-testid="employee-total">
+              Total employees: <strong className="text-slate-900 dark:text-white">{hasEmployeeParts ? employeeTotal : (form.watch('employeeCount') || 0)}</strong>
+            </div>
+          </div>
           {/* Dynamic Auto-Calculated Enterprise Scale with Explicit Manual Override Lock */}
           <div className="space-y-1.5 sm:col-span-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
             <div className="flex items-center justify-between">

@@ -17,6 +17,12 @@ export const organisationParticipantSchema = z
     executiveRepresentatives: optionalText(1000),
     dsDivision: optionalText(100),
     gnDivision: optionalText(100),
+    // P4c-2 / P4c-3
+    telephone: optionalText(30),
+    website: optionalText(255),
+    socialMedia: optionalText(500),
+    organisationType: optionalText(60),
+    corporateForm: optionalText(40),
     ...contactFields,
   })
   // mirrors DomainRuleError (BR-019) in participant.service.js registerOrganisation:

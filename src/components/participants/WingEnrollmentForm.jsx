@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, AlertTriangle, Building2, CheckCircle2, History, Info, Sparkles, UserCheck, X, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LoadingButton } from '@/components/common/LoadingButton';
-import { SelectField, TextField, TextareaField } from '@/components/common/FormFields';
+import { SelectField, TextField } from '@/components/common/FormFields';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useEnrollInWing } from '@/hooks/useParticipants';
 import { useAdminSettings } from '@/hooks/useAdminSettings';
@@ -10,6 +10,22 @@ import { WING_TYPES } from '@/lib/enums';
 import { formatDate, formatDuration, omitEmpty, todayDateOnly } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { wingEnrollmentSchema } from '@/schemas/wingEnrollment.schema';
+
+// P4c-3: "Prefer not to say" is always allowed.
+const DISABILITY_TYPES = [
+  'Physical / mobility',
+  'Visual',
+  'Hearing',
+  'Speech',
+  'Intellectual / learning',
+  'Psychosocial',
+  'Multiple',
+  'Other',
+  'Prefer not to say',
+];
+
+/** Youth age category from the age in years. */
+const youthAgeCategory = (age) => (age == null ? '' : age < 25 ? 'Under 25' : age <= 30 ? '25-30' : age <= 40 ? '31-40' : '');
 
 const BUSINESS_SECTORS = [
   'ICT & Digital Services',
@@ -227,6 +243,11 @@ export default function WingEnrollmentForm({
       if (extraData.entrepreneurshipFocus && extraData.entrepreneurshipFocus.trim()) {
         cleanedWingData.entrepreneurshipFocus = extraData.entrepreneurshipFocus.trim();
       }
+      const ageCategory = extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age);
+      if (ageCategory) cleanedWingData.ageCategory = ageCategory;
+      for (const key of ['youthBusinessType', 'youthStatus', 'educationLevel']) {
+        if (extraData[key]) cleanedWingData[key] = extraData[key];
+      }
       if (initialWingData?.parentLinkage) {
         cleanedWingData.parentLinkage = initialWingData.parentLinkage;
       }
@@ -246,6 +267,7 @@ export default function WingEnrollmentForm({
         payload.exitReason = null;
       }
     } else if (wingType === 'DifferentlyAbledNetwork') {
+      if (extraData.supportLevel) cleanedWingData.supportLevel = extraData.supportLevel;
       if (extraData.accessibilityNeeds && String(extraData.accessibilityNeeds).trim()) {
         cleanedWingData.accessibilityNeeds = String(extraData.accessibilityNeeds).trim();
       }
@@ -631,6 +653,67 @@ export default function WingEnrollmentForm({
               className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
+
+          {/* P4c-3: youth age category, business type, status and education */}
+          <div className="grid gap-3 sm:grid-cols-2" data-testid="youth-profile">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Age category
+              <select data-testid="youth-age-category"
+                value={extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age)}
+                onChange={(e) => handleExtraChange('ageCategory', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="Under 25">Under 25</option>
+                  <option value="25-30">25-30</option>
+                  <option value="31-40">31-40</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Business type
+              <select
+                value={extraData.youthBusinessType || ''}
+                onChange={(e) => handleExtraChange('youthBusinessType', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="Startup">Startup</option>
+                  <option value="Existing">Existing</option>
+                  <option value="Family">Family</option>
+                  <option value="Innovation">Innovation</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Current status
+              <select
+                value={extraData.youthStatus || ''}
+                onChange={(e) => handleExtraChange('youthStatus', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="Running a business">Running a business</option>
+                  <option value="Student">Student</option>
+                  <option value="Employed">Employed</option>
+                  <option value="Seeking Business Opportunity">Seeking Business Opportunity</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Education level
+              <select
+                value={extraData.educationLevel || ''}
+                onChange={(e) => handleExtraChange('educationLevel', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="G.C.E. O/L">G.C.E. O/L</option>
+                  <option value="G.C.E. A/L">G.C.E. A/L</option>
+                  <option value="Diploma / Vocational">Diploma / Vocational</option>
+                  <option value="Degree">Degree</option>
+                  <option value="Postgraduate">Postgraduate</option>
+                  <option value="Other">Other</option>
+              </select>
+            </label>
+          </div>
         </div>
       )}
 
@@ -770,14 +853,24 @@ export default function WingEnrollmentForm({
           <div className="text-xs font-semibold uppercase tracking-wider text-amber-500 dark:text-amber-400">
             Special Accommodations & Disability Verification (BR-022)
           </div>
-          <TextareaField
-            form={form}
-            name="disabilityType"
-            label="Disability Details & Nature of Condition"
-            placeholder="Specify nature of physical, sensory, or developmental disability..."
-            required
-            rows={3}
-          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectField form={form} name="disabilityType" label="Disability type" options={DISABILITY_TYPES} required />
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Support level needed
+              <select data-testid="support-level"
+                value={extraData.supportLevel || ''}
+                onChange={(e) => handleExtraChange('supportLevel', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="None">None</option>
+                  <option value="Low">Low</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="High">High</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </label>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
