@@ -72,7 +72,7 @@ export default function StepParticipantReview({
     whatsappOrViber: participant?.whatsappOrViber || '',
     email: participant?.email || '',
     address: participant?.address || '',
-    district: participant?.district || 'Ratnapura',
+    district: participant?.district || '',
     tradingName: org?.tradingName || '',
     tradeClassification: org?.tradeClassification || '',
     parentParticipantId: participant?.parentParticipantId || '',
@@ -94,7 +94,6 @@ export default function StepParticipantReview({
   const updateMutation = useUpdateParticipant(participant.id, {
     onSuccess: (updated) => {
       setIsEditing(false);
-      toast.success('Participant details updated successfully!');
       if (onUpdated) {
         onUpdated({
           id: participant.id,
@@ -633,8 +632,10 @@ export default function StepParticipantReview({
                     name="district"
                     value={formData.district}
                     onChange={handleChange}
+                    aria-label="District"
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
+                    <option value="">Not recorded</option>
                     {SRI_LANKA_DISTRICTS.map((d) => (
                       <option key={d} value={d}>{d}</option>
                     ))}

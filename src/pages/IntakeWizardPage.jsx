@@ -94,8 +94,8 @@ export default function IntakeWizardPage() {
         if (deletePart) {
           try {
             await deleteParticipantMut.mutateAsync();
-          } catch (e) {
-            console.error('Participant deletion error:', e);
+          } catch {
+            /* the mutation already shows the error toast; the intake is still reset below */
           }
         }
       }

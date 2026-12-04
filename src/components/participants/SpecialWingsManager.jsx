@@ -138,6 +138,8 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
             <button
               key={w.id}
               type="button"
+              aria-pressed={isSelected}
+              data-testid={`wing-chip-${w.id}`}
               onClick={() => {
                 setActiveTab(w.id);
                 setEnrollingWing(null);
