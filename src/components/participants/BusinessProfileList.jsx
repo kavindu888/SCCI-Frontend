@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyState, StatusBadge } from '@/components/common/Common';
 import { FormDialog } from '@/components/common/FormDialog';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
-import { downloadDocument } from '@/components/applications/DocumentChecklist';
+import { downloadDocument } from '@/lib/documentFiles';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDeleteBusinessProfile, useUpdateBusinessProfile } from '@/hooks/useParticipants';
 import { humanize } from '@/lib/formatters';

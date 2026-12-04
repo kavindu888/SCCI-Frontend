@@ -16,7 +16,8 @@ import { formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { ProposerPicker, Section } from './DecisionSections';
 import { ApplicationStatusHeader, ApprovalPanel, EligibilityPanel } from './ApplicationWorkflow';
-import DocumentChecklist from './DocumentChecklist';
+import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import { useParticipant } from '@/hooks/useParticipants';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import ReasonsToJoinInput from './ReasonsToJoinInput';
 import { CategoryDataDisplay } from './CategorySpecificFormFields';
@@ -116,6 +117,7 @@ function Stepper({ status, activeIndex, onSelectStep }) {
 }
 
 export default function ApplicationWizard({ application }) {
+  const { data: participant } = useParticipant(application?.participantId);
   const { can } = useCurrentUser();
   const [activeStep, setActiveStep] = useState(() => getDefaultStep(application.status));
   // When the status changes (submitted, decided, sent back for information), show the step that needs attention.
@@ -194,13 +196,10 @@ export default function ApplicationWizard({ application }) {
           <div className="space-y-6 animate-in fade-in duration-200">
             <Section
               title="Stage 2: Supporting Documents"
-              description="Attach all mandatory documents via the drag & drop verification dropzone."
+              description="Only the BR certificate is required; a photo and up to 3 other documents are optional."
             >
               <div className="space-y-6">
-                <DocumentChecklist
-                  application={application}
-                  editable={isDraft && can(P.AttachDocument)}
-                />
+                <ParticipantDocumentsTab participant={participant} canManage={isDraft && can(P.AttachDocument)} />
 
                 {application.submittedDate && (
                   <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-2">

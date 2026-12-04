@@ -80,8 +80,8 @@ test('P4-3: failing rules block submit; an admin override needs a reason and is 
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
 
   const checks = page.getByTestId('eligibility-checks');
-  await expect(checks).toContainText('6 of 6 eligibility rules not met.');
-  for (const t of ['Proposer', 'Three reasons for joining', 'One year in Sabaragamuwa', 'Compliance documents', 'Bank statements', 'Required documents']) {
+  await expect(checks).toContainText('4 of 4 eligibility rules not met.');
+  for (const t of ['Proposer', 'Three reasons for joining', 'One year in Sabaragamuwa', 'Required documents']) {
     await expect(checks).toContainText(t);
   }
   const submit = page.getByRole('button', { name: 'Submit for review with override' });

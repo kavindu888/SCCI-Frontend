@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import CategorySpecificFormFields, { CategoryDataDisplay } from '@/components/applications/CategorySpecificFormFields';
 import { Section, ProposerPicker } from '@/components/applications/DecisionSections';
-import DocumentChecklist from '@/components/applications/DocumentChecklist';
+import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
 import ReasonsToJoinInput from '@/components/applications/ReasonsToJoinInput';
 import { SelectField } from '@/components/common/FormFields';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -274,13 +274,9 @@ export default function StepApplication({
         <div className="space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
             <FilePlus2 className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
-            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">Supporting Documents</h3>
+            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">Documents</h3>
           </div>
-          <DocumentChecklist
-            application={application}
-            participant={participant}
-            editable={isDraft && can(P.AttachDocument)}
-          />
+          <ParticipantDocumentsTab participant={participant} canManage={isDraft && can(P.AttachDocument)} />
         </div>
 
         {/* Step Navigation */}

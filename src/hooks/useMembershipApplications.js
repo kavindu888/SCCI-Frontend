@@ -46,22 +46,6 @@ export const useRemoveReason = (id, { onSuccess } = {}) =>
     onSuccess,
   });
 
-export const useAttachDocument = (id, { onSuccess } = {}) =>
-  useApiMutation({
-    mutationFn: (payload) => applicationsApi.attachDocument(id, payload),
-    invalidate: refreshApplication(id),
-    success: 'Supporting document uploaded successfully!',
-    onSuccess,
-  });
-
-export const useDeleteDocument = (id, { onSuccess } = {}) =>
-  useApiMutation({
-    mutationFn: (documentId) => applicationsApi.deleteDocument(id, documentId),
-    invalidate: refreshApplication(id),
-    success: 'Document deleted successfully!',
-    onSuccess,
-  });
-
 export const useNominateProposer = (id, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: (representativeId) => applicationsApi.nominateProposer(id, representativeId),

@@ -56,9 +56,6 @@ export async function draftApplication(api, { category = 'Corporate', complete =
       await api.post(`/membership-applications/${app.id}/reasons`, { reason });
     }
     await api.post(`/membership-applications/${app.id}/proposer`, { proposerMembershipNo: 'SCCI-M-2020-0001', proposerName: 'Proposer One' });
-    for (const type of ['TaxReceipt', 'BankStatement', 'BusinessRegistration']) {
-      await api.post(`/membership-applications/${app.id}/documents`, { type, isMandatory: true, fileReference: `${type}.pdf` });
-    }
   }
   return { appId: app.id, participantId: org.id, name };
 }

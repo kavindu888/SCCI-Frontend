@@ -55,7 +55,6 @@ test('P4c-2/3: Individual: own details only, Ratnapura/Kegalle, age from DOB, ca
   await categories.getByLabel('Women Entrepreneur').check();
   await page.getByLabel('Access to finance').first().check();
   await page.getByLabel('Communication method').selectOption('WhatsApp');
-  await page.getByLabel('NIC / ID card copy').setInputFiles({ name: 'nic.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Register General Member' }).last().click();
   await expect(page.getByText('Step 2 of 5')).toBeVisible();
 

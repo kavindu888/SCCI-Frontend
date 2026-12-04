@@ -1,4 +1,4 @@
-import { Fragment, useState, useRef } from 'react';
+import { Fragment, useState } from 'react';
 import { CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, ORGANISATION_TYPES } from '@/lib/clientForm';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -18,7 +18,7 @@ import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
-import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
+import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import OfficialDataSheetModal from '@/components/participants/OfficialDataSheetModal';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
@@ -26,7 +26,7 @@ import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/partici
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
-import { downloadDocument } from '@/components/applications/DocumentChecklist';
+import { downloadDocument } from '@/lib/documentFiles';
 import * as participantsApi from '@/api/participants.api';
 import {
   CreditCard,
@@ -61,7 +61,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useParticipant, useToggleParticipantStatus, useDeleteRepresentative, useUpdateParticipant } from '@/hooks/useParticipants';
+import { useParticipant, useToggleParticipantStatus, useDeleteRepresentative } from '@/hooks/useParticipants';
 import { useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { formatDate, formatDateTime, humanize, getApplicationTrackingId } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
@@ -117,37 +117,6 @@ function ProfileTab({ participant: p }) {
   const ind = p.individualProfile;
   const org = p.organisationProfile;
   const details = p.profileDetails ?? {};
-  const [activeDoc, setActiveDoc] = useState(null);
-  const [isDocModalOpen, setIsDocModalOpen] = useState(false);
-
-  const updateMutation = useUpdateParticipant(p.id);
-  const photoInputRef = useRef(null);
-  const nicInputRef = useRef(null);
-  const passportInputRef = useRef(null);
-
-  const openDocument = (doc) => {
-    setActiveDoc(doc);
-    setIsDocModalOpen(true);
-  };
-
-  const handleFileUpload = (field, e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        updateMutation.mutate({ [field]: reader.result });
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    }
-  };
-
-  const handleDeleteDoc = (field, label) => {
-    if (window.confirm(`Are you sure you want to remove the ${label}? You can upload a new one anytime.`)) {
-      updateMutation.mutate({ [field]: '' });
-    }
-  };
-
   // Compile list of available isolated documents
   const primaryBusiness = p.businessProfiles?.find((b) => b.isPrimary) || p.businessProfiles?.[0];
 
@@ -155,273 +124,7 @@ function ProfileTab({ participant: p }) {
     <div className="space-y-4">
       <Card>
         <CardContent className="pt-6">
-          {/* Avatar / Photo preview for Individual */}
-          {ind && ind.memberPictureUrl ? (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-4">
-                <img
-                  src={ind.memberPictureUrl}
-                  alt={p.displayName}
-                  className="h-16 w-16 rounded-full object-cover border-2 border-blue-500 shadow-md cursor-pointer hover:opacity-90 transition-opacity"
-                  onClick={() =>
-                    openDocument({
-                      title: 'Member Official Photograph',
-                      url: ind.memberPictureUrl,
-                      participantName: p.displayName,
-                      identifier: p.identifier,
-                      type: 'image/jpeg',
-                    })
-                  }
-                />
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    {p.displayName}
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      Photo Attached
-                    </span>
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Click photo to open full-resolution in-browser preview
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="file"
-                  ref={photoInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileUpload('memberPictureUrl', e)}
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 text-xs h-8 text-blue-600 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-slate-800 cursor-pointer"
-                  onClick={() => photoInputRef.current?.click()}
-                  disabled={updateMutation.isPending}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Change Photo
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 text-xs h-8 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                  onClick={() => handleDeleteDoc('memberPictureUrl', 'official photograph')}
-                  disabled={updateMutation.isPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete Photo
-                </Button>
-              </div>
-            </div>
-          ) : ind ? (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                  <Camera className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    No Official Member Photograph
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Upload portrait photograph for official member certificates & badges
-                  </p>
-                </div>
-              </div>
-              <div>
-                <input
-                  type="file"
-                  ref={photoInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileUpload('memberPictureUrl', e)}
-                />
-                <Button
-                  size="sm"
-                  className="gap-1.5 text-xs h-8 bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-                  onClick={() => photoInputRef.current?.click()}
-                  disabled={updateMutation.isPending}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload Photo
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Official Identity & Regulatory Documents (NIC / Passport) */}
-          {ind && (
-            <div className="mb-6 grid gap-3 sm:grid-cols-2">
-              {/* NIC Document Card */}
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-cyan-400 shrink-0">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        National Identity Card (NIC)
-                      </span>
-                      {ind.nicDocumentUrl || p.nicDocumentUrl ? (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200">
-                          Attached
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200">
-                          Pending
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
-                      NIC: {ind.nic || 'Not recorded'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {(ind.nicDocumentUrl || p.nicDocumentUrl) && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-blue-600 dark:text-cyan-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          openDocument({
-                            title: `NIC Document - ${p.displayName}`,
-                            url: ind.nicDocumentUrl || p.nicDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: ind.nic || p.identifier,
-                            type: (ind.nicDocumentUrl || p.nicDocumentUrl)?.startsWith('data:application/pdf') ? 'application/pdf' : 'image/png',
-                          })
-                        }
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Preview
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-emerald-600 dark:text-emerald-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          downloadDocument({
-                            title: `NIC_${ind.nic || p.identifier}`,
-                            url: ind.nicDocumentUrl || p.nicDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: ind.nic || p.identifier,
-                          })
-                        }
-                      >
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </Button>
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    ref={nicInputRef}
-                    accept=".pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => handleFileUpload('nicDocumentUrl', e)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs gap-1 cursor-pointer"
-                    onClick={() => nicInputRef.current?.click()}
-                    disabled={updateMutation.isPending}
-                  >
-                    <Upload className="h-3 w-3" />
-                    {ind.nicDocumentUrl || p.nicDocumentUrl ? 'Change' : 'Upload'}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Passport Document Card */}
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 shrink-0">
-                    <FileCheck2 className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        Passport / Travel Copy
-                      </span>
-                      {ind.passportDocumentUrl ? (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200">
-                          Attached
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 border border-slate-200">
-                          Optional
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                      Foreign travel and trade credentials
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {ind.passportDocumentUrl && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-blue-600 dark:text-cyan-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          openDocument({
-                            title: `Passport Copy - ${p.displayName}`,
-                            url: ind.passportDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: p.identifier,
-                            type: ind.passportDocumentUrl?.startsWith('data:application/pdf') ? 'application/pdf' : 'image/png',
-                          })
-                        }
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Preview
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-emerald-600 dark:text-emerald-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          downloadDocument({
-                            title: `Passport_${p.identifier}`,
-                            url: ind.passportDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: p.identifier,
-                          })
-                        }
-                      >
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </Button>
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    ref={passportInputRef}
-                    accept=".pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => handleFileUpload('passportDocumentUrl', e)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs gap-1 cursor-pointer"
-                    onClick={() => passportInputRef.current?.click()}
-                    disabled={updateMutation.isPending}
-                  >
-                    <Upload className="h-3 w-3" />
-                    {ind.passportDocumentUrl ? 'Change' : 'Upload'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
+          {/* P5-0: the photo and all documents live in the Documents tab. */}
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <InfoItem label="Type">{humanize(p.type)}</InfoItem>
             <InfoItem label="SCCI Code">{p.scciCode || '—'}</InfoItem>
@@ -491,13 +194,6 @@ function ProfileTab({ participant: p }) {
           </dl>
         </CardContent>
       </Card>
-
-      {/* In-Browser Document Preview Modal */}
-      <DocumentPreviewModal
-        isOpen={isDocModalOpen}
-        onClose={() => setIsDocModalOpen(false)}
-        doc={activeDoc}
-      />
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 1st-Gen Parent Sponsor Card (Shown on Next-Gen / Child Profile)         */}
@@ -833,7 +529,12 @@ export default function ParticipantDetailPage() {
   return (
     <div>
       <PageHeader
-        title={participant.displayName}
+        title={
+          <span className="inline-flex items-center gap-3">
+            <ParticipantAvatar participant={participant} size="lg" testId="header-avatar" />
+            <span>{participant.displayName}</span>
+          </span>
+        }
         description={`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
         actions={
           <div className="flex items-center gap-2 flex-wrap">

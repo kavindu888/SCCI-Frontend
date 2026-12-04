@@ -142,3 +142,20 @@ export const deletePurgedRecord = (id) =>
 
 export const deleteWingEnrollment = (participantId, wingCode) =>
   client.delete(`/participants/${participantId}/wing-enrollments/${wingCode}`).then((r) => r.data);
+
+// P5-0: up to 3 optional other documents per participant (each with a typed name) and the one optional photo.
+export const addDocument = (participantId, payload) =>
+  client.post(`/participants/${participantId}/documents`, payload).then((r) => r.data);
+
+export const updateDocument = (participantId, documentId, payload) =>
+  client.put(`/participants/${participantId}/documents/${documentId}`, payload).then((r) => r.data);
+
+export const removeDocument = (participantId, documentId) =>
+  client.delete(`/participants/${participantId}/documents/${documentId}`).then((r) => r.data);
+
+export const getPhoto = (participantId) => client.get(`/participants/${participantId}/photo`).then((r) => r.data);
+
+export const setPhoto = (participantId, photoUrl, photoName) =>
+  client.put(`/participants/${participantId}/photo`, { photoUrl, photoName }).then((r) => r.data);
+
+export const removePhoto = (participantId) => client.delete(`/participants/${participantId}/photo`).then((r) => r.data);

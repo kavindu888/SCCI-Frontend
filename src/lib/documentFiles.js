@@ -57,3 +57,28 @@ export function describeDocument(dataUrl, name) {
 
 /** "name · PDF · 120.4 KB" */
 export const documentLine = (info) => (info ? [info.name, info.type, info.sizeLabel].filter(Boolean).join(' · ') : '');
+
+/** Downloads a stored file (data URL or link) as "<title>.<ext>". */
+export function downloadDocument(doc) {
+  if (!doc) return;
+  const url = doc.url || doc.previewUrl || doc.fileData || doc.documentUrl || doc.fileReference || '';
+  const title = String(doc.title || doc.fileName || 'Document').replace(/\s+/g, '_');
+  if (!url) return;
+  let href = url;
+  let ext = '';
+  if (url.startsWith('data:')) {
+    const mime = url.slice(5, url.indexOf(';'));
+    ext = mime.includes('pdf') ? '.pdf' : mime.includes('jpeg') ? '.jpg' : mime.includes('png') ? '.png' : '';
+    const bytes = atob(url.slice(url.indexOf(',') + 1));
+    const arr = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i += 1) arr[i] = bytes.charCodeAt(i);
+    href = URL.createObjectURL(new Blob([arr], { type: mime }));
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = /\.[a-z0-9]{2,4}$/i.test(title) ? title : `${title}${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}

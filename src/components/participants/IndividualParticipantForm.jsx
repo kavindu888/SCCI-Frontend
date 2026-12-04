@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, FileCheck2, FileText, CheckCircle2, Eye, Trash2 } from 'lucide-react';
+import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, CheckCircle2, Eye, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
@@ -23,7 +23,7 @@ const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',
   spouseName: '', spouseContact: '',
   address: '', district: 'Ratnapura', dsDivision: '', gnDivision: '', mobile: '', whatsappOrViber: '', email: '',
-  memberPictureUrl: '', nicDocumentUrl: '', passportDocumentUrl: '',
+  memberPictureUrl: '',
   nameWithInitials: '', telephone: '', website: '', socialMedia: '',
 };
 
@@ -94,8 +94,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
 
   // Isolated Document Storage States (Member Picture, NIC, Passport)
   const [picturePreview, setPicturePreview] = useState(null);
-  const [nicFileName, setNicFileName] = useState('');
-  const [passportFileName, setPassportFileName] = useState('');
   const [pictureFileName, setPictureFileName] = useState('');
 
   // PDF, PNG or JPG up to 10 MB (the photo: PNG or JPG), the same rule as the API (P4c-1).
@@ -113,8 +111,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
   const [previewDoc, setPreviewDoc] = useState(null);
 
   const pictureInputRef = useRef(null);
-  const nicInputRef = useRef(null);
-  const passportInputRef = useRef(null);
 
   const handlePictureChange = (e) => {
     const file = acceptable(e, 'The photo', true);
@@ -133,42 +129,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
     setPicturePreview(null);
     form.setValue('memberPictureUrl', '', { shouldDirty: true });
     if (pictureInputRef.current) pictureInputRef.current.value = '';
-  };
-
-  const handleNicFileChange = (e) => {
-    const file = acceptable(e, 'The NIC copy');
-    if (file) {
-      setNicFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = () => {
-        form.setValue('nicDocumentUrl', reader.result, { shouldDirty: true });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemoveNic = () => {
-    setNicFileName('');
-    form.setValue('nicDocumentUrl', '', { shouldDirty: true });
-    if (nicInputRef.current) nicInputRef.current.value = '';
-  };
-
-  const handlePassportFileChange = (e) => {
-    const file = acceptable(e, 'The passport copy');
-    if (file) {
-      setPassportFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = () => {
-        form.setValue('passportDocumentUrl', reader.result, { shouldDirty: true });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemovePassport = () => {
-    setPassportFileName('');
-    form.setValue('passportDocumentUrl', '', { shouldDirty: true });
-    if (passportInputRef.current) passportInputRef.current.value = '';
   };
 
   // Parent Member Linkage State (e.g. Son/Daughter of existing Chamber Member)
@@ -219,8 +179,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
 
   const handleSubmit = (values) => {
     const payload = omitEmpty(values);
-    if (payload.nicDocumentUrl) payload.nicDocumentName = nicFileName;
-    if (payload.passportDocumentUrl) payload.passportDocumentName = passportFileName;
     if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
     if (selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
@@ -559,17 +517,17 @@ export default function IndividualParticipantForm({ onSuccess }) {
       </div>
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {/* Isolated Document Storage (Member Picture, NIC, Passport)                */}
+      {/* Member photo (optional). Other documents are added in the Documents step.                */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
         <div className="flex items-center gap-2">
           <UploadCloud className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
           <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-            Isolated Document Storage (Optional)
+            Member photo (optional)
           </h4>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Upload member identification and photo into dedicated, separate storage columns. You can preview these anytime in the participant profile.
+          PNG or JPG, up to 10 MB. Without a photo a placeholder avatar is shown. The BR certificate and other documents are added in the Documents step.
         </p>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -634,99 +592,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
             )}
           </div>
 
-          {/* NIC / ID Card Document */}
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between space-y-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                <FileCheck2 className="h-3.5 w-3.5 text-blue-600" /> NIC / ID Card Copy
-              </label>
-              <input
-                ref={nicInputRef}
-                type="file"
-                aria-label="NIC / ID card copy"
-                accept={DOCUMENT_ACCEPT}
-                onChange={handleNicFileChange}
-                className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
-              />
-            </div>
-            {nicFileName && (
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{nicFileName}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDoc({
-                      title: 'National Identity Card (NIC)',
-                      url: form.getValues('nicDocumentUrl'),
-                      participantName: form.getValues('displayName') || 'General Member Applicant',
-                      identifier: form.getValues('nic') || 'NIC-PREVIEW',
-                    })}
-                    className="text-[11px] text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                  >
-                    <Eye className="h-3 w-3" /> Preview
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveNic}
-                    className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                    title="Remove NIC Document"
-                  >
-                    <Trash2 className="h-3 w-3" /> Remove
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Passport Document */}
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between space-y-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 text-blue-600" /> Passport Document
-              </label>
-              <input
-                ref={passportInputRef}
-                type="file"
-                aria-label="Passport copy"
-                accept={DOCUMENT_ACCEPT}
-                onChange={handlePassportFileChange}
-                className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
-              />
-            </div>
-            {passportFileName && (
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{passportFileName}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDoc({
-                      title: 'Passport Document',
-                      url: form.getValues('passportDocumentUrl'),
-                      participantName: form.getValues('displayName') || 'General Member Applicant',
-                      identifier: form.getValues('nic') || 'PASSPORT-PREVIEW',
-                    })}
-                    className="text-[11px] text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                  >
-                    <Eye className="h-3 w-3" /> Preview
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemovePassport}
-                    className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                    title="Remove Passport Document"
-                  >
-                    <Trash2 className="h-3 w-3" /> Remove
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

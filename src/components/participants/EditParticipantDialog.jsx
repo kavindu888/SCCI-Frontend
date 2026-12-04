@@ -7,6 +7,11 @@ import { useUpdateParticipant } from '@/hooks/useParticipants';
 import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
 import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { restrictSriLankanPhoneInput, validateSriLankanPhone } from '@/lib/validation';
+import {
+  BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
+  MAJOR_MARKETS, SERVICES_REQUIRED, cleanDetails,
+} from '@/lib/clientForm';
+import { CheckboxGroup, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
 
 export default function EditParticipantDialog({ participant }) {
   const [open, setOpen] = useState(false);
@@ -27,7 +32,13 @@ export default function EditParticipantDialog({ participant }) {
     dsDivision: participant.dsDivision || primaryBusiness?.dsDivision || '',
     gnDivision: participant.gnDivision || primaryBusiness?.gnDivision || '',
     address: participant.address || '',
+    // P4c-3
+    telephone: participant.telephone || '',
+    website: participant.website || '',
+    socialMedia: participant.socialMedia || '',
     // Individual
+    nameWithInitials: ind?.nameWithInitials || '',
+    dateOfBirth: ind?.dateOfBirth ? String(ind.dateOfBirth).slice(0, 10) : '',
     title: ind?.title || '',
     gender: ind?.gender || '',
     maritalStatus: ind?.maritalStatus || '',
@@ -37,6 +48,11 @@ export default function EditParticipantDialog({ participant }) {
     tradingName: org?.tradingName || '',
     tradeClassification: org?.tradeClassification || '',
   });
+
+  // P5-0: the Phase 4c answers (profileDetails) are edited here too.
+  const [details, setDetails] = useState(() => ({ ...(participant.profileDetails || {}) }));
+  const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
+  const isAssociation = participant.type === 'Association';
 
   const dsOptions = useMemo(() => getDsDivisions(formData.district), [formData.district]);
   const gnOptions = useMemo(() => getGnDivisions(formData.dsDivision), [formData.dsDivision]);
@@ -84,7 +100,14 @@ export default function EditParticipantDialog({ participant }) {
         return;
       }
     }
-    mutation.mutate(formData);
+    const payload = { ...formData, profileDetails: cleanDetails(details) ?? null };
+    if (!ind) {
+      delete payload.nameWithInitials;
+      delete payload.dateOfBirth;
+    } else if (!payload.dateOfBirth) {
+      payload.dateOfBirth = null;
+    }
+    mutation.mutate(payload);
   };
 
   return (
@@ -232,6 +255,30 @@ export default function EditParticipantDialog({ participant }) {
               />
             </div>
 
+            <div>
+              <label htmlFor="edit-telephone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Telephone (land line)</label>
+              <input id="edit-telephone" type="text" name="telephone" value={formData.telephone} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="edit-website" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Website</label>
+              <input id="edit-website" type="text" name="website" value={formData.website} onChange={handleChange} placeholder="https://" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="edit-socialMedia" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Social media</label>
+              <input id="edit-socialMedia" type="text" name="socialMedia" value={formData.socialMedia} onChange={handleChange} placeholder="e.g. facebook.com/yourpage" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            {ind && (
+              <>
+                <div>
+              <label htmlFor="edit-nameWithInitials" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name with initials</label>
+              <input id="edit-nameWithInitials" type="text" name="nameWithInitials" value={formData.nameWithInitials} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="edit-dateOfBirth" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Date of birth</label>
+              <input id="edit-dateOfBirth" type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+              </>
+            )}
             {/* Individual specifics */}
             {ind && (
               <>
@@ -315,6 +362,38 @@ export default function EditParticipantDialog({ participant }) {
                 </div>
               </>
             )}
+          </div>
+
+          {/* P4c-3: categories, markets, interests and communication */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3" data-testid="edit-profile-details">
+            <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+            <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
+              value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
+            {ind ? (
+              <>
+                <CheckboxGroup label="Business challenges" options={BUSINESS_CHALLENGES}
+                  value={details.businessChallenges} onChange={setDetail('businessChallenges')} />
+                <CheckboxGroup label="Services required" options={SERVICES_REQUIRED}
+                  value={details.servicesRequired} onChange={setDetail('servicesRequired')} />
+                <CheckboxGroup label="Committee interests" options={COMMITTEE_INTERESTS}
+                  value={details.committeeInterests} onChange={setDetail('committeeInterests')} />
+                <PlainSelect label="Communication method" options={COMMUNICATION_METHODS}
+                  value={details.communicationMethod} onChange={setDetail('communicationMethod')} />
+              </>
+            ) : (
+              <>
+                {!isAssociation && (
+                  <CheckboxGroup label="Major markets" options={MAJOR_MARKETS}
+                    value={details.majorMarkets} onChange={setDetail('majorMarkets')} />
+                )}
+                {!isAssociation && details.majorMarkets?.includes('Export') && (
+                  <PlainInput label="Export countries" value={details.exportCountries} onChange={setDetail('exportCountries')} />
+                )}
+                <PlainInput label="Expected benefits from the Chamber" value={details.expectedBenefits} onChange={setDetail('expectedBenefits')} />
+              </>
+            )}
+            <PlainSelect label="Communication language" options={COMMUNICATION_LANGUAGES}
+              value={details.communicationLanguage} onChange={setDetail('communicationLanguage')} />
           </div>
 
           {validationError && (

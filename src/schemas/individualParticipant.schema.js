@@ -14,8 +14,6 @@ export const individualParticipantSchema = z.object({
   chamberRoles: z.array(z.string()).optional(),
   dsDivision: optionalText(100),
   gnDivision: optionalText(100),
-  nicDocumentUrl: optionalText(2000000),
-  passportDocumentUrl: optionalText(2000000),
   memberPictureUrl: optionalText(2000000),
   parentParticipantId: z.string().uuid().nullable().optional(),
   parentRelationship: optionalText(100),

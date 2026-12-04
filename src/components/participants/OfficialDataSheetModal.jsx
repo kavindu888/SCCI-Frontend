@@ -236,7 +236,7 @@ export default function OfficialDataSheetModal({
         }
         const formattedRoles = formatChamberRoles(participant.chamberRoles);
         if (formattedRoles) {
-          profileData.push(['Chamber Committee Roles', formattedRoles, 'Vault Credentials', `${ind.memberPictureUrl ? 'Photo (Attached), ' : ''}${ind.nicDocumentUrl ? 'NIC Copy (Attached), ' : ''}${ind.passportDocumentUrl ? 'Passport (Attached)' : ''}`.replace(/, $/, '') || 'Standard Records']);
+          profileData.push(['Chamber Committee Roles', formattedRoles, 'Documents', [participant.photoUrl ? 'Photo' : null, ...(participant.documents || []).map((d) => d.label)].filter(Boolean).join(', ') || 'None']);
         }
         if (parentParticipant) {
           profileData.push(['Linked Member Sponsor', `${parentParticipant.displayName} (${parentParticipant.identifier})`, 'Sponsor Relationship', parentParticipant.parentRole ? `${parentParticipant.parentRole} (1st Gen Sponsor)` : (parentParticipant.relationship || '1st Gen Member Linkage')]);

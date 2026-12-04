@@ -14,24 +14,19 @@ test.beforeAll(async ({ playwright }) => {
   api = apiClient(request, token);
 });
 
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const money = (n) => `LKR ${Number(n).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const stamp = () => Date.now().toString().slice(-6);
 const currentStatus = (page) => page.getByText('Current status:').locator('..');
 const progress = (page) => page.getByRole('list', { name: 'Application progress' });
 
-/** New Intake step 1 as a user does it: an Individual, optionally with the NIC copy, then steps 2 and 3 skipped. */
-async function registerIndividualInIntake(page, { name, withNic }) {
+/** New Intake step 1 as a user does it: an Individual, then steps 2 and 3 skipped. */
+async function registerIndividualInIntake(page, { name }) {
   await page.goto('/intake/new');
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await page.getByLabel('Date of birth (DD/MM/YYYY)').fill('1984-05-20');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`p4b${stamp()}@example.lk`);
-  if (withNic) {
-    await page.getByLabel('NIC / ID card copy').setInputFiles({ name: 'nic-front.png', mimeType: 'image/png', buffer: PNG });
-    await expect(page.getByText('nic-front.png')).toBeVisible();
-  }
   await page.getByRole('button', { name: 'Register General Member' }).last().click();
   await expect(page.getByText('Step 2 of 5')).toBeVisible();
   await page.getByRole('button', { name: 'Skip this step' }).click();
@@ -47,7 +42,6 @@ async function draftGeneralMembership(page) {
   await expect(page.getByText('Category Application Criteria: General Membership')).toBeVisible();
 }
 
-const documentsCheck = (page) => page.getByTestId('eligibility-checks').getByRole('listitem').filter({ hasText: 'Required documents' });
 
 /** An Individual's draft General Membership application, made through the API (for the decision tests). */
 async function individualDraft(name) {
@@ -58,7 +52,7 @@ async function individualDraft(name) {
 
 test('P4b-8: an Individual is offered only General Membership and Women Entrepreneur', async ({ page }) => {
   const errors = await openAs(page, token);
-  await registerIndividualInIntake(page, { name: `P4b Category ${stamp()}`, withNic: false });
+  await registerIndividualInIntake(page, { name: `P4b Category ${stamp()}` });
 
   await page.getByRole('combobox', { name: 'Membership category' }).click();
   const options = page.getByRole('option');
@@ -80,38 +74,7 @@ test('P4b-8: an Individual is offered only General Membership and Women Entrepre
   expectNoConsoleErrors(errors);
 });
 
-test('P4b-9: the NIC from step 1 shows as attached in step 4 and passes the documents rule in step 5', async ({ page }) => {
-  const errors = await openAs(page, token);
-  await registerIndividualInIntake(page, { name: `P4b NIC ${stamp()}`, withNic: true });
-  await draftGeneralMembership(page);
-
-  await expect(page.getByTestId('core-identity-status')).toHaveText('NIC attached');
-  await expect(page.getByText('On file: NIC copy on the participant record.')).toBeVisible();
-
-  await page.getByRole('button', { name: /Continue to submit/ }).click();
-  await expect(documentsCheck(page)).toContainText('All required documents are attached.');
-  await expect(page.getByTestId('eligibility-checks')).not.toContainText('NIC or passport copy');
-  expectNoConsoleErrors(errors);
-});
-
-test('P4b-9: a NIC attached in step 4 counts in step 5 at once (it used to stay "Missing")', async ({ page }) => {
-  const errors = await openAs(page, token);
-  await registerIndividualInIntake(page, { name: `P4b Late NIC ${stamp()}`, withNic: false });
-  await draftGeneralMembership(page);
-
-  // Without a NIC the card no longer pretends it is there.
-  await expect(page.getByTestId('core-identity-status')).toHaveText('NIC missing');
-  await page.getByRole('button', { name: /Continue to submit/ }).click();
-  await expect(documentsCheck(page)).toContainText('Missing: NIC or passport copy.');
-
-  await page.getByRole('button', { name: 'Back to application' }).click();
-  await page.getByLabel('Attach NIC or passport copy').setInputFiles({ name: 'nic.png', mimeType: 'image/png', buffer: PNG });
-  await expect(page.getByTestId('core-identity-status')).toHaveText('NIC attached');
-
-  await page.getByRole('button', { name: /Continue to submit/ }).click();
-  await expect(documentsCheck(page)).toContainText('All required documents are attached.');
-  expectNoConsoleErrors(errors);
-});
+// P4b-9 (NIC copy as a required document) was replaced in Phase 5: see phase5-documents.spec.js.
 
 test('P4b-10/11: fresh Individual: override submit, Committee, Board, member code and bill; logs in three groups', async ({ page }) => {
   await setFee(api, 'IndividualNormal', 2000, 1500);
@@ -121,7 +84,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
 
   const name = `P4b Flow ${stamp()}`;
   const errors = await openAs(page, token);
-  await registerIndividualInIntake(page, { name, withNic: true });
+  await registerIndividualInIntake(page, { name });
   await draftGeneralMembership(page);
   await page.getByRole('button', { name: /Continue to submit/ }).click();
 

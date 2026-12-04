@@ -41,6 +41,7 @@ import { listParticipants } from '@/api/participants.api';
 import { humanize, formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
+import ParticipantAvatar from './ParticipantAvatar';
 import MembershipStandingBadge, { resolveMembershipStanding } from './MembershipStandingBadge';
 import UnifiedFilterDrawer, {
   INITIAL_FILTERS,
@@ -114,6 +115,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
 
   return (
     <li className="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+      <ParticipantAvatar participant={p} size="sm" testId="row-avatar" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <p className="font-semibold text-slate-900 dark:text-white drop-shadow-xs truncate">

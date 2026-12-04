@@ -15,12 +15,6 @@ export const addReason = (id, reason) =>
 export const removeReason = (id, reason) =>
   client.delete(`/membership-applications/${id}/reasons/${encodeURIComponent(reason)}`).then((r) => r.data);
 
-export const attachDocument = (id, payload) =>
-  client.post(`/membership-applications/${id}/documents`, payload).then((r) => r.data);
-
-export const deleteDocument = (id, documentId) =>
-  client.delete(`/membership-applications/${id}/documents/${documentId}`).then((r) => r.data);
-
 export const nominateProposer = (id, payload) => {
   const body = typeof payload === 'object' ? payload : { representativeId: payload };
   return client.post(`/membership-applications/${id}/proposer`, body).then((r) => r.data);
@@ -56,5 +50,3 @@ export const finalizeLegacyBoardApproved = () =>
   client.post('/membership-applications/legacy-board-approved/finalize', {}).then((r) => r.data);
 
 // P4c-1: replaces the file of one document (e.g. one of the three bank statements).
-export const replaceDocument = (id, documentId, payload) =>
-  client.put(`/membership-applications/${id}/documents/${documentId}`, payload).then((r) => r.data);
