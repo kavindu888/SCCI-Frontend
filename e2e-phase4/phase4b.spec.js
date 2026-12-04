@@ -113,7 +113,7 @@ test('P4b-9: a NIC attached in step 4 counts in step 5 at once (it used to stay 
   expectNoConsoleErrors(errors);
 });
 
-test('P4b-10: fresh Individual: override submit, Committee, Board, member code and bill', async ({ page }) => {
+test('P4b-10/11: fresh Individual: override submit, Committee, Board, member code and bill; logs in three groups', async ({ page }) => {
   await setFee(api, 'IndividualNormal', 2000, 1500);
   const fees = await api.get('/admin/settings/fees');
   const fee = (fees.schedules ?? fees.feeSchedules ?? fees).find((s) => s.category === 'IndividualNormal' && s.year === YEAR);
@@ -156,7 +156,39 @@ test('P4b-10: fresh Individual: override submit, Committee, Board, member code a
   const summary = page.getByTestId('approved-summary').first();
   await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
   await expect(summary).toContainText(`First bill: ${money(expectedBill)}`);
+  const memberCode = (await summary.textContent()).match(new RegExp(`SCCI-M-${YEAR}-\\d{4}`))[0];
 
+  // Item 11: participant page, Applications tab, "Logs (n)" shows the real ApprovalSteps in three groups.
+  const app = await api.get(`/membership-applications/${appId}`);
+  const n = app.approvalSteps.length; // submit, override, committee, override, board, override, billing
+  expect(n).toBe(7);
+  await page.goto(`/participants/${app.participantId}`);
+  await page.getByRole('tab', { name: 'Applications' }).click();
+  await page.getByRole('button', { name: `Logs (${n})` }).click();
+
+  const eligibility = page.getByTestId('audit-group-eligibility');
+  await expect(eligibility.getByRole('heading')).toHaveText('1. Eligibility screening');
+  await expect(eligibility).toContainText('Submitted for review');
+  await expect(eligibility).toContainText('Admin override reason: Founding member of the Ratnapura traders; papers verified (on submit)');
+  await expect(eligibility).toContainText('Admin override reason: Committee accepts the paper records (on Committee approval)');
+  await expect(eligibility).toContainText('Rules not met: BR-025');
+
+  const committeeLog = page.getByTestId('audit-group-committee');
+  await expect(committeeLog.getByRole('heading')).toHaveText('2. Committee deliberations');
+  await expect(committeeLog).toContainText('Committee: approved');
+  await expect(committeeLog).toContainText('Meeting MDC 04/2026');
+  await expect(committeeLog).toContainText('Under review → Committee approved');
+
+  const boardLog = page.getByTestId('audit-group-board');
+  await expect(boardLog.getByRole('heading')).toHaveText('3. Board governance');
+  await expect(boardLog).toContainText('Board: approved');
+  await expect(boardLog).toContainText('Meeting BOD 12/2026');
+  await expect(boardLog).toContainText(`Billing result: Member ${memberCode} created. Billed ${Number(expectedBill).toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
+
+  // Every entry names the user and the time.
+  const entries = page.getByTestId('audit-entry');
+  await expect(entries).toHaveCount(n);
+  for (let i = 0; i < n; i++) await expect(entries.nth(i)).toContainText(/By .*admin.* · \d/);
   expectNoConsoleErrors(errors);
 });
 

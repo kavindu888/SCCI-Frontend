@@ -6,11 +6,12 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DetailSkeleton, EmptyState, ErrorState, InfoItem, PageHeader, StatusBadge } from '@/components/common/Common';
+import { ApplicationStatusBadge, DetailSkeleton, EmptyState, ErrorState, InfoItem, PageHeader, StatusBadge } from '@/components/common/Common';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { FormDialog } from '@/components/common/FormDialog';
 import { RowActions } from '@/components/common/RowActions';
 import QuickApprovalDialog from '@/components/applications/QuickApprovalDialog';
+import { AuditLogGroups } from '@/components/applications/ApplicationWorkflow';
 import BusinessProfileForm from '@/components/participants/BusinessProfileForm';
 import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import RepresentativeForm from '@/components/participants/RepresentativeForm';
@@ -65,6 +66,7 @@ import { formatDate, formatDateTime, humanize, getApplicationTrackingId } from '
 import { cn } from '@/lib/utils';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
+import { normalizeStatus } from '@/lib/applicationStatus';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 
 function EligibilityBadge({ status, notes }) {
@@ -80,6 +82,10 @@ function EligibilityBadge({ status, notes }) {
   } else if (norm === 'needsmoreinformation') {
     badgeClasses = 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400 border-sky-200 dark:border-sky-800/60';
     label = 'Needs More Info';
+    Icon = ShieldAlert;
+  } else if (norm === 'override') {
+    badgeClasses = 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300 dark:border-amber-700/60';
+    label = 'Admin override';
     Icon = ShieldAlert;
   } else if (norm === 'noteligible' || norm === 'ineligible' || norm === 'rejected') {
     badgeClasses = 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200 dark:border-rose-800/60';
@@ -1284,68 +1290,28 @@ export default function ParticipantDetailPage() {
                 </TableHeader>
                 <TableBody>
                   {participant.membershipApplications.map((a, idx) => {
-                    const steps = a.approvalSteps || [];
-                    const commSteps = steps.filter((s) => s.stepType === 'MembershipDevelopmentCommittee' || s.stepType === 'Committee');
-                    const bSteps = steps.filter((s) => s.stepType === 'BoardOfDirectors' || s.stepType === 'Board');
-                    const eligSteps = steps.filter((s) => s.stepType === 'EligibilityScreening' || s.stepType === 'Eligibility');
-                    const latestComm = commSteps[commSteps.length - 1];
-                    const latestB = bSteps[bSteps.length - 1];
-                    const latestElig = eligSteps[eligSteps.length - 1];
+                    // Status and eligibility come from the real ApprovalSteps (P4b-11).
+                    const steps = [...(a.approvalSteps || [])].sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)));
+                    const st = normalizeStatus(a.status);
+                    const lastStep = steps[steps.length - 1];
+                    const movedTo = [...steps].reverse().find((s) => normalizeStatus(s.toStatus) === st && s.fromStatus !== s.toStatus);
+                    const displayStatus = st;
+                    const detailText = {
+                      UnderReview: 'Awaiting Committee decision',
+                      CommitteeApproved: 'Awaiting Board decision',
+                      NeedsMoreInformation: movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Waiting for further information',
+                      Rejected: movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Application closed',
+                      Approved: `Membership granted${a.resultingMembershipNo ? ` (${a.resultingMembershipNo})` : ''}`,
+                    }[st] ?? null;
+                    const detailDate = lastStep?.createdAt || a.updatedAt || a.createdAt;
 
-                    let displayStatus = a.status;
-                    let detailText = null;
-                    let detailDate = null;
-
-                    if (a.status === 'Approved') {
-                      displayStatus = 'Approved';
-                      detailText = 'Membership Granted & Active';
-                      detailDate = a.updatedAt;
-                    } else if (a.status === 'Rejected') {
-                      displayStatus = 'Rejected';
-                      detailText = 'Governance Rejected';
-                      detailDate = latestB?.createdAt || latestComm?.createdAt || a.updatedAt;
-                    } else if (a.status === 'BoardApproved' || latestB?.decision === 'Approved') {
-                      displayStatus = 'BoardApproved';
-                      detailText = `Board: Approved • Ref: ${latestB?.meetingNo || 'Recorded'}`;
-                      detailDate = latestB?.createdAt || a.updatedAt;
-                    } else if (a.status === 'BoardPending' || latestB?.decision === 'Pending') {
-                      displayStatus = 'BoardPending';
-                      detailText = `Board: Pending • Ref: ${latestB?.meetingNo || 'Deliberation'}`;
-                      detailDate = latestB?.createdAt || a.updatedAt;
-                    } else if (a.status === 'CommitteeApproved' || latestComm?.decision === 'Approved') {
-                      displayStatus = 'CommitteeApproved';
-                      detailText = `Committee: Approved • Ref: ${latestComm?.meetingNo || 'Recorded'}`;
-                      detailDate = latestComm?.createdAt || a.updatedAt;
-                    } else if (a.status === 'CommitteePending' || latestComm?.decision === 'Pending') {
-                      displayStatus = 'CommitteePending';
-                      detailText = `Committee: Pending • Ref: ${latestComm?.meetingNo || 'Deliberation'}`;
-                      detailDate = latestComm?.createdAt || a.updatedAt;
-                    } else if (a.status === 'UnderReview') {
-                      if (latestComm) {
-                        displayStatus = latestComm.decision === 'Pending' ? 'CommitteePending' : 'UnderReview';
-                        detailText = `Committee: ${latestComm.decision} • Ref: ${latestComm.meetingNo || '-'}`;
-                        detailDate = latestComm.createdAt;
-                      } else {
-                        displayStatus = 'UnderReview';
-                        detailText = 'Awaiting Committee Review';
-                        detailDate = a.updatedAt;
-                      }
-                    } else {
-                      displayStatus = a.status;
-                      detailDate = a.createdAt;
-                    }
-
-                    const eligDecision = latestElig?.decision || a.eligibility || 'Pending';
-                    const eligNotes = latestElig?.comments || a.eligibilityNotes;
-                    const eligDate = latestElig?.createdAt || a.updatedAt;
-
-                    const effectiveEligLogs = eligSteps.length > 0 ? eligSteps : (a.eligibility ? [{
-                      id: 'init-elig',
-                      meetingNo: 'Desk Screening',
-                      decision: a.eligibility,
-                      comments: a.eligibilityNotes,
-                      createdAt: a.updatedAt || a.createdAt,
-                    }] : []);
+                    const submissions = steps.filter((s) => s.stepType === 'Submission');
+                    const overrides = steps.filter((s) => s.stepType === 'EligibilityOverride');
+                    const lastOverride = overrides[overrides.length - 1];
+                    const eligDecision = lastOverride ? 'override' : submissions.length ? 'eligible' : 'pending';
+                    const eligNotes = lastOverride?.comments?.match(/Reason: ([\s\S]*?)\. Rules not met/)?.[1] ?? null;
+                    const eligDate = (lastOverride ?? submissions[submissions.length - 1])?.createdAt;
+                    const eligSteps = [...submissions, ...overrides];
 
                     const isExpanded = expandedAppId === a.id;
 
@@ -1387,7 +1353,7 @@ export default function ParticipantDetailPage() {
                           </TableCell>
                           <TableCell>
                             <div className="space-y-1">
-                              <StatusBadge status={displayStatus} />
+                              <ApplicationStatusBadge status={displayStatus} />
                               {detailText && (
                                 <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium">
                                   {detailText}
@@ -1403,9 +1369,11 @@ export default function ParticipantDetailPage() {
                           <TableCell>
                             <div className="space-y-1">
                               <EligibilityBadge status={eligDecision} notes={eligNotes} />
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                                Screened: {formatDateTime(eligDate)}
-                              </div>
+                              {eligDate && (
+                                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  Screened: {formatDateTime(eligDate)}
+                                </div>
+                              )}
                               {eligSteps.length > 1 && (
                                 <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
                                   {eligSteps.length} screenings logged
@@ -1437,7 +1405,7 @@ export default function ParticipantDetailPage() {
                               title="Toggle Multi-Stage Governance Audit Logs"
                             >
                               <History className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-                              <span>Logs ({steps.length || (a.eligibility ? 1 : 0)})</span>
+                              <span>Logs ({steps.length})</span>
                               {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                             </Button>
                             <Button
@@ -1512,93 +1480,7 @@ export default function ParticipantDetailPage() {
                                 </Button>
                               </div>
 
-                              <div className="grid gap-3 lg:grid-cols-3">
-                                {/* 1. Eligibility Screening Table */}
-                                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-blue-900 dark:text-blue-300 uppercase">
-                                      1. Eligibility Screening
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">{effectiveEligLogs.length} logs</span>
-                                  </div>
-                                  {effectiveEligLogs.length > 0 ? (
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                      {effectiveEligLogs.map((s, sIdx) => (
-                                        <div key={s.id || sIdx} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] space-y-1">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono font-medium">{s.meetingNo || 'Desk Screening'}</span>
-                                            <StatusBadge status={s.decision} />
-                                          </div>
-                                          <div className="text-[10px] text-slate-400 font-mono">{formatDateTime(s.createdAt)}</div>
-                                          {s.comments && <p className="text-slate-600 dark:text-slate-300 italic text-[10px] mt-0.5">"{s.comments}"</p>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-slate-400 py-2">No eligibility determinations recorded yet.</p>
-                                  )}
-                                </div>
-
-                                {/* 2. Committee Deliberations Table */}
-                                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-indigo-900 dark:text-indigo-300 uppercase">
-                                      2. Committee Deliberations
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">{commSteps.length} logs</span>
-                                  </div>
-                                  {commSteps.length > 0 ? (
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                      {commSteps.map((s) => (
-                                        <div key={s.id} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] space-y-1">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono font-semibold text-slate-900 dark:text-white">{s.meetingNo || 'Deliberation'}</span>
-                                            <StatusBadge status={s.decision} />
-                                          </div>
-                                          <div className="flex items-center justify-between text-[10px] text-slate-400">
-                                            <span>Meeting: {formatDate(s.meetingDate)}</span>
-                                            <span className="font-mono">{formatDateTime(s.createdAt)}</span>
-                                          </div>
-                                          {s.comments && <p className="text-slate-600 dark:text-slate-300 italic text-[10px] mt-0.5">"{s.comments}"</p>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-slate-400 py-2">No committee review recorded yet.</p>
-                                  )}
-                                </div>
-
-                                {/* 3. Board of Directors Table */}
-                                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-300 uppercase">
-                                      3. Board Governance
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">{bSteps.length} logs</span>
-                                  </div>
-                                  {bSteps.length > 0 ? (
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                      {bSteps.map((s) => (
-                                        <div key={s.id} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] space-y-1">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono font-semibold text-slate-900 dark:text-white">{s.meetingNo || 'Deliberation'}</span>
-                                            <StatusBadge status={s.decision} />
-                                          </div>
-                                          <div className="flex items-center justify-between text-[10px] text-slate-400">
-                                            <span>Meeting: {formatDate(s.meetingDate)}</span>
-                                            <span className="font-mono">{formatDateTime(s.createdAt)}</span>
-                                          </div>
-                                          {s.comments && <p className="text-slate-600 dark:text-slate-300 italic text-[10px] mt-0.5">"{s.comments}"</p>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-slate-400 py-2">
-                                      No Board of Directors review recorded yet.
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
+                              <AuditLogGroups steps={steps} />
                             </TableCell>
                           </TableRow>
                         )}

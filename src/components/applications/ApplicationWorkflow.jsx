@@ -176,6 +176,112 @@ export function ActivityLog({ steps }) {
   );
 }
 
+// ---- Audit log in three groups (participant page, Applications tab, "Logs (n)") ----------------------------------
+
+const AUDIT_GROUPS = [
+  {
+    key: 'eligibility',
+    title: 'Eligibility screening',
+    types: ['Submission', 'EligibilityOverride', 'EligibilityScreening', 'Eligibility'],
+    empty: 'Not submitted yet. Eligibility is checked on submit.',
+  },
+  {
+    key: 'committee',
+    title: 'Committee deliberations',
+    types: ['MembershipDevelopmentCommittee', 'Committee'],
+    empty: 'No Committee decision recorded yet.',
+  },
+  {
+    key: 'board',
+    title: 'Board governance',
+    types: ['BoardOfDirectors', 'Board', 'Billing', 'AdminOverride'],
+    empty: 'No Board decision recorded yet.',
+  },
+];
+
+/** Splits an ApprovalStep's text into a label and the text a reader needs (override reason, billing result, reason). */
+function auditDetail(s) {
+  const text = s.comments ?? '';
+  if (s.stepType === 'EligibilityOverride') {
+    // Written by the API as "Override on <action>. Reason: <reason>. Rules not met: <rules>"
+    const m = text.match(/^Override on ([\s\S]*?)\. Reason: ([\s\S]*?)\. Rules not met: ([\s\S]*)$/);
+    return m
+      ? [
+          { label: 'Admin override reason', value: `${m[2]} (on ${m[1]})` },
+          { label: 'Rules not met', value: m[3] },
+        ]
+      : [{ label: 'Admin override', value: text }];
+  }
+  if (s.stepType === 'AdminOverride') return [{ label: 'Admin override reason', value: text.replace(/^.*?Reason: /, '') }];
+  if (s.stepType === 'Billing') return [{ label: 'Billing result', value: text }];
+  if (!text) return [];
+  const isReason = s.decision === 'NotApproved' || s.decision === 'Rejected' || s.decision === 'NeedsMoreInformation';
+  return [{ label: isReason ? 'Reason' : 'Notes', value: text }];
+}
+
+export function AuditLogGroups({ steps }) {
+  const all = [...(steps ?? [])].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const known = AUDIT_GROUPS.flatMap((g) => g.types);
+  const groups = AUDIT_GROUPS.map((g) => ({ ...g, steps: all.filter((s) => g.types.includes(s.stepType)) }));
+  const other = all.filter((s) => !known.includes(s.stepType));
+  if (other.length) groups.push({ key: 'other', title: 'Other', steps: other, empty: '' });
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-3" data-testid="audit-log-groups">
+      {groups.map((g, i) => (
+        <section
+          key={g.key}
+          data-testid={`audit-group-${g.key}`}
+          aria-label={g.title}
+          className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div className="flex items-center justify-between">
+            <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-800 dark:text-slate-200">
+              {i + 1}. {g.title}
+            </h4>
+            <span className="text-[10px] text-slate-500">
+              {g.steps.length} {g.steps.length === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+          {g.steps.length === 0 ? (
+            <p className="py-2 text-[11px] text-slate-500 dark:text-slate-400">{g.empty}</p>
+          ) : (
+            <ol className="space-y-1.5">
+              {g.steps.map((s) => {
+                const title = (STEP_TITLES[s.stepType] ?? ((x) => `${x.stepType}: ${decisionLabel(x.decision)}`))(s);
+                return (
+                  <li key={s.id} data-testid="audit-entry" className={cn('space-y-1 rounded border p-2 text-[11px]', TONE[stepTone(s)])}>
+                    <p className="font-semibold text-slate-900 dark:text-white">{title}</p>
+                    <p className="text-slate-600 dark:text-slate-400">
+                      By {s.recordedBy || 'an earlier version of the system (user not recorded)'} · {formatDateTime(s.createdAt)}
+                    </p>
+                    {s.fromStatus && s.toStatus && s.fromStatus !== s.toStatus && (
+                      <p className="text-slate-600 dark:text-slate-400">
+                        {applicationStatusLabel(s.fromStatus)} → {applicationStatusLabel(s.toStatus)}
+                      </p>
+                    )}
+                    {s.meetingNo && (
+                      <p className="text-slate-600 dark:text-slate-400">
+                        Meeting {s.meetingNo}
+                        {s.meetingDate ? `, ${formatDate(s.meetingDate)}` : ''}
+                      </p>
+                    )}
+                    {auditDetail(s).map((d) => (
+                      <p key={d.label} className="whitespace-pre-line text-slate-800 dark:text-slate-200">
+                        <span className="font-semibold">{d.label}:</span> {d.value}
+                      </p>
+                    ))}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 // ---- Eligibility ------------------------------------------------------------------------------------------------
 
 export function EligibilityChecklist({ checks }) {
