@@ -19,6 +19,24 @@ export const CORE_MEMBER_CATEGORIES = [
   'ApprovedAssociation',
 ];
 
+// P4b-8 (client rule, also enforced by the API): the membership categories each participant type may apply for.
+export const CATEGORY_LABELS = {
+  IndividualNormal: 'General Membership',
+  IndividualWomen: 'Women Entrepreneur',
+  Corporate: 'Corporate Enterprise',
+  Association: 'Association',
+  ApprovedAssociation: 'Approved Association',
+};
+const CATEGORIES_BY_PARTICIPANT_TYPE = {
+  Individual: ['IndividualNormal', 'IndividualWomen'],
+  Organisation: ['Corporate'],
+  Organization: ['Corporate'],
+  Association: ['Association', 'ApprovedAssociation'],
+};
+/** { value, label } options valid for a participant type; none while the type is unknown. */
+export const categoryOptionsFor = (participantType) =>
+  (CATEGORIES_BY_PARTICIPANT_TYPE[participantType] ?? []).map((value) => ({ value, label: CATEGORY_LABELS[value] }));
+
 export const MEMBER_ROLES = ['Normal', 'Lifetime', 'CommitteeMember', 'Director'];
 export const LEGAL_STATUSES = [
   'SoleProprietor',

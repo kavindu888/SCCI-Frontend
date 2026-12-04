@@ -11,15 +11,17 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDraftApplication, useUpdateDraftApplication, useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { useZodForm } from '@/hooks/useZodForm';
-import { CORE_MEMBER_CATEGORIES } from '@/lib/enums';
+import { categoryOptionsFor } from '@/lib/enums';
 import { humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { draftApplicationSchema } from '@/schemas/misc.schema';
 
 const P = PERMISSIONS.Application;
 
-function DraftForm({ participantId, onDrafted }) {
-  const form = useZodForm(draftApplicationSchema, { categoryApplied: '' });
+function DraftForm({ participantId, participantType, onDrafted }) {
+  // Only the categories of this participant type are offered (an individual never sees Corporate or Association).
+  const options = categoryOptionsFor(participantType);
+  const form = useZodForm(draftApplicationSchema, { categoryApplied: options.length === 1 ? options[0].value : '' });
   const [categoryData, setCategoryData] = useState({});
   const mutation = useDraftApplication({ onSuccess: onDrafted });
 
@@ -48,7 +50,7 @@ function DraftForm({ participantId, onDrafted }) {
           form={form}
           name="categoryApplied"
           label="Membership category"
-          options={CORE_MEMBER_CATEGORIES}
+          options={options}
           required
         />
       </div>
@@ -117,7 +119,7 @@ export default function StepApplication({
         description="Choose the membership category to draft the application."
       >
         {can(P.Create) ? (
-          <DraftForm participantId={participantId} onDrafted={onDrafted} />
+          <DraftForm participantId={participantId} participantType={participant?.type} onDrafted={onDrafted} />
         ) : (
           <p className="text-sm text-slate-400">You do not have permission to draft applications.</p>
         )}

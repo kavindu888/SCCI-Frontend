@@ -11,7 +11,7 @@ import ParticipantSearchBar from '@/components/participants/ParticipantSearchBar
 import { useDraftApplication } from '@/hooks/useMembershipApplications';
 import { useParticipant } from '@/hooks/useParticipants';
 import { useZodForm } from '@/hooks/useZodForm';
-import { MEMBER_CATEGORIES } from '@/lib/enums';
+import { MEMBER_CATEGORIES, CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { rememberApplication } from '@/lib/recentApplications';
 import { draftApplicationSchema } from '@/schemas/misc.schema';
 
@@ -22,6 +22,11 @@ function CategoryForm({ participantId }) {
   const [categoryData, setCategoryData] = useState({});
 
   const categoryApplied = form.watch('categoryApplied');
+  // The Release 1 categories of this participant's type (P4b-8), then the older special categories unchanged.
+  const categoryOptions = [
+    ...categoryOptionsFor(participant?.type),
+    ...MEMBER_CATEGORIES.filter((c) => !CATEGORY_LABELS[c]),
+  ];
 
   useEffect(() => {
     setCategoryData({});
@@ -54,7 +59,7 @@ function CategoryForm({ participantId }) {
           noValidate
         >
           <div className="max-w-md">
-            <SelectField form={form} name="categoryApplied" label="Membership category" options={MEMBER_CATEGORIES} required />
+            <SelectField form={form} name="categoryApplied" label="Membership category" options={categoryOptions} required />
           </div>
 
           {categoryApplied && (
