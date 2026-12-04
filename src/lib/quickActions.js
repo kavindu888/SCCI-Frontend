@@ -1,20 +1,18 @@
 // Small pure helpers for the row-level quick actions. They only decide WHEN an action is offered; the rules
 // themselves (what an action is allowed to do) still live in the backend and in the existing forms.
 
+import { normalizeStatus } from './applicationStatus';
+
 const OUTSTANDING = ['Due', 'Overdue'];
 
-// Same precondition as recordApproval() on the backend: applicant Eligible and the application still open with an
-// approval stage left to record. (BoardApproved has both decisions in, so only the final approval remains.)
+// A Committee or Board decision is waiting (the server checks the same thing, BR-027).
 export function isApprovalActionable(application) {
-  return application?.eligibility === 'Eligible' && ['UnderReview', 'CommitteePending', 'CommitteeApproved', 'BoardPending'].includes(application.status);
+  return ['UnderReview', 'CommitteeApproved'].includes(normalizeStatus(application?.status));
 }
 
-// The stage a quick "Record Approval" should offer: the committee first, then the board.
+// The stage a quick "Record decision" offers: the Committee first, then the Board.
 export function nextApprovalStage(application) {
-  const committeeApproved = (application?.approvalSteps ?? []).some(
-    (s) => s.stepType === 'MembershipDevelopmentCommittee' && s.decision === 'Approved',
-  );
-  return committeeApproved ? 'BoardOfDirectors' : 'MembershipDevelopmentCommittee';
+  return normalizeStatus(application?.status) === 'CommitteeApproved' ? 'Board' : 'Committee';
 }
 
 export const outstandingPayments = (payments = []) =>

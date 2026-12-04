@@ -2,12 +2,12 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FormDialog } from '@/components/common/FormDialog';
 import { useApplication } from '@/hooks/useMembershipApplications';
-import { humanize } from '@/lib/formatters';
+import { applicationStatusLabel } from '@/lib/formatters';
 import { isApprovalActionable, nextApprovalStage } from '@/lib/quickActions';
-import ApprovalStepForm from './ApprovalStepForm';
+import { DecisionForm } from './ApplicationWorkflow';
 
 // "Record approval" opened straight from a row (participant's Applications tab, dashboard widget). It loads the
-// application LIVE, works out which stage is next, and reuses the same ApprovalStepForm. If the application is no
+// application LIVE, works out which stage is next, and reuses the same DecisionForm. If the application is no
 // longer actionable by the time the dialog opens (someone else recorded it), it says so instead of offering a form.
 function Body({ applicationId, onSuccess }) {
   const { data: application, isLoading } = useApplication(applicationId);
@@ -15,15 +15,14 @@ function Body({ applicationId, onSuccess }) {
   if (!isApprovalActionable(application)) {
     return (
       <p className="text-sm text-muted-foreground">
-        No approval decision is waiting on this application (status: {humanize(application.status)}).
+        No approval decision is waiting on this application (status: {applicationStatusLabel(application.status)}).
       </p>
     );
   }
   const stage = nextApprovalStage(application);
   return (
     <div className="space-y-3">
-      <h3 className="font-medium">{humanize(stage)}</h3>
-      <ApprovalStepForm applicationId={application.id} stepType={stage} onSuccess={onSuccess} />
+      <DecisionForm application={application} stage={stage} onDone={onSuccess} />
       <p className="text-xs text-muted-foreground">
         Need the full picture?{' '}
         <Link className="underline" to={`/applications/${application.id}`}>

@@ -120,6 +120,7 @@ export const DOCUMENT_TYPES = [
   'EpfEtfForm',
   'VatPaymentForm',
   'NbtPaymentForm',
+  'BankStatement',
   'Other',
 ];
 export const APPROVAL_STEP_TYPES = ['MembershipDevelopmentCommittee', 'BoardOfDirectors'];

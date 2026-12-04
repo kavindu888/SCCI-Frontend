@@ -56,6 +56,7 @@ export const DOCUMENT_TYPE_LABELS = {
   EpfEtfForm: 'EPF / ETF Compliance Form',
   VatPaymentForm: 'VAT Payment Certificate / Form',
   NbtPaymentForm: 'NBT Payment Certificate / Form',
+  BankStatement: 'Bank Statements (Last 6 Months)',
   Other: 'Other Supplementary Governance Document',
 };
 
@@ -171,6 +172,7 @@ function inferDocType(filename) {
   if (/nic|national|id_card|identity/i.test(lower)) return 'NationalIdentityCard';
   if (/passport/i.test(lower)) return 'Passport';
   if (/photo|pic|avatar|portrait|face/i.test(lower)) return 'MemberPhoto';
+  if (/bank|statement/i.test(lower)) return 'BankStatement';
   if (/epf|etf/i.test(lower)) return 'EpfEtfForm';
   if (/vat/i.test(lower)) return 'VatPaymentForm';
   if (/nbt/i.test(lower)) return 'NbtPaymentForm';

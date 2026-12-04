@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Award, ExternalLink, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ApplicationWizard from '@/components/applications/ApplicationWizard';
-import { DetailSkeleton, ErrorState, PageHeader, StatusBadge } from '@/components/common/Common';
+import { ApplicationStatusBadge, DetailSkeleton, ErrorState, PageHeader } from '@/components/common/Common';
 import { useApplication, useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { useParticipant } from '@/hooks/useParticipants';
 import { rememberApplication } from '@/lib/recentApplications';
@@ -21,7 +21,7 @@ export default function ApplicationDetailPage() {
 
   const deleteMutation = useDeleteDraftApplication(id, {
     onSuccess: () => {
-      navigate(participant ? `/participants/${participant.id}` : '/applications');
+      navigate(participant ? `/participants/${participant.id}` : '/participants');
     },
   });
 
@@ -77,7 +77,7 @@ export default function ApplicationDetailPage() {
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
-            <StatusBadge status={application.status} />
+            <ApplicationStatusBadge status={application.status} />
             {application.status === 'Draft' && (
               <Button
                 variant="outline"

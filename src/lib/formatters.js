@@ -128,6 +128,22 @@ const BADGE_COLORS = {
   NeedsMoreInformation: 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
 };
 
+// Application statuses as the chamber names them (Phase 4). Older stored values map onto the same labels.
+export const APPLICATION_STATUS_LABELS = {
+  Draft: 'Draft',
+  Submitted: 'Under review',
+  UnderReview: 'Under review',
+  CommitteePending: 'Under review',
+  NeedsMoreInformation: 'Pending further information',
+  CommitteeApproved: 'Committee approved',
+  BoardPending: 'Committee approved',
+  BoardApproved: 'Board approved',
+  Approved: 'Board approved',
+  Rejected: 'Not approved',
+};
+
+export const applicationStatusLabel = (status) => APPLICATION_STATUS_LABELS[status] ?? humanize(status);
+
 export const badgeClass = (status) => BADGE_COLORS[status] ?? 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25';
 
 /**

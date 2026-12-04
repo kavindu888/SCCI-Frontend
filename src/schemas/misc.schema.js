@@ -15,11 +15,6 @@ export const attachDocumentSchema = z.object({
   fileReference: optionalText(255),
 });
 
-// Mirrors approveApplicationSchema (BR-027 finalisation).
-export const approveApplicationSchema = z.object({
-  membershipNo: z.string().trim().min(1, 'Membership no. is required').max(30),
-});
-
 // Mirrors addBankAccountSchema.
 export const bankAccountSchema = z.object({
   bankName: z.string().trim().min(1, 'Bank name is required').max(100),

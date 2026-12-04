@@ -36,7 +36,7 @@ export default function RecentApplicationsWidget() {
   const { can } = useCurrentUser();
   // Permissive check: allow any executive with Application View or Approval permission to monitor the register
   const allowed = can(PERMISSIONS.Application.View) || can(PERMISSIONS.Application.RecordApproval);
-  const { data, isLoading } = useRecentApplications({ enabled: allowed });
+  const { data, isLoading, isError, refetch } = useRecentApplications({ enabled: allowed });
   const [target, setTarget] = useState(null);
 
   if (!allowed) return null;
@@ -88,8 +88,8 @@ export default function RecentApplicationsWidget() {
             asChild
             className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 gap-1 h-8 px-2.5"
           >
-            <Link to="/applications">
-              <span>View Directory</span>
+            <Link to="/participants">
+              <span>View applications</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </Button>
@@ -102,6 +102,13 @@ export default function RecentApplicationsWidget() {
             <Skeleton className="h-12 w-full bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
             <Skeleton className="h-12 w-full bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
             <Skeleton className="h-12 w-full bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
+          </div>
+        ) : isError ? (
+          <div className="py-10 px-6 text-center" role="alert">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">Could not load the applications waiting for a decision.</p>
+            <Button variant="outline" size="sm" className="mt-3" onClick={() => refetch()}>
+              Try again
+            </Button>
           </div>
         ) : pendingApplications.length === 0 ? (
           <div className="py-12 px-6 text-center">

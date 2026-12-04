@@ -1,15 +1,20 @@
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { badgeClass, humanize } from '@/lib/formatters';
+import { applicationStatusLabel, badgeClass, humanize } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
-export function StatusBadge({ status, className }) {
+export function StatusBadge({ status, className, label }) {
   if (!status) return null;
   return (
     <Badge variant="outline" className={cn('font-medium', badgeClass(status), className)}>
-      {humanize(status)}
+      {label ?? humanize(status)}
     </Badge>
   );
+}
+
+// Application status with the chamber's wording ("Under review", "Not approved", ...).
+export function ApplicationStatusBadge({ status, className }) {
+  return <StatusBadge status={status} label={applicationStatusLabel(status)} className={className} />;
 }
 
 export function PageHeader({ title, description, actions }) {
@@ -17,7 +22,9 @@ export function PageHeader({ title, description, actions }) {
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>}
+        {description && (typeof description === 'string'
+          ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>
+          : <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</div>)}
       </div>
       {actions && <div className="flex gap-2">{actions}</div>}
     </div>

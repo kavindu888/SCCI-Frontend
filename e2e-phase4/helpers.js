@@ -1,0 +1,80 @@
+import { expect } from '@playwright/test';
+
+export const API = process.env.E2E_API_URL || 'http://localhost:5100/api';
+export const ADMIN_USER = process.env.E2E_ADMIN_USER || 'admin';
+export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'E2e-Phase4-Admin!';
+export const FIRST_LOGIN_PASSWORD = 'Scci@FirstLogin-2026';
+export const YEAR = new Date().getFullYear();
+
+export async function login(request, password = ADMIN_PASSWORD) {
+  const r = await request.post(`${API}/auth/login`, { data: { username: ADMIN_USER, password } });
+  if (!r.ok()) return null;
+  return (await r.json()).token;
+}
+
+export function apiClient(request, token) {
+  const call = async (method, path, data) => {
+    const res = await request[method](`${API}${path}`, { headers: { Authorization: `Bearer ${token}` }, data });
+    const body = await res.json().catch(() => null);
+    if (!res.ok()) throw new Error(`${method.toUpperCase()} ${path} -> ${res.status()} ${JSON.stringify(body)}`);
+    return body;
+  };
+  return {
+    get: (p) => call('get', p),
+    post: (p, d) => call('post', p, d ?? {}),
+    put: (p, d) => call('put', p, d ?? {}),
+    del: (p) => call('delete', p),
+  };
+}
+
+const rnd = () => Math.floor(100000 + Math.random() * 899999);
+export const randomNic = () => `${Math.floor(100000000 + Math.random() * 899999999)}V`;
+
+/** A Draft application. complete: meets every eligibility rule. */
+export async function draftApplication(api, { category = 'Corporate', complete = true, name = `E2E Co ${rnd()}` } = {}) {
+  const org = await api.post('/participants/organisations', {
+    entityType: category === 'Corporate' ? 'Organisation' : 'Association',
+    registrationNo: `PV ${rnd()}`, registeredName: name, displayName: name, mobile: '0771234567',
+    district: complete ? 'Ratnapura' : 'Colombo',
+  });
+  if (complete) {
+    await api.put(`/participants/${org.id}`, { district: 'Ratnapura' });
+    await api.post(`/participants/${org.id}/business-profiles`, {
+      businessName: `${name} Trading`, businessRegistrationNo: `PV ${rnd()}`, registrationDate: '2018-06-01', isPrimary: true,
+    });
+  }
+  const app = await api.post('/membership-applications', { participantId: org.id, categoryApplied: category });
+  if (complete) {
+    for (const reason of ['Business networking', 'Policy advocacy', 'Training programmes']) {
+      await api.post(`/membership-applications/${app.id}/reasons`, { reason });
+    }
+    await api.post(`/membership-applications/${app.id}/proposer`, { proposerMembershipNo: 'SCCI-M-2020-0001', proposerName: 'Proposer One' });
+    for (const type of ['TaxReceipt', 'BankStatement', 'BusinessRegistration']) {
+      await api.post(`/membership-applications/${app.id}/documents`, { type, isMandatory: true, fileReference: `${type}.pdf` });
+    }
+  }
+  return { appId: app.id, participantId: org.id, name };
+}
+
+export async function setFee(api, category, entranceFee, annualFee, year = YEAR) {
+  const billed = await api.get('/admin/settings/fees/billed');
+  if (billed.some((b) => b.category === category && b.year === year)) return; // BR-008: already final
+  await api.put('/admin/settings/fees', {
+    schedules: [{ category, year, entranceFee, annualFee, isActive: true, billingTenure: 'Annual', feeGroup: 'Category' }],
+  });
+}
+
+/** Signs the page in with a token planted before any app code runs, and records console errors. */
+export async function openAs(page, token) {
+  const errors = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  page.on('pageerror', (err) => errors.push(String(err)));
+  await page.addInitScript((t) => localStorage.setItem('scci_membership_token', t), token);
+  return errors;
+}
+
+export function expectNoConsoleErrors(errors) {
+  expect(errors, `console errors:\n${errors.join('\n')}`).toEqual([]);
+}

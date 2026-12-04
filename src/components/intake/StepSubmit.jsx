@@ -1,216 +1,146 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ExternalLink,
-  KeyRound,
-  RefreshCw,
-  Send,
-  ShieldAlert,
-  User,
-  UserPlus,
-  Zap
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ExternalLink, KeyRound, RefreshCw, User, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { StatusBadge } from '@/components/common/Common';
-import { ApprovalsSection, EligibilitySection, Section } from '@/components/applications/DecisionSections';
-import { missingMandatoryDocuments } from '@/components/applications/DocumentChecklist';
+import { Textarea } from '@/components/ui/textarea';
+import { ApplicationStatusBadge } from '@/components/common/Common';
+import { Section } from '@/components/applications/DecisionSections';
+import { ApprovalPanel, EligibilityChecklist, SubmitForReview } from '@/components/applications/ApplicationWorkflow';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useSubmitApplication, useAdminOverrideActivate } from '@/hooks/useMembershipApplications';
-import { formatDate, humanize } from '@/lib/formatters';
+import { useAdminOverrideActivate } from '@/hooks/useMembershipApplications';
+import { normalizeStatus } from '@/lib/applicationStatus';
+import { formatDate, humanize, todayDateOnly } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 
 const P = PERMISSIONS.Application;
 
-// Step 5: submit. If the person doing intake can also record eligibility / approvals, the decision sections appear
-// right here (same components, same rules as the application page). Otherwise (the usual case: the person doing
-// intake is not the one approving) the wizard ends with a clear "what happens next" and a link back to the application.
-export default function StepSubmit({ application, participant, onStartAnother, onBack }) {
-  const { can } = useCurrentUser();
-  const submit = useSubmitApplication(application?.id);
-  const adminOverride = useAdminOverrideActivate(application?.id);
+// Administrator activation of a member approved outside the system (legacy paper records). The Committee and Board
+// stages are skipped, so the reason is mandatory and logged.
+function LegacyActivation({ application }) {
+  const [open, setOpen] = useState(false);
+  const [membershipNo, setMembershipNo] = useState('');
+  const [reason, setReason] = useState('');
+  const [reference, setReference] = useState('');
+  const [date, setDate] = useState(todayDateOnly());
+  const activate = useAdminOverrideActivate(application.id);
 
-  const [isAdminOverride, setIsAdminOverride] = useState(false);
-  const [overrideMemberNo, setOverrideMemberNo] = useState('');
-  const [overrideJustification, setOverrideJustification] = useState('Administrative Fast-Track / Legacy Data Entry Override');
-  const [overrideDate, setOverrideDate] = useState(new Date().toISOString().split('T')[0]);
-
-  if (!application) return <Skeleton className="h-48 w-full bg-white/[0.06] rounded-xl" />;
-
-  const isDraft = application.status === 'Draft';
-  const missing = missingMandatoryDocuments(application);
-  const canDecide = can(P.RecordEligibility) || can(P.RecordApproval) || can(P.Approve);
-  const canOverride = can(P.Approve) || can(P.RecordApproval);
-
-  const handleAdminOverride = () => {
-    adminOverride.mutate({
-      membershipNo: overrideMemberNo.trim() || null,
-      justification: overrideJustification.trim(),
-      overrideDate: overrideDate,
-    });
-  };
-
-  if (isDraft) {
-    return (
-      <Section
-        title="Step 5: Submit"
-        description="Check the details, then submit the application for review."
-      >
-        <div className="space-y-6">
-          {/* Review Grid */}
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-1">
-                Applicant
-              </dt>
-              <dd className="font-semibold text-slate-900 dark:text-white text-sm">{participant?.displayName}</dd>
-            </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-1">
-                Category
-              </dt>
-              <dd className="font-semibold text-blue-600 dark:text-cyan-300 text-sm">
-                {humanize(application.categoryApplied)}
-              </dd>
-            </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-1">
-                Reasons to join
-              </dt>
-              <dd className="text-slate-700 dark:text-slate-300 text-sm">
-                {application.reasonsToJoin?.length ? application.reasonsToJoin.join('; ') : '-'}
-              </dd>
-            </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-1">
-                Documents
-              </dt>
-              <dd className="text-slate-700 dark:text-slate-300 text-sm">
-                {application.supportingDocuments?.length ?? 0} attached
-              </dd>
-            </div>
+  return (
+    <div className="rounded-xl border border-purple-300 bg-purple-50/50 p-4 dark:border-purple-500/30 dark:bg-purple-950/20">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <KeyRound className="mt-0.5 h-5 w-5 text-purple-700 dark:text-purple-300" />
+          <div>
+            <h4 className="text-sm font-semibold text-purple-950 dark:text-purple-100">Activate an existing member (legacy record)</h4>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              For members approved on paper before this system. Skips the Committee and Board stages; the reason is logged.
+            </p>
           </div>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen((v) => !v)}>
+          {open ? 'Cancel' : 'Activate legacy member'}
+        </Button>
+      </div>
+      {open && (
+        <form
+          className="mt-4 grid gap-3 border-t border-purple-200 pt-4 dark:border-purple-900/60 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!reason.trim()) return;
+            activate.mutate({
+              justification: reason.trim(),
+              membershipNo: membershipNo.trim() || null,
+              overrideReference: reference.trim() || null,
+              overrideDate: date || null,
+            });
+          }}
+        >
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="legacy-reason">Reason (required)</Label>
+            <Textarea
+              id="legacy-reason"
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g. Approved by the Board in 2019, minutes ref. BOD 04/2019"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="legacy-no">Existing membership number (optional)</Label>
+            <Input id="legacy-no" value={membershipNo} onChange={(e) => setMembershipNo(e.target.value)} placeholder="Blank: next SCCI-M-YYYY-NNNN" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="legacy-ref">Approval reference (optional)</Label>
+            <Input id="legacy-ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Minutes or file reference" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="legacy-date">Approval date</Label>
+            <Input id="legacy-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+          <div className="flex items-end justify-end">
+            <LoadingButton type="submit" loading={activate.isPending} disabled={!reason.trim()} className="gap-2 bg-purple-600 text-white hover:bg-purple-700">
+              Activate as member
+            </LoadingButton>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
 
-          {/* Missing document warning */}
-          {missing.length > 0 && (
-            <div
-              className="flex items-start gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-900 dark:text-red-200 text-sm"
-              role="status"
-            >
-              <AlertCircle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
-              <div>
-                <p className="font-semibold text-red-950 dark:text-white">Missing Mandatory Documents</p>
-                <p className="text-xs text-red-800 dark:text-red-200 mt-0.5">
-                  Missing a file for: {missing.map((d) => humanize(d.type)).join(', ')}. Go back to Step 4 to attach it.
-                </p>
-              </div>
-            </div>
-          )}
+function Summary({ application, participant }) {
+  const items = [
+    ['Applicant', participant?.displayName],
+    ['Category', humanize(application.categoryApplied)],
+    ['Reasons to join', application.reasonsToJoin?.length ? application.reasonsToJoin.join('; ') : 'None recorded'],
+    ['Documents', `${application.supportingDocuments?.length ?? 0} attached`],
+  ];
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {items.map(([k, v]) => (
+        <div key={k} className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+          <dt className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">{k}</dt>
+          <dd className="text-sm font-semibold text-slate-900 dark:text-white">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
-          {/* Admin Override Toggle & Direct Activation Box */}
-          {canOverride && (
-            <div className="rounded-2xl border-2 border-purple-500/30 bg-purple-50/40 dark:bg-purple-950/20 p-4 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-lg bg-purple-600 text-white flex items-center justify-center">
-                    <KeyRound className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wide flex items-center gap-2">
-                      Admin Override &amp; Fast-Track Activation
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 dark:bg-purple-900 dark:text-purple-200">
-                        Admin Privileged
-                      </span>
-                    </h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                      Bypass mandatory documents and governance stages to immediately activate member (essential for legacy data entry).
-                    </p>
-                  </div>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isAdminOverride}
-                    onChange={(e) => setIsAdminOverride(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-purple-600"></div>
-                </label>
-              </div>
+// Step 5: submit. An administrator continues with the Committee and Board decisions right here (same components and
+// rules as the application page); everyone else ends with "what happens next" and a link to the application.
+export default function StepSubmit({ application, participant, onStartAnother, onBack }) {
+  const { can, isAdmin } = useCurrentUser();
+  if (!application) return <Skeleton className="h-48 w-full rounded-xl" />;
 
-              {isAdminOverride && (
-                <div className="pt-3 border-t border-purple-200 dark:border-purple-900/60 space-y-3 animate-in fade-in duration-200">
-                  <div className="grid gap-3 sm:grid-cols-2 text-xs">
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Permanent Member Number (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Leave blank for automatic SCCI-M-YYYY-NNNN"
-                        value={overrideMemberNo}
-                        onChange={(e) => setOverrideMemberNo(e.target.value)}
-                        className="w-full rounded-lg border border-purple-300 dark:border-purple-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Override Justification / Ref
-                      </label>
-                      <input
-                        type="text"
-                        value={overrideJustification}
-                        onChange={(e) => setOverrideJustification(e.target.value)}
-                        className="w-full rounded-lg border border-purple-300 dark:border-purple-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
-                      />
-                    </div>
-                  </div>
+  const status = normalizeStatus(application.status);
+  const open = status === 'Draft' || status === 'NeedsMoreInformation';
+  const canDecide = can(P.Approve);
 
-                  <div className="flex justify-end pt-1">
-                    <LoadingButton
-                      loading={adminOverride.isPending}
-                      onClick={handleAdminOverride}
-                      className="gap-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold shadow-xs"
-                    >
-                      <Zap className="h-4 w-4" />
-                      ⚡ Fast-Track / Admin Override: Activate Immediately
-                    </LoadingButton>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Submit action */}
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60">
+  if (open) {
+    return (
+      <Section title="Step 5: Submit" description="Check the details and the eligibility rules, then submit the application for review.">
+        <div className="space-y-6">
+          <Summary application={application} participant={participant} />
+          <EligibilityChecklist checks={application.eligibilityChecks} />
+          {isAdmin() && <LegacyActivation application={application} />}
+          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800/60">
             {onBack ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onBack}
-                className="gap-2 text-slate-700 dark:text-slate-300"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to application
+              <Button type="button" variant="outline" onClick={onBack} className="gap-2">
+                <ArrowLeft className="h-4 w-4" /> Back to application
               </Button>
-            ) : <div />}
-            {can(P.Submit) ? (
-              <LoadingButton
-                loading={submit.isPending}
-                disabled={missing.length > 0}
-                onClick={() => submit.mutate()}
-                className="gap-2"
-              >
-                <Send className="h-4 w-4" />
-                Submit application
-              </LoadingButton>
             ) : (
-              <p className="text-sm text-slate-400">You do not have permission to submit applications.</p>
+              <div />
+            )}
+            {can(P.Submit) ? (
+              <div className="w-full max-w-xl">
+                <SubmitForReview application={application} />
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">You do not have permission to submit applications.</p>
             )}
           </div>
         </div>
@@ -218,202 +148,90 @@ export default function StepSubmit({ application, participant, onStartAnother, o
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <Section
-        title="Step 5: Submit"
-        description="The application has been submitted successfully."
-      >
-        <div className="space-y-5 text-sm">
-          {/* Submission confirmation banner with direct Save & Exit options */}
-          <div className="rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-r from-emerald-500/10 via-blue-500/5 to-transparent p-5 space-y-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-xs">
-                  <CheckCircle2 className="h-6 w-6 stroke-[2.5]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                      Application Successfully Submitted!
-                    </h3>
-                    <StatusBadge status={application.status} />
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    {participant?.displayName} ({humanize(application.categoryApplied)}) · Submitted on {formatDate(application.submittedDate || new Date())}
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Buttons: Return to Participant or Open Application */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    sessionStorage.removeItem('scci_intake_wizard');
-                    sessionStorage.removeItem('intake_wizard_state');
-                    onStartAnother?.();
-                  }}
-                  className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-xs h-9 text-xs cursor-pointer"
-                >
-                  <UserPlus className="h-4 w-4" />
-                  <span>Register Another Applicant</span>
-                </Button>
-
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="gap-2 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 font-semibold shadow-xs h-9 text-xs cursor-pointer"
-                  onClick={() => {
-                    sessionStorage.removeItem('scci_intake_wizard');
-                    sessionStorage.removeItem('intake_wizard_state');
-                  }}
-                >
-                  <Link to={`/participants/${application.participantId}`}>
-                    <User className="h-4 w-4" />
-                    <span>Go to Participant Profile</span>
-                  </Link>
-                </Button>
-
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5 h-9 text-xs font-semibold border-slate-300 dark:border-slate-700"
-                >
-                  <Link to={`/applications/${application.id}`}>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>Open Application Details</span>
-                  </Link>
-                </Button>
-              </div>
-            </div>
-
-            {/* Workflow guidance info */}
-            <div className="rounded-xl bg-white/80 dark:bg-slate-900/80 border border-emerald-500/20 p-3 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
-              <span className="font-bold text-emerald-600 dark:text-emerald-400 shrink-0">Governance Notice:</span>
-              <span>
-                All details have been securely recorded in the Chamber registry. Committee and Board approvals will be unlocked sequentially as screening decisions are logged below, or you can return to the participant record anytime to proceed when meetings occur.
-              </span>
-            </div>
-          </div>
-
-          {!canDecide && (
-            <div
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3"
-              data-testid="what-happens-next"
-            >
-              <h3 className="font-semibold text-slate-900 dark:text-white text-sm tracking-wide">What happens next</h3>
-              <ol className="list-decimal space-y-1.5 pl-5 text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
-                <li>An officer reviews the application and records whether the applicant is eligible.</li>
-                <li>The Membership Development Committee, then the Board of Directors, record their decisions.</li>
-                <li>Once both have approved, a membership number is assigned and the member record is created.</li>
-              </ol>
-              <div className="pt-2">
-                <Link
-                  className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-sky-400 hover:text-blue-700 dark:hover:text-sky-300 font-medium underline underline-offset-4 transition-colors"
-                  to={`/applications/${application.id}`}
-                >
-                  Open the application <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </Section>
-
-      {canDecide && (
-        <>
-          <EligibilitySection application={application} />
-          {(can(P.RecordApproval) || can(P.Approve)) && <ApprovalsSection application={application} />}
-          {canOverride && application.status !== 'Approved' && (
-            <div className="rounded-2xl border-2 border-purple-500/30 bg-purple-50/40 dark:bg-purple-950/20 p-5 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs">
-                    <KeyRound className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wide flex items-center gap-2">
-                      Administrative Override: Fast-Track Member Activation
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 dark:bg-purple-900 dark:text-purple-200">
-                        Admin Privileged
-                      </span>
-                    </h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                      Bypass remaining Committee and Board meetings to immediately grant active membership with a permanent membership number.
-                    </p>
-                  </div>
-                </div>
-                <LoadingButton
-                  loading={adminOverride.isPending}
-                  onClick={handleAdminOverride}
-                  className="gap-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs shadow-xs"
-                >
-                  <Zap className="h-4 w-4" />
-                  ⚡ Fast-Track: Activate Immediately
-                </LoadingButton>
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Direct Action Buttons / Completion State */}
-      {application?.status === 'Approved' ? (
-        <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/10 p-6 text-center space-y-4 shadow-sm animate-in fade-in duration-300">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-md">
-            <CheckCircle2 className="h-8 w-8 stroke-[2.5]" />
-          </div>
+  if (status === 'Approved') {
+    return (
+      <div className="space-y-6">
+        <ApprovalPanel application={application} />
+        <div className="space-y-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-6 text-center dark:border-emerald-500/40 dark:bg-emerald-500/10">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600 dark:text-emerald-400" />
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              Membership Successfully Granted!
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-lg mx-auto leading-relaxed">
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">{participant?.displayName}</span> is now an active registered member of SCCI. This intake lifecycle is 100% complete.
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Membership granted</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              {participant?.displayName} is now an active member{application.resultingMembershipNo ? ` (${application.resultingMembershipNo})` : ''}.
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Button
-              onClick={onStartAnother}
-              size="lg"
-              className="gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-xs cursor-pointer"
-            >
-              <UserPlus className="h-4 w-4" />
-              Register Next Applicant
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button onClick={onStartAnother} className="gap-2">
+              <UserPlus className="h-4 w-4" /> Register next applicant
             </Button>
-            <Button variant="outline" asChild size="lg" className="gap-2">
+            <Button variant="outline" asChild className="gap-2">
               <Link to={`/participants/${application.participantId}`}>
-                <User className="h-4 w-4" />
-                View Participant Profile
+                <User className="h-4 w-4" /> View participant
               </Link>
             </Button>
             {application.resultingMemberId && (
-              <Button variant="outline" asChild size="lg" className="gap-2">
+              <Button variant="outline" asChild className="gap-2">
                 <Link to={`/members/${application.resultingMemberId}`}>
-                  <ExternalLink className="h-4 w-4" />
-                  View Member Record
+                  <ExternalLink className="h-4 w-4" /> View member record
                 </Link>
               </Button>
             )}
           </div>
         </div>
-      ) : (
-        <div className="flex flex-wrap justify-end gap-3 pt-2">
-          <Button variant="outline" asChild className="gap-2">
-            <Link to={`/participants/${application.participantId}`}>
-              <User className="h-4 w-4" />
-              View participant
-            </Link>
-          </Button>
-          <Button onClick={onStartAnother} className="gap-2">
-            <RefreshCw className="h-4 w-4" />
-            Start another intake
-          </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Section title="Step 5: Submit" description="The application is in review.">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-500/40 dark:bg-emerald-500/10">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-slate-900 dark:text-white">Application submitted</h3>
+                <ApplicationStatusBadge status={application.status} />
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {participant?.displayName} ({humanize(application.categoryApplied)}) · submitted {formatDate(application.submittedDate)}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onStartAnother} className="gap-1.5">
+              <UserPlus className="h-4 w-4" /> Register another applicant
+            </Button>
+            <Button asChild size="sm" variant="outline" className="gap-1.5">
+              <Link to={`/applications/${application.id}`}>
+                <ExternalLink className="h-3.5 w-3.5" /> Open application
+              </Link>
+            </Button>
+          </div>
         </div>
-      )}
+        {!canDecide && (
+          <div className="mt-4 space-y-2 rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-800" data-testid="what-happens-next">
+            <h3 className="font-semibold text-slate-900 dark:text-white">What happens next</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-slate-600 dark:text-slate-400">
+              <li>The Membership Development Committee reviews the application.</li>
+              <li>After the Committee approves, the Board of Directors decides.</li>
+              <li>On Board approval the member code is assigned and the first bill is created.</li>
+            </ol>
+          </div>
+        )}
+      </Section>
+      {canDecide && <ApprovalPanel application={application} />}
+      {isAdmin() && status !== 'Rejected' && <LegacyActivation application={application} />}
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="outline" asChild className="gap-2">
+          <Link to={`/participants/${application.participantId}`}>
+            <User className="h-4 w-4" /> View participant
+          </Link>
+        </Button>
+        <Button onClick={onStartAnother} className="gap-2">
+          <RefreshCw className="h-4 w-4" /> Start another intake
+        </Button>
+      </div>
     </div>
   );
 }

@@ -26,20 +26,19 @@ export const nominateProposer = (id, payload) => {
   return client.post(`/membership-applications/${id}/proposer`, body).then((r) => r.data);
 };
 
-export const submit = (id) => client.post(`/membership-applications/${id}/submit`).then((r) => r.data);
+// Draft or "Pending further information" -> Under review. { overrideReason } lets an admin pass failing rules.
+export const submit = (id, payload = {}) =>
+  client.post(`/membership-applications/${id}/submit`, payload).then((r) => r.data);
 
-export const recordEligibility = (id, payload) =>
-  client.post(`/membership-applications/${id}/eligibility`, payload).then((r) => r.data);
+export const eligibilityCheck = (id) =>
+  client.get(`/membership-applications/${id}/eligibility-check`).then((r) => r.data);
 
-export const recordApproval = (id, payload) =>
-  client.post(`/membership-applications/${id}/approval-steps`, payload).then((r) => r.data);
+// Committee or Board decision: { stage, decision, reason, overrideReason, meetingNo, meetingDate }.
+// Board approval returns { memberId, membershipNo, billedAmount, feeNotConfigured, feeYear }.
+export const recordDecision = (id, payload) =>
+  client.post(`/membership-applications/${id}/decision`, payload).then((r) => r.data);
 
-// Not in the brief's endpoint list, but this is what actually creates the Member (BR-027).
-// Returns the new Member (its `id` is the memberId).
-export const approve = (id, membershipNo) =>
-  client.post(`/membership-applications/${id}/approve`, { membershipNo }).then((r) => r.data);
-
-// Admin Override: Immediately bypass governance and activate participant as active member
+// Activates a record approved outside the system (legacy paper records). Needs { justification }.
 export const adminOverrideActivate = (id, payload = {}) =>
   client.post(`/membership-applications/${id}/admin-override-activate`, payload).then((r) => r.data);
 

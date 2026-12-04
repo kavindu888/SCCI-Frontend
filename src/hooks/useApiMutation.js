@@ -6,7 +6,8 @@ import { apiErrorMessage } from '@/api/client';
 // query keys, then hand control back to the caller's onSuccess (navigation etc. lives in pages).
 //   invalidate: (data, variables) => array of queryKeys
 //   success:    string | (data, variables) => string
-export function useApiMutation({ mutationFn, invalidate, success, onSuccess }) {
+//   onError:    (error) => true when the caller showed the error itself (no toast)
+export function useApiMutation({ mutationFn, invalidate, success, onSuccess, onError }) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -18,6 +19,9 @@ export function useApiMutation({ mutationFn, invalidate, success, onSuccess }) {
       if (message) toast.success(message);
       onSuccess?.(data, variables);
     },
-    onError: (error) => toast.error(apiErrorMessage(error)),
+    onError: (error, variables) => {
+      if (onError?.(error, variables) === true) return;
+      toast.error(apiErrorMessage(error));
+    },
   });
 }
