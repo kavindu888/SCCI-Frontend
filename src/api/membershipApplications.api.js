@@ -47,3 +47,10 @@ export const updateDraft = (id, payload) =>
 
 export const deleteDraft = (id) =>
   client.delete(`/membership-applications/${id}`).then((r) => r.data);
+
+// P4c-4: old "BoardApproved" rows without a member, and the explicit administrator action that finalizes them.
+export const legacyBoardApproved = () =>
+  client.get('/membership-applications/legacy-board-approved').then((r) => r.data);
+
+export const finalizeLegacyBoardApproved = () =>
+  client.post('/membership-applications/legacy-board-approved/finalize', {}).then((r) => r.data);

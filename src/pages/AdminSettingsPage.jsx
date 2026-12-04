@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { UserAccountsPanel } from '@/components/admin/UserAccountsPanel';
+import LegacyBoardApprovedPanel from '@/components/admin/LegacyBoardApprovedPanel';
 import {
   Award,
   Building2,
@@ -2231,6 +2232,7 @@ export default function AdminSettingsPage() {
           {/* ========================================================================= */}
           {activeTab === 'policy' && (
             <div className="space-y-6">
+              <LegacyBoardApprovedPanel />
               {/* Membership Policies Card */}
               <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                 <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
