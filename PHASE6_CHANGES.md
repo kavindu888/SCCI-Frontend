@@ -91,20 +91,22 @@ Run:
 
 ## Progress / Remaining
 
+All items are done. **Restart the dev API on port 5000** (migration `20261205161751_DemoDataTag` was applied to its database).
+
 | Item | Commit | State |
 |------|--------|-------|
 | 0 Fee year range 2020-2100 (form = API) | P6-5 | Done (backend test) |
 | 1 Metrics service, one definition per number | P6-6 | Done (backend tests) |
-| 2 Overview tab, Awaiting decision, Purged accounts | | Remaining |
-| 3 Sectors & enterprise scale tab | | Remaining |
-| 4 Wings & gender tab | | Remaining |
-| 5 Alerts & renewals tab | | Remaining |
-| 6 Blank templates tab | | Remaining |
-| 7 Loading/empty/error states, 403, no GET side effects | | Remaining |
-| 8 seed-demo command | | Remaining |
-| 9 Quality hardening (e2e, DEPLOYMENT.md, lint, regression, release notes) | | Remaining |
-| 10 Tests and documentation | | Remaining |
-| 11 Migrations on the real dev database | | Remaining |
+| 2 Overview tab, Awaiting decision, Purged accounts | P6-7 | Done (browser tests) |
+| 3 Sectors & enterprise scale tab | P6-8 | Done (browser test; backend fix) |
+| 4 Wings & gender tab | P6-9 | Done (browser test) |
+| 5 Alerts & renewals tab | P6-10 | Done (browser test) |
+| 6 Blank templates tab | P6-11 | Done (backend + browser tests) |
+| 7 Loading/empty/error states, 403, no GET side effects | P6-12 | Done (backend + browser tests) |
+| 8 seed-demo command | P6-13 | Done (backend test) |
+| 9 Quality hardening (e2e, DEPLOYMENT.md, lint, regression, release notes) | P6-14 | Done (regression test; lint remainder listed) |
+| 10 Tests and documentation | P6-15 | Done (202 backend, 46 browser) |
+| 11 Migrations on the real dev database | P6-16 | Done (backup, restore test, 1 migration applied) |
 
 ## P6-5 Fee schedule years (item 0)
 
@@ -179,3 +181,137 @@ records counts once, with the best standing. Members are counted by lifecycle st
   roll; Not approved leaves; Pending further information moves; the Draft link list has the same size),
   `DashboardReadOnlyTests` (2: the Dashboard GETs leave every table byte-for-byte the same; purged records are
   read-only, filterable, administrators only).
+
+## P6-7 Frontend: Overview tab (item 2)
+
+- `src/pages/DashboardPage.jsx`: one `GET /api/dashboard/analytics` query; each tab is wrapped in a loading / error
+  (with Retry) / empty boundary. Header date, chamber name, the Audit Report button. The fake "print" was removed.
+- `src/components/dashboard/DashboardStates.jsx` (new): `DashboardLoading`, `DashboardError` (Retry),
+  `DashboardEmpty`, `QueryBoundary`, `DashCard`. Used by every tab.
+- `MiniCharts.jsx` (new: donut, bars, two-line chart), `ModernExecutiveChartsSection.jsx` (velocity, retention,
+  active vs lapsed, sectors, scales), `DashboardKpiCards.jsx` (the four KPIs), `AwaitingDecisionCard.jsx` (four stage
+  counts linking to the filtered list), `RecentApplicationsWidget.jsx` (awaiting rows: applicant, request number,
+  category, submitted, days waiting, stage, eligibility, Review dossier, Record decision),
+  `ExecutiveReportDialog.jsx` (Date-Range Audit Report: presets, range check, preview, PDF and Word with the
+  chamber name and signatories), `PurgedAccountsAuditWidget.jsx` (administrators only, server-side filter, refresh,
+  no delete).
+- `src/api/dashboard.api.js`, `src/hooks/useDashboard.js`: analytics, awaiting decision, report, purged records.
+- Removed: `SectorDonutChart.jsx`, `hooks/useRecentApplications.js` (replaced by the awaiting-decision source).
+
+## P6-8 Sectors tab (item 3)
+
+- `SectorScaleAnalytics.jsx`: sector cards, trade composition donut, scale bars, scale bands table (from the Scale
+  settings), cross-tab with row, column and grand totals. A non-zero cell opens
+  `/participants?rollSector=..&rollScale=..`.
+- `ParticipantSearchBar.jsx`, `api/participants.api.js`, `hooks/useParticipants.js`: the list reads
+  `rollSector`/`rollScale` from the URL, shows a removable chip, and passes them to the list and the export;
+  "Pending eligibility" (Draft) is an application-stage filter.
+- Backend (`DashboardController.cs`): cross-tab `cells` and `columnTotals` are arrays in column order. As
+  dictionaries, the JSON camelCase policy rewrote the keys ("Extra Large" -> "extra Large") and the tab read zeros;
+  the browser test found it.
+
+## P6-9 Wings tab (item 4)
+
+- `WingsGenderAnalytics.jsx`: the four club cards, gender donuts (Youth, Life Members) and roster cards come from
+  `analytics.clubs`; the invented fallback numbers are gone. "Register Club Affiliate (Non-Member)" is unchanged and
+  tested (the club count goes up by one).
+
+## P6-10 Alerts tab (item 5)
+
+- `DashboardAlertsWidget.jsx`: renewal horizon (`expiryAlertDays`), urgent action (Grace + Arrears, link to the
+  arrears list), pending deactivation (link to the list), age-out card; the validity register with "Renew dues" and
+  the Youth age-out register (`nearAgeOutAlertDays`), each with an empty state.
+- `ParticipantDetailPage.jsx`: `?tab=billing` opens the Billing tab ("Renew dues" lands there).
+
+## P6-11 Templates (item 6)
+
+- Backend `Services/IntakeTemplates.cs` (new): the columns of both templates, each mapped to an intake field.
+  `ParticipantsController.cs`: both templates are blank (header row only; the sample rows are gone) and use those
+  columns; the roster export uses the same headers. Corporate template: TIN removed (not an intake field),
+  Telephone and Website added. Test `TemplateTests.cs`.
+- Frontend `QuickFormTemplatesWidget.jsx`: inline error instead of `alert()`, column counts 9 and 19.
+
+## P6-12 Every tab: states, 403, no side effects, speed (item 7)
+
+- Loading, empty and error (Retry) states on every tab (`DashboardStates.jsx`); tested by forcing a 500.
+- Admin-only: `GET /api/dashboard/purged-records` and `GET /api/participants/purged-records` answer 403 to
+  Membership Officer, Committee Member, Board Member and Viewer (backend test). The other Dashboard GETs are open to
+  every signed-in role, as before.
+- No side effects: `DashboardReadOnlyTests` fingerprints every table before and after all Dashboard GETs.
+- Speed on the seeded throwaway database (about 40 demo participants plus the test data): the Overview tab shows its numbers 1.3 s after navigation on a fresh run (2.2 to 4.1 s in other runs while other tests shared the machine), measured from `page.goto` to the KPI value on the Vite dev server; printed by the test as `[P6] Overview ready in ... ms`. Every tab reads the same one analytics response, so switching tabs makes no new request.
+- Browser tests: `e2e-phase4/phase6-dashboard.spec.js` (8 tests: Overview, audit report, awaiting transitions,
+  Sectors, Wings, Alerts, Templates, error state).
+
+## P6-13 seed-demo (item 8)
+
+- `Services/DemoSeeder.cs` (new) and `Program.cs`: `dotnet run -- seed-demo` / `seed-demo --remove`. Development
+  only (exit code 2 elsewhere), refuses with pending migrations (exit code 3), idempotent, never automatic.
+  `StartupSeeder.cs` no longer adds demo data; `Data/ComprehensiveChamberSeeder.cs` is deleted.
+- 40 participants (Ratnapura and Kegalle): 20 Active (2 Life Members), 2 Grace, 3 Arrears, 1 Pending deactivation,
+  2 Deactivated, applications in Draft (2), Under review (2), Pending further information (1), Committee approved
+  (2), Not approved (1), Board approvals spread over 12 months, 2 club affiliates, wing enrolments in all four
+  clubs, one Youth member 60 days from the age limit, payments, and 3 deleted-account records.
+- Migration `20261205161751_DemoDataTag`: `Participants.isDemo boolean NOT NULL DEFAULT false` (additive; listed in
+  `DatabaseMigrator.ColumnsAddedAfterBaseline`).
+- Test `DemoSeedTests.cs`: refuses in Production, seeds, second run adds nothing, totals agree, `--remove` removes,
+  seeds again. Documented in README.md and TESTING.md.
+
+## P6-14 Quality hardening (item 9)
+
+- Browser tests: the old `e2e/` suite (written for the former Node backend) is deleted. `playwright.config.js` now
+  runs `e2e-phase4/` and, unless `E2E_BASE_URL` is set, starts the API on a throwaway database
+  (`e2e-phase4/test-api.mjs`: refuses unless the database name contains "e2e" or "test"; builds into `obj/e2e`;
+  `migrate --create-database`; `seed-demo`) and Vite. `npm run test:e2e` is the script.
+  `playwright.phase4.config.js` re-exports it for the older notes.
+- Backend `Program.cs`: `migrate --create-database` creates an empty database first if it does not exist (only
+  with the flag).
+- `e2e-phase4/phase6-regression.spec.js`: Dashboard tabs with real data; Intake -> Submit -> Committee -> Board ->
+  Approved (roll + 1); participant detail from the Active and the Deactivated list; Admin Settings save and reload on
+  the profile, chamber details, signatories, fee matrix, enterprise scale and lifecycle policy tabs (password and
+  user tabs: checked, not changed); zero console errors.
+- Docs: `TESTING.md` (new, both repos), `DEPLOYMENT.md` (rewritten: repositories, branch model, setting names,
+  migrations, the `CRON_SECRET` lifecycle job, backups and restore test, rollback), `RELEASE_R1_NOTES.md` (new),
+  `scripts/restore-test.ps1` (new), README demo-data section.
+- Lint: 337 warnings -> 82, 0 errors. Removed unused imports (about 230) and unused catch bindings, and unused
+  code in the in-scope screens (`handleSaveManual` and its state in `DecisionSections.jsx`, `handlePrint` in
+  `DocumentPreviewModal.jsx`, an unused division list in `BusinessProfileForm.jsx`, and others). The rest is listed
+  under Known limits.
+
+## P6-15 Tests and documentation (item 10)
+
+Backend (`tests/Scci.MembershipApi.Tests`): 202 tests, 0 failures (`dotnet test Scci.slnx`), 0 build warnings. New in Phase 6 part 2: `DashboardMetricsTests` (10), `AwaitingDecisionTests` (+3), `DashboardReadOnlyTests` (2), `TemplateTests` (2), `DemoSeedTests` (2), `FeeServiceTests` (+1). The member-number tests (`MemberNumberTests`, 7) still pass.
+
+Browser (`SCCI-Frontend/e2e-phase4`, `npm run test:e2e` on a fresh throwaway database): 46 passed, 0 failed, in 6.8 minutes. Includes `phase6-dashboard.spec.js` (8), `phase6-regression.spec.js` (1), `phase6-member-number.spec.js` (4) and every Phase 4 and 5 spec. The full run found two problems, both fixed: the demo data billed this year's fees with no fee schedule (a billed fee is final, so the tests could not set one; `seed-demo` now adds the missing schedule, 5,000 + 2,500, and never changes an existing one), and `workflow.spec.js` expected a fixed 14,000 bill (it now reads the configured fee).
+
+How to run: `TESTING.md`.
+
+## P6-16 Migrations on the real dev database (item 11)
+
+- Backup first: `scripts/backup-db.ps1` wrote
+  `C:\Users\Shaluka Dulanjana\Documents\Chamber Of Commerce Master\db-backups\membership_20261205_223549.backup`
+  (3.7 MB). `scripts/restore-test.ps1` restored it into `scci_restore_test` (32 participants, 22 members, 10
+  applications, 12 payments, 10 migrations), then dropped it.
+- `migrate` on the dev database (connection from user-secrets, not printed) applied **one** migration:
+  `20261205161751_DemoDataTag` (additive: `Participants.isDemo`, default `false`). The other 10 were already applied.
+  No data was changed; no demo data was added.
+- **Restart the dev API on port 5000** so it runs the Phase 6 code (it was not running at the time; nothing was
+  stopped).
+
+## Known limits
+
+- Lint: 82 warnings remain, 0 errors (`npm run lint` exits 0): `react(purity)` 36 (`Date`/`Math.random` during
+  render), `react(set-state-in-effect)` 16, `react(only-export-components)` 16, `react-hooks(exhaustive-deps)` 5,
+  `react(immutability)` 1, `no-unused-vars` 8 (7 in the optional modules Consultations, Tours and Chamber Services, outside the R1 scope; 1
+  is the intended `_` of a rest destructuring in `SettingsSectionPanel.jsx`). Fixing them changes behaviour and is
+  left for Phase 7.
+- `seed-demo --remove` leaves the 3 demo deleted-account records (the table refuses UPDATE and DELETE by design);
+  their reason starts with "[DEMO]".
+- The regression test creates its applicant through the API and drives Submit, Committee and Board in the browser.
+  The five intake steps are covered by `intake.spec.js` and `phase4c-forms.spec.js`.
+- Admin Settings, Password tab: the regression checks the form but does not change the password (the change itself
+  is used by `global-setup.js`). User Accounts tab: the list is checked; account creation is covered by the backend
+  role tests.
+- The audit report's Word file is HTML saved as `.doc` (Word opens it); not `.docx`.
+- The Dashboard GETs other than purged records are open to every signed-in role (Viewer included), as before Phase 6.
+- The Overview load time is measured on the Vite dev server (unbundled); the production build is faster.
+- Not restyled: the final UI is Phase 7.
