@@ -7,10 +7,8 @@ import {
   Heart,
   ShieldCheck,
   ArrowRight,
-  Plus,
   UserPlus,
   X,
-  Building2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
@@ -20,7 +18,17 @@ import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import DualToneDonutChart from './DualToneDonutChart';
 
-export default function WingsGenderAnalytics({ wingsData, kpis }) {
+// P6-9: the 4 clubs from the metrics service (GET /api/dashboard/analytics `clubs`): current enrolments only, the
+// Women's Wing female only. No fallback numbers: an empty club shows 0.
+const pct = (n, total) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
+
+export default function WingsGenderAnalytics({ analytics }) {
+  const kpis = analytics?.kpis;
+  const wingsData = (analytics?.clubs ?? []).map((c) => ({
+    ...c,
+    malePercent: pct(c.male, c.total),
+    femalePercent: pct(c.female, c.total),
+  }));
   const navigate = useNavigate();
   const [hoveredWingGender, setHoveredWingGender] = useState(null); // { wingCode, gender, count, pct }
 
@@ -82,19 +90,19 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
   // Extract Youth Wing and Life Member specifically for the dual-tone charts
   const youthWing = wings.find(
     (w) => w.code === 'YouthBusinessClub' || w.name?.toLowerCase().includes('youth')
-  ) ?? { name: 'Youth Business Club', male: 0, female: 0, total: 0 };
+  ) ?? { name: 'Youth Business Club', male: 0, female: 0, total: 0, onChamberRoll: 0 };
 
   const womenWing = wings.find(
     (w) => w.code === 'WomensWing' || w.name?.toLowerCase().includes('women')
-  ) ?? { name: "Women's Wing", male: 0, female: 1, total: 1 };
+  ) ?? { name: "Women's Wing", male: 0, female: 0, total: 0, onChamberRoll: 0 };
 
   const lifeMemberWing = wings.find(
     (w) => w.code === 'LifeMember' || w.name?.toLowerCase().includes('life')
-  ) ?? { name: 'Life Members', male: 0, female: 0, total: 0 };
+  ) ?? { name: 'Life Members', male: 0, female: 0, total: 0, onChamberRoll: 0 };
 
   const diffAbledWing = wings.find(
     (w) => w.code === 'DifferentlyAbledNetwork' || w.name?.toLowerCase().includes('differently')
-  ) ?? { name: 'Differently-Abled Network', male: 0, female: 0, total: 0 };
+  ) ?? { name: 'Differently-Abled Network', male: 0, female: 0, total: 0, onChamberRoll: 0 };
 
   const wingIcons = {
     YouthBusinessClub: Sparkles,
@@ -123,7 +131,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
       badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
       iconColor: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
       topBorder: 'border-t-2 border-t-amber-500',
-      governance: 'Strict 3-Year Continuous Good Standing Rule required',
+      governance: 'Life members of the chamber',
     },
     DifferentlyAbledNetwork: {
       badge: 'Inclusive Enterprise',
@@ -139,9 +147,9 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
       wingCode: 'YouthBusinessClub',
       title: 'Youth Business Club',
       value: youthWing.total,
-      badgeText: `Leaders (${kpis?.youthGroupShare ?? 0}%)`,
+      badgeText: `${youthWing.onChamberRoll} on roll (${kpis?.youthPercent ?? 0}%)`,
       badgeStyle: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-sky-300 border-blue-200 dark:border-blue-800',
-      subtitle: `Under ${youthMaxAge} Entrepreneurs`,
+      subtitle: `Ages ${youthSettings?.minAge ?? '…'} to ${youthMaxAge}`,
       footer: `Open Wing • Auto-archiving at age ${youthMaxAge} to Alumni`,
       icon: Sparkles,
       iconStyle: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800',
@@ -151,9 +159,9 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
       wingCode: 'WomensWing',
       title: "Women's Wing",
       value: womenWing.total,
-      badgeText: `Female (+${kpis?.womenEntrepreneursShare ?? 20}%)`,
+      badgeText: `${womenWing.onChamberRoll} on roll (${kpis?.womenPercent ?? 0}%)`,
       badgeStyle: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-      subtitle: 'Female-Led Enterprises',
+      subtitle: 'Female participants only',
       footer: 'Open Wing • Business coaching & trade access',
       icon: Award,
       iconStyle: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800',
@@ -163,10 +171,10 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
       wingCode: 'LifeMember',
       title: 'Life Members Wing',
       value: lifeMemberWing.total,
-      badgeText: 'Senior Council',
+      badgeText: `${lifeMemberWing.onChamberRoll} on roll`,
       badgeStyle: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-      subtitle: '3+ Yrs Standing Standing',
-      footer: 'Permanent lifetime chamber voting credentials',
+      subtitle: 'Life members',
+      footer: 'Current enrolments (exited members not counted)',
       icon: ShieldCheck,
       iconStyle: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
       topBorder: 'border-t-2 border-t-amber-500',
@@ -175,7 +183,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
       wingCode: 'DifferentlyAbledNetwork',
       title: 'Differently-Abled Network',
       value: diffAbledWing.total,
-      badgeText: 'Inclusive Network',
+      badgeText: `${diffAbledWing.onChamberRoll} on roll`,
       badgeStyle: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
       subtitle: 'Empowered Founders',
       footer: 'Open Wing • Assistive tech & grants subsidies',
@@ -197,7 +205,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
             Chamber Specialized Wings &amp; Non-Member Affiliate Network
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Dedicated enterprise hubs for Youth Under-40, Women Entrepreneurs, Differently-Abled Founders, and Senior Life Members.
+            Current club enrolments (members and club affiliates). Exited and deactivated participants are not counted.
           </p>
         </div>
 
@@ -217,6 +225,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
           return (
             <div
               key={idx}
+              data-testid={`club-card-${c.wingCode}`}
               className={cn(
                 'p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white',
                 'shadow-sm dark:shadow-xl flex flex-col justify-between transition-all duration-200 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md',
@@ -234,7 +243,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
                 </div>
 
                 <div className="flex items-baseline gap-2">
-                  <p className="text-3xl font-extrabold font-roboto tracking-tight text-slate-900 dark:text-white">
+                  <p data-testid="count" className="text-3xl font-extrabold font-roboto tracking-tight text-slate-900 dark:text-white">
                     {c.value}
                   </p>
                   <span className={cn('text-[11px] font-bold px-2 py-0.5 rounded-full border', c.badgeStyle)}>
@@ -297,7 +306,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
 
           <DualToneDonutChart
             title="Life Members Wing (Gender Split)"
-            subtitle="Accredited 3+ Year Continuous Senior Members"
+            subtitle="Current Life Members Wing enrolments"
             maleCount={lifeMemberWing.male}
             femaleCount={lifeMemberWing.female}
             total={lifeMemberWing.total}
@@ -313,7 +322,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2 font-roboto">
                 <Award className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-                6 Chamber Wings &amp; Specialized Networks Roster
+                Club Rosters
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Participation metrics and statutory governance rules
@@ -341,6 +350,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
             return (
               <div
                 key={wing.code}
+                data-testid={`roster-card-${wing.code}`}
                 className={cn(
                   'p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl',
                   'flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md transition-all group relative overflow-hidden',
@@ -378,7 +388,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
                       {wing.total}
                     </p>
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Total Enrolled
+                      Total Enrolled{wing.notRecorded > 0 ? ` • ${wing.notRecorded} gender not recorded` : ''}
                     </span>
                   </div>
 
