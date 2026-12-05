@@ -84,3 +84,33 @@ Run:
 - Backend: `dotnet test tests/Scci.MembershipApi.Tests --artifacts-path obj/p6-tests`
 - Browser: start the test API on 5100 and Vite on 5175 (`DEMO_API_TARGET=http://localhost:5100`), then
   `E2E_BASE_URL=http://localhost:5175 PW_CHANNEL=msedge npx playwright test -c playwright.phase4.config.js phase6-member-number`
+
+---
+
+# Phase 6 part 2: Dashboard with real numbers + quality hardening
+
+## Progress / Remaining
+
+| Item | Commit | State |
+|------|--------|-------|
+| 0 Fee year range 2020-2100 (form = API) | P6-5 | Done (backend test) |
+| 1 Metrics service, one definition per number | | Remaining |
+| 2 Overview tab, Awaiting decision, Purged accounts | | Remaining |
+| 3 Sectors & enterprise scale tab | | Remaining |
+| 4 Wings & gender tab | | Remaining |
+| 5 Alerts & renewals tab | | Remaining |
+| 6 Blank templates tab | | Remaining |
+| 7 Loading/empty/error states, 403, no GET side effects | | Remaining |
+| 8 seed-demo command | | Remaining |
+| 9 Quality hardening (e2e, DEPLOYMENT.md, lint, regression, release notes) | | Remaining |
+| 10 Tests and documentation | | Remaining |
+| 11 Migrations on the real dev database | | Remaining |
+
+## P6-5 Fee schedule years (item 0)
+
+- `FeeYears.Min = 2020`, `FeeYears.Max = 2100` (Services/FeeService.cs). `PUT /api/admin/settings/fees` rejects other
+  years with "Each fee needs a category and a year between 2020 and 2100."
+- The Admin Settings fee form (`src/pages/AdminSettingsPage.jsx`) uses the same range on the input and checks it
+  before saving.
+- Test: `FeeServiceTests.P6_0_fee_years_are_2020_to_2100_the_same_as_the_form` (2019 and 2101 refused, 2020 and 2100
+  saved).

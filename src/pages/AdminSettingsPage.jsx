@@ -76,6 +76,10 @@ import { useChamber } from '@/hooks/useChamber';
 import { useSettingsHistory } from '@/hooks/useSettings';
 import { useQueryClient } from '@tanstack/react-query';
 
+// P6-5: the same fee schedule year range as the API (FeeYears in SCCI-Backend/Services/FeeService.cs).
+const FEE_YEAR_MIN = 2020;
+const FEE_YEAR_MAX = 2100;
+
 const CATEGORY_DEFINITIONS = [
   // 3 Main Categories (Strictly 3 Tiers)
   { value: 'IndividualNormal', label: 'Individual (General Membership)', group: 'Category', badge: 'Main Tier' },
@@ -354,6 +358,11 @@ export default function AdminSettingsPage() {
   const handleSaveSchedule = (e) => {
     e.preventDefault();
     setScheduleError('');
+    const year = parseInt(scheduleModal.year, 10);
+    if (!(year >= FEE_YEAR_MIN && year <= FEE_YEAR_MAX)) {
+      setScheduleError(`The year must be between ${FEE_YEAR_MIN} and ${FEE_YEAR_MAX}.`);
+      return;
+    }
     const payload = {
       reason: scheduleModal.reason?.trim() || null,
       schedules: [
@@ -1136,8 +1145,8 @@ export default function AdminSettingsPage() {
                   <input
                     type="number"
                     required
-                    min={2020}
-                    max={2035}
+                    min={FEE_YEAR_MIN}
+                    max={FEE_YEAR_MAX}
                     value={scheduleModal.year}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, year: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
