@@ -16,13 +16,15 @@ import {
 
 export default function QuickFormTemplatesWidget() {
   const [downloadingKey, setDownloadingKey] = useState(null);
+  const [error, setError] = useState('');
 
   const handleDownload = async (key, fn) => {
     try {
+      setError('');
       setDownloadingKey(key);
       await fn();
     } catch (err) {
-      alert('Download failed: ' + (err.message || 'Error'));
+      setError(`The template could not be downloaded (${err?.response?.status ?? err?.message ?? 'error'}). Try again.`);
     } finally {
       setDownloadingKey(null);
     }
@@ -37,8 +39,8 @@ export default function QuickFormTemplatesWidget() {
       badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
       icon: Users,
       iconColor: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-      description: 'Official 9-column standard Excel format with Full Name, NIC, Designation, Phone, DS Division & Grama Niladhari Vasama for Trade Associations, Affiliated Societies & constituent workforce rosters.',
-      features: ['9 Standard Columns', 'Grama Niladhari Validation', 'Auto Bulk Import Ready'],
+      description: 'Blank 9-column Excel roster: Full Name, NIC, Designation, Gender, Phone, Email, Address, DS Division and GN Division. The same columns the roster bulk import reads.',
+      features: ['9 columns', 'Blank (header row only)', 'Bulk import column order'],
       fileName: 'SCCI_Association_Member_Roster_Template.xlsx',
       actionText: 'Download Association Excel (.xlsx)',
       action: downloadAssociationExcelTemplate,
@@ -51,8 +53,8 @@ export default function QuickFormTemplatesWidget() {
       badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-sky-300 border-blue-300 dark:border-blue-800',
       icon: Building2,
       iconColor: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-sky-400 border-blue-200 dark:border-blue-800',
-      description: 'Official 18-column Excel onboarding template for institutional enterprises, branch networks, executive nominees, financial scale, turnover & chamber voting credentials.',
-      features: ['18 Standard Fields', 'Executive Nominee Columns', 'Direct Enterprise Intake'],
+      description: 'Blank 19-column Excel sheet with the Corporate & Organisation intake fields: registration, legal status, sector, address and divisions, contacts, the representative, employees and turnover.',
+      features: ['19 intake fields', 'Blank (header row only)', 'Representative columns'],
       fileName: 'SCCI_Corporate_Organisation_Template.xlsx',
       actionText: 'Download Corporate Excel (.xlsx)',
       action: downloadCorporateExcelTemplate,
@@ -137,6 +139,7 @@ export default function QuickFormTemplatesWidget() {
                     variant="outline"
                     size="default"
                     disabled={isLoading}
+                    data-testid={`download-${t.key}`}
                     onClick={() => handleDownload(t.key, t.action)}
                     className="w-full h-10 text-xs font-bold gap-2 cursor-pointer bg-white dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs transition-all"
                   >
@@ -152,6 +155,9 @@ export default function QuickFormTemplatesWidget() {
             );
           })}
         </div>
+        {error && (
+          <p role="alert" data-testid="template-error" className="mt-4 text-xs font-semibold text-rose-600">{error}</p>
+        )}
       </CardContent>
     </Card>
   );
