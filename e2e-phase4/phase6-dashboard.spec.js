@@ -22,8 +22,6 @@ test.beforeAll(async ({ playwright }) => {
 
 const analytics = () => api.get("/dashboard/analytics");
 const count = (locator) => locator.getByTestId("count");
-const num = async (locator) =>
-  Number((await locator.innerText()).replace(/[^\d-]/g, ""));
 
 async function openTab(page, id) {
   await page.getByTestId(`dashboard-tab-${id}`).click();

@@ -29,7 +29,7 @@ import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/partici
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
-import { downloadDocument } from '@/lib/documentFiles';
+
 import * as participantsApi from '@/api/participants.api';
 import {
   CreditCard,
@@ -48,14 +48,8 @@ import {
   ChevronDown,
   ChevronUp,
   History,
-  Eye,
-  Camera,
   FileText,
-  FileCheck2,
   ShieldCheck,
-  Building2,
-  FileSpreadsheet,
-  Download,
   Upload,
   UserCheck,
   AlertTriangle,

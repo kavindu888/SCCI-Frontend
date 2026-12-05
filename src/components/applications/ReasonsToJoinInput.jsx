@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, X, Sparkles, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { MAX_REASONS } from '@/lib/enums';
 import { useAddReason, useRemoveReason } from '@/hooks/useMembershipApplications';

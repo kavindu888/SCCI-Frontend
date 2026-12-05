@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Award, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Edit3, ExternalLink, Heart, Sparkles, Trash2, UserCheck, Users, X, Zap } from 'lucide-react';
+
+import { Award, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Edit3, Heart, Sparkles, Trash2, Users, X, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { LoadingButton } from '@/components/common/LoadingButton';
 import WingEnrollmentForm from './WingEnrollmentForm';
 import { formatDate, formatDuration, humanize } from '@/lib/formatters';

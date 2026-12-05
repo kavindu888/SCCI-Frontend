@@ -29,8 +29,6 @@ export function ProposerPicker({ application, editable }) {
   const mutation = useNominateProposer(application.id);
   const [mode, setMode] = useState('search'); // 'search' | 'manual' | 'nonMember'
   const [searchTerm, setSearchTerm] = useState('');
-  const [manualName, setManualName] = useState('');
-  const [manualMemNo, setManualMemNo] = useState('');
   const [isChanging, setIsChanging] = useState(false);
 
   // Non-member proposer state
@@ -62,23 +60,6 @@ export function ProposerPicker({ application, editable }) {
       onSuccess: () => {
         setIsChanging(false);
         setSearchTerm('');
-      }
-    });
-  };
-
-  const handleSaveManual = (e) => {
-    e?.preventDefault();
-    if (!manualName.trim()) return;
-    mutation.mutate({
-      representativeId: null,
-      proposerMembershipNo: manualMemNo.trim(),
-      proposerName: manualName.trim() + (manualMemNo.trim() ? ` (${manualMemNo.trim()})` : ''),
-      isNonMemberProposer: false,
-    }, {
-      onSuccess: () => {
-        setIsChanging(false);
-        setManualName('');
-        setManualMemNo('');
       }
     });
   };

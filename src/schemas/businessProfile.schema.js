@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SECTOR_GROUPS } from '@/lib/enums';
+
 import { optionalDate, optionalNumber, optionalText } from './common';
 
 // Mirrors registerBusinessProfileSchema on the backend.

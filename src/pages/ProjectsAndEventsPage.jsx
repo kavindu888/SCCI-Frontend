@@ -1,12 +1,8 @@
 import { useState, useMemo } from 'react';
 import {
-  Briefcase,
-  Calendar,
-  CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   FolderKanban,
   Pencil,
   Plus,
@@ -16,9 +12,9 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import ProjectAndEventForm from '@/components/projects/ProjectAndEventForm';
 import ProjectAndEventDetailModal from '@/components/projects/ProjectAndEventDetailModal';
 import { useProjectsAndEvents, useDeleteProjectAndEvent } from '@/hooks/useProjectsAndEvents';

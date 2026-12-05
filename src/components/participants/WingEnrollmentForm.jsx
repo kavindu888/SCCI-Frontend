@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Building2, CheckCircle2, History, Info, Sparkles, UserCheck, X, Zap } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Building2, CheckCircle2, History, Info, Sparkles, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';

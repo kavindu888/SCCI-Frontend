@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PDF, PNG, apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { PDF, apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
 
 // Phase 4c items 2 and 3: New Intake step 1 by participant type, the client form fields, and what is stored.
 

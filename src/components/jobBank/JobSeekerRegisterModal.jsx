@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, UserCheck, GraduationCap, Award, MapPin, Phone, Mail, FileText } from 'lucide-react';
+import { X, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateJobSeeker, useUpdateJobSeeker } from '@/hooks/useJobBank';

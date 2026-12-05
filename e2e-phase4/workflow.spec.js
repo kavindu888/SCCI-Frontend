@@ -58,7 +58,11 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
 
   const summary = page.getByTestId('approved-summary').first();
   await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
-  await expect(summary).toContainText('First bill: LKR 14,000.00');
+  // The configured fee (10,000 + 4,000 unless this year was already billed, e.g. by seed-demo: BR-008).
+  const fees = await api.get('/admin/settings/fees');
+  const fee = (fees.schedules ?? fees.feeSchedules ?? fees).find((s) => s.category === 'Corporate' && s.year === YEAR);
+  const bill = (Number(fee.entranceFee) + Number(fee.annualFee)).toLocaleString('en-US', { minimumFractionDigits: 2 });
+  await expect(summary).toContainText(`First bill: LKR ${bill}`);
   await expect(page.getByText('Fee not configured')).toHaveCount(0);
 
   // Audit log: every change with user and time.

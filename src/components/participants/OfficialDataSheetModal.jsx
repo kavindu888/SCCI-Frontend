@@ -8,20 +8,16 @@ import {
   User,
   ShieldCheck,
   Award,
-  CreditCard,
   Briefcase,
   Users,
   Layers,
   History,
-  CheckCircle2,
-  Clock,
-  XCircle,
   Link2,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatDateTime, formatCurrency, humanize, formatDuration } from '@/lib/formatters';
+import { formatDate, formatDateTime, humanize, formatDuration } from '@/lib/formatters';
 import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
 import { useSettings } from '@/hooks/useSettings';
 import { useChamber } from '@/hooks/useChamber';
@@ -99,7 +95,7 @@ export default function OfficialDataSheetModal({
       // Official SCCI Emblem Logo
       try {
         doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 20, 20);
-      } catch (e) {
+      } catch {
         // fallback
       }
 
@@ -629,7 +625,7 @@ export default function OfficialDataSheetModal({
 
       // Sig 1 (Left): President
       if (sig1Image) {
-        try { doc.addImage(sig1Image, 'PNG', 20, currentY - 11, 26, 9); } catch (_) {}
+        try { doc.addImage(sig1Image, 'PNG', 20, currentY - 11, 26, 9); } catch {}
       }
       doc.setDrawColor(148, 163, 184);
       doc.line(16, currentY, 68, currentY);
@@ -644,7 +640,7 @@ export default function OfficialDataSheetModal({
 
       // Official Chamber Seal (Center)
       if (officialSeal) {
-        try { doc.addImage(officialSeal, 'PNG', 96.5, currentY - 13, 17, 17); } catch (_) {}
+        try { doc.addImage(officialSeal, 'PNG', 96.5, currentY - 13, 17, 17); } catch {}
       } else {
         doc.setDrawColor(202, 138, 4);
         doc.circle(105, currentY - 4, 8);
@@ -657,7 +653,7 @@ export default function OfficialDataSheetModal({
 
       // Sig 2 (Right): Secretary General
       if (sig2Image) {
-        try { doc.addImage(sig2Image, 'PNG', 148, currentY - 11, 26, 9); } catch (_) {}
+        try { doc.addImage(sig2Image, 'PNG', 148, currentY - 11, 26, 9); } catch {}
       }
       doc.setDrawColor(148, 163, 184);
       doc.line(142, currentY, 194, currentY);

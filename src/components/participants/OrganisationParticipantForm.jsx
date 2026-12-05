@@ -9,8 +9,8 @@ import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { organisationParticipantSchema } from '@/schemas/organisationParticipant.schema';
 import * as participantsApi from '@/api/participants.api';
-import { downloadAssociationExcelTemplate, downloadAssociationBlankPdf } from '@/lib/exportTemplates';
-import { Users, Upload, FileSpreadsheet, FileText, Download, X } from 'lucide-react';
+import { downloadAssociationExcelTemplate } from '@/lib/exportTemplates';
+import { Users, Upload, FileSpreadsheet, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CheckboxGroup, PeopleTable, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
 import {

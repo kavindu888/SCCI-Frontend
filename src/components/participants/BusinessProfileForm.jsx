@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Eye, FileText, Lock, Plus, Trash2, Unlock, UploadCloud, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, FileText, Lock, Plus, Unlock, UploadCloud, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,36 +41,6 @@ const EMPLOYEE_FIELDS = [
   ['employeesPermanentFemale', 'Permanent female'],
   ['employeesTemporaryMale', 'Temporary male'],
   ['employeesTemporaryFemale', 'Temporary female'],
-];
-
-const SABARAGAMUWA_DS_DIVISIONS = [
-  'Ratnapura',
-  'Pelmadulla',
-  'Balangoda',
-  'Kuruwita',
-  'Eheliyagoda',
-  'Kalawana',
-  'Embilipitiya',
-  'Kahawatta',
-  'Godakawela',
-  'Nivitigala',
-  'Ayagama',
-  'Kolonna',
-  'Imbulpe',
-  'Opanayaka',
-  'Weligepola',
-  'Kegalle',
-  'Mawanella',
-  'Warakapola',
-  'Ruwanwella',
-  'Dehiovita',
-  'Deraniyagala',
-  'Galigamuwa',
-  'Aranayaka',
-  'Yatiyantota',
-  'Rambukkana',
-  'Bulathkohupitiya',
-  'Other / Outside Sabaragamuwa',
 ];
 
 function formatBytes(bytes) {
@@ -208,7 +178,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
     setCustomSectors(updated);
     try {
       localStorage.setItem('scci_custom_sector_groups', JSON.stringify(updated));
-    } catch (_) { }
+    } catch { }
 
     form.setValue('sectorGroup', trimmed, { shouldValidate: true, shouldDirty: true });
     if (!form.getValues('sector')) {

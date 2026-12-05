@@ -1,12 +1,8 @@
 import { useState, useMemo } from 'react';
 import {
   Briefcase,
-  Calendar,
-  CheckCircle2,
   DollarSign,
   Eye,
-  FileSpreadsheet,
-  Filter,
   Pencil,
   Plus,
   Search,

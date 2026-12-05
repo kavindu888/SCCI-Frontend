@@ -1,20 +1,11 @@
-import { useState } from 'react';
+
 import {
-  Briefcase,
-  Calendar,
-  CheckCircle2,
-  DollarSign,
-  FileText,
-  MapPin,
-  TrendingUp,
-  Users,
   X,
   Target,
-  Clock,
   Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { formatDate } from '@/lib/formatters';
 
 export default function ProjectAndEventDetailModal({ project, onClose }) {

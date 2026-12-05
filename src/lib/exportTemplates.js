@@ -45,7 +45,7 @@ export function downloadAssociationBlankPdf(parentEntity = null, chamber = null)
   // Official SCCI Emblem Logo
   try {
     doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 26, 26);
-  } catch (e) {
+  } catch {
     // fallback
   }
 
@@ -197,7 +197,7 @@ export function downloadGeneralMemberBlankPdf(chamber = null) {
   // Official SCCI Emblem Logo
   try {
     doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 26, 26);
-  } catch (e) {
+  } catch {
     // fallback
   }
 
@@ -316,7 +316,7 @@ export function downloadCorporateQuestionnairePdf(chamber = null) {
   // Official SCCI Emblem Logo
   try {
     doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 26, 26);
-  } catch (e) {
+  } catch {
     // fallback
   }
 

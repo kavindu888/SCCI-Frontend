@@ -3,23 +3,18 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  Info,
   Clock,
   Landmark,
   Building,
   Briefcase,
-  CheckCircle2,
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
 import {
-  getHolidaysForYear,
   getHolidaysForMonth,
   getNextUpcomingHoliday,
   getHolidayForDate,

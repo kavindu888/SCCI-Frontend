@@ -1,3 +1,19 @@
+# SCCI Membership: web app (SCCI-Frontend)
+
+React + Vite single-page app for the SCCI membership API (`SCCI-Backend`).
+
+```
+npm ci            # install (not while a Vite dev server of this folder is running)
+npm run dev       # dev server; /api is proxied to http://localhost:5000 (DEMO_API_TARGET changes it)
+npm run lint      # oxlint
+npm run build     # lint, then vite build into dist/ (set VITE_API_BASE_URL for production)
+npm run test:e2e  # browser tests on a throwaway database: see TESTING.md
+```
+
+Testing: [TESTING.md](TESTING.md). Deployment and branches: `SCCI-Backend/DEPLOYMENT.md`. Release 1: `SCCI-Backend/RELEASE_R1_NOTES.md`.
+
+---
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

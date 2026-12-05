@@ -1,11 +1,8 @@
 import { useState, useMemo } from 'react';
 import {
-  Calendar,
-  CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   Globe,
   Pencil,
   Plus,
@@ -15,9 +12,9 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import ForeignTourForm from '@/components/tours/ForeignTourForm';
 import ForeignTourDetailModal from '@/components/tours/ForeignTourDetailModal';
 import { useForeignTours, useDeleteForeignTour } from '@/hooks/useForeignTours';

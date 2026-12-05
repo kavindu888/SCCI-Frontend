@@ -1,19 +1,11 @@
 import { useState } from 'react';
 import {
-  Calendar,
-  CheckCircle2,
-  DollarSign,
-  FileText,
-  Globe,
-  MapPin,
-  TrendingUp,
-  Users,
   X,
   Target,
   ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateTourApproval } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';

@@ -1,22 +1,11 @@
 import { useState } from 'react';
 import {
-  Calendar,
-  CheckCircle2,
-  DollarSign,
-  FileText,
-  MapPin,
-  Stethoscope,
-  Target,
-  Users,
   X,
-  ShieldCheck,
-  Star,
   Activity,
-  Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { LoadingButton } from '@/components/common/LoadingButton';
+
+
 import { useUpdateConsultationApproval } from '@/hooks/useConsultationAssignments';
 import { formatDate } from '@/lib/formatters';
 

@@ -4,7 +4,6 @@ import {
   Briefcase,
   Building2,
   CheckSquare,
-  Globe,
   HeartHandshake,
   Plus,
   Sparkles,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FilePlus2, LayoutDashboard, Search, TriangleAlert, User, UserPlus } from 'lucide-react';
+import { FilePlus2, LayoutDashboard, Search, User, UserPlus } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { useCurrentUser } from '@/hooks/useCurrentUser';

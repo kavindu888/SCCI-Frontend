@@ -94,7 +94,7 @@ Run:
 | Item | Commit | State |
 |------|--------|-------|
 | 0 Fee year range 2020-2100 (form = API) | P6-5 | Done (backend test) |
-| 1 Metrics service, one definition per number | | Remaining |
+| 1 Metrics service, one definition per number | P6-6 | Done (backend tests) |
 | 2 Overview tab, Awaiting decision, Purged accounts | | Remaining |
 | 3 Sectors & enterprise scale tab | | Remaining |
 | 4 Wings & gender tab | | Remaining |
@@ -114,3 +114,68 @@ Run:
   before saving.
 - Test: `FeeServiceTests.P6_0_fee_years_are_2020_to_2100_the_same_as_the_form` (2019 and 2101 refused, 2020 and 2100
   saved).
+
+## Metric definitions (item 1)
+
+Every Dashboard number comes from `IDashboardMetrics` (`SCCI-Backend/Services/DashboardMetrics.cs`). The Dashboard
+endpoints, the Date-Range Audit Report and the Applications list cell filter read it; nothing else counts for the
+Dashboard, and neither the frontend nor the backend holds a sample or default number. "Member record" means a row in
+`Members` that is not a club affiliate billing record (Role/Status `Affiliate`); a participant with several member
+records counts once, with the best standing. Members are counted by lifecycle status, however they became members
+(Board approval, administrator activation, legacy import).
+
+| Metric | Exactly what is counted |
+|--------|-------------------------|
+| Chamber roll | Participants whose member record status is **Active** or **Grace**. |
+| Active / Grace | The two parts of the roll. |
+| Arrears | Member status Arrears (older values Inactive, Lapsed, Expired, Suspended, Overdue count as Arrears). **Not** on the roll; shown separately (Alerts tab "Urgent action", Overview "Active vs lapsed"). |
+| Pending deactivation | Member status PendingDeactivation (waiting for an administrator to confirm). Not on the roll. |
+| Deactivated | Member status Deactivated. Not on the roll. |
+| Lapsed | Arrears + Pending deactivation + Deactivated. "Active vs lapsed" = Chamber roll vs Lapsed. |
+| Intake pipeline | Applications with status **Draft, UnderReview, NeedsMoreInformation or CommitteeApproved** (older stored values normalised), of participants that are not deactivated. |
+| Pending eligibility | Pipeline applications in Draft (eligibility is checked at Submit). |
+| Awaiting Committee | Pipeline applications in UnderReview. |
+| Awaiting Board | Pipeline applications in CommitteeApproved. |
+| Pending further information | Pipeline applications in NeedsMoreInformation. The four stage counts add up to the Intake pipeline. |
+| Eligibility (per row) | `EligibilityRules.Evaluate` now (proposer, three reasons, one year in Sabaragamuwa, BR documents): Eligible when every rule passes, else Not eligible. |
+| Days waiting | Today minus the submitted date (Draft: the created date). |
+| Next-gen youth % | Chamber-roll participants with a **current** Youth Business Club enrolment / Chamber roll x 100 (1 decimal). |
+| Women's wing % | Chamber-roll participants with a current Women's Wing enrolment and gender Female / Chamber roll x 100. |
+| Current enrolment | `IsActive`, not alumni, and no exit date or an exit date after today; the participant is not deactivated. |
+| Club card (4 clubs) | Participants with a current enrolment in the club (members and club affiliates). Women's Wing: female only. Gender split: Male / Female / Not recorded. "On the chamber roll" is shown with it. |
+| Roll businesses | One business per chamber-roll member: the primary business profile (else the oldest), proposed/future ventures excluded. |
+| Sector composition | Roll businesses by group from the Scale settings sector map (`BusinessScaleEngine.GroupOf`): Manufacturing, Services, Trading, Unclassified (no group). |
+| Scale distribution | Roll businesses by tier: the manual tier when the profile has a manual override, else `BusinessScaleEngine.Classify` with the current Scale settings. Columns: Micro, Small, Medium, Large, Extra Large, Unclassified (no turnover and no employee count). Corporate is a membership category, not a size, and is not shown. |
+| Sector x scale cross-tab | The same roll businesses, by group and tier. Its total = sector total = scale total = Roll businesses. Chamber roll = Roll businesses + "members without a business profile". |
+| Intake velocity | Last 12 calendar months (this month included): applications by `SubmittedDate` month, and applications Board-approved by the month of the approval step that set Approved (first one per application). |
+| Renewal horizon | Chamber-roll members whose `ValidUntil` is on or before today + **Lifecycle.expiryAlertDays** (settings), soonest first; Grace members (already past) are included. Hidden when Alerts.showExpiryAlerts is off. |
+| Youth age-out register | Current Youth Business Club members whose age-out date (date of birth + **YouthClub.maxAge** + 1 years) is within **YouthClub.nearAgeOutAlertDays** (settings), or already passed. Hidden when Alerts.showYouthAgeOutAlerts is off. |
+| Purged accounts | Rows of the protected `PurgedParticipantRecords` table (administrators only). |
+| Audit report (range) | Submitted = SubmittedDate in range; Board approved = approval step to Approved in range; Not approved = step to Rejected in range; New members = member records (not affiliates) with JoinDate in range; Deactivated = status history to Deactivated in range; Deleted = purged records in range; Net growth = new - deactivated - deleted. The "position" block is the snapshot today. |
+
+## P6-6 Backend: metrics service and Dashboard endpoints (items 1, 2, 3)
+
+- New `Services/DashboardMetrics.cs` (`IDashboardMetrics`, registered in `Program.cs`): `SnapshotAsync`,
+  `AwaitingDecisionAsync`, `RollBusinessesAsync`, `PeriodAsync`.
+- `Controllers/DashboardController.cs` rewritten on top of it. The old code counted `Status == "Active"` only, fell
+  back to "all active participants" when there were no members, counted every business profile for the sector chart
+  but only the stored tier for the scale chart (the "28 vs 35" mismatch), added a "Corporate" column (participants of
+  type Organisation) to the scale chart, and counted all female participants as the Women's Wing when the wing was
+  empty. All of that is gone.
+  - `GET /api/dashboard/analytics`: `kpis`, `sectors`, `scales`, `crossTab` (`columns`, `rows`, `columnTotals`,
+    `total`), `velocity` (12 months), `clubs`, `alerts` (settings windows, Grace/Arrears/Pending deactivation,
+    `expiring`, `ageOut`). It no longer takes a date range (the report does).
+  - `GET /api/dashboard/awaiting-decision`: `pendingEligibility`, `underReview`, `committeeApproved`,
+    `needsMoreInformation`, `total`, and `rows` (applicant, request number, category, status, stage, submitted date,
+    days waiting, eligibility, failed rules).
+  - `GET /api/dashboard/historical-report?startDate&endDate`: `chamber` (name from settings), `period`, `activity`,
+    `position`, `signatories`, `seal`. A reversed range or a bad date is 400.
+  - `GET /api/dashboard/purged-records?search=`: the protected deletion audit trail, **administrators only** (403 for
+    the other roles). `GET /api/participants/purged-records` is now administrators only too.
+- `GET /api/participants` takes `rollSector` and `rollScale` (the cell filter): exactly the cell's chamber-roll
+  businesses, from the same metrics service. `applicationStatus=Draft` is accepted (the "Pending eligibility" link).
+- Tests: `DashboardMetricsTests` (10: every metric on a known fixture, totals agree, API = service, cell filter,
+  report range), `AwaitingDecisionTests` (+3: Draft -> Submit -> Committee -> Board moves the row and adds one to the
+  roll; Not approved leaves; Pending further information moves; the Draft link list has the same size),
+  `DashboardReadOnlyTests` (2: the Dashboard GETs leave every table byte-for-byte the same; purged records are
+  read-only, filterable, administrators only).

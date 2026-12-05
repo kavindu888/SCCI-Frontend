@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, DollarSign, FileText, X, Building, User, Target, CheckSquare, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, DollarSign, X, Building, Target, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateLobbyingApproval } from '@/hooks/useLobbyingActivities';
 import { formatDate } from '@/lib/formatters';

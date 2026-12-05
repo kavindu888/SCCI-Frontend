@@ -1,24 +1,20 @@
 import { useState, useMemo } from 'react';
 import {
-  Building2,
-  Calendar,
   CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   MessageSquare,
   Pencil,
   Plus,
   Search,
   ShieldAlert,
   Trash2,
-  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import LobbyingActivityForm from '@/components/lobbying/LobbyingActivityForm';
 import LobbyingActivityDetailModal from '@/components/lobbying/LobbyingActivityDetailModal';
 import { useLobbyingActivities, useDeleteLobbyingActivity } from '@/hooks/useLobbyingActivities';

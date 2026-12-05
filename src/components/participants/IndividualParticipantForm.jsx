@@ -17,7 +17,7 @@ import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
-import { DOCUMENT_ACCEPT, PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
+import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 
 const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',

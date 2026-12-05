@@ -1,4 +1,4 @@
-import { Award, BookOpen, Calendar, CheckCircle2, DollarSign, GraduationCap, Users, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/formatters';
 

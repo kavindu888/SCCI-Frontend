@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateConsultationAssignment, useUpdateConsultationAssignment } from '@/hooks/useConsultationAssignments';
 import { todayDateOnly } from '@/lib/formatters';
-import { Plus, Trash2, CheckCircle2, Stethoscope, Star } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Stethoscope } from 'lucide-react';
 
 const ASSIGNMENT_TYPES = [
   { value: 'BusinessDiagnostic', label: 'Holistic 16-Area Business Health Diagnostic' },

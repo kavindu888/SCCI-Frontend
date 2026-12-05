@@ -11,7 +11,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, Calendar, CheckCircle2 } from 'lucide-react';
+import { RefreshCw, Calendar } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCloseMember, useReopenMember, useRenewMember } from '@/hooks/useMembers';
 import { PERMISSIONS } from '@/lib/permissions';

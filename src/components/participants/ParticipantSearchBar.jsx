@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  Filter,
   Power,
   RotateCcw,
   Search,
@@ -18,7 +17,6 @@ import {
   X,
   FileSpreadsheet,
   Printer,
-  Download,
   Loader2,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';

@@ -1,10 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
   Award,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  DollarSign,
   Eye,
   GraduationCap,
   Pencil,

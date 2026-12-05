@@ -3,20 +3,16 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
-  Eye,
   FileCheck2,
   FileText,
   Image as ImageIcon,
-  Printer,
   ShieldCheck,
-  X,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -65,10 +61,6 @@ export default function DocumentPreviewModal({
       doc.type === 'application/pdf' ||
       doc.mimeType === 'application/pdf' ||
       (doc.file && doc.file.type === 'application/pdf'));
-
-  const handlePrint = () => {
-    window.print();
-  };
 
   const handleDownload = () => {
     if (!url) {

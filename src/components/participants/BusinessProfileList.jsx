@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { ChevronDown, ChevronRight, Pencil, Sparkles, Trash2, Eye, Download, CheckCircle2, Lock, Unlock } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil, Trash2, Eye, Download, CheckCircle2, Lock, Unlock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';

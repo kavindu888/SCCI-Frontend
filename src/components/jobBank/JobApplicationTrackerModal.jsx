@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, UserCheck, Briefcase, CheckCircle2, MessageSquare, ArrowRight, ShieldCheck } from 'lucide-react';
+import { X, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateJobApplication, useUpdateJobApplication, useJobPostings, useJobSeekers } from '@/hooks/useJobBank';

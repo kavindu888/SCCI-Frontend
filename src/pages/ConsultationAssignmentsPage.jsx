@@ -1,25 +1,20 @@
 import { useState, useMemo } from 'react';
 import {
-  Activity,
-  Calendar,
   CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   Pencil,
   Plus,
   Search,
   Star,
   Stethoscope,
   Trash2,
-  TrendingUp,
-  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import ConsultationAssignmentForm from '@/components/consultation/ConsultationAssignmentForm';
 import ConsultationAssignmentDetailModal from '@/components/consultation/ConsultationAssignmentDetailModal';
 import { useConsultationAssignments, useDeleteConsultationAssignment } from '@/hooks/useConsultationAssignments';

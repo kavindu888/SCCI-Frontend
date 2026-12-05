@@ -4,8 +4,6 @@ import {
   ArrowRight, 
   Building2, 
   CheckCircle2, 
-  ChevronRight, 
-  Link2, 
   Plus, 
   RotateCcw, 
   Sparkles 

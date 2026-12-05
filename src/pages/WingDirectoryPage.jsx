@@ -5,27 +5,17 @@ import {
   Award,
   ShieldCheck,
   Heart,
-  Users,
   Search,
-  Filter,
   ArrowLeft,
   ArrowRight,
-  ExternalLink,
-  CheckCircle2,
-  Clock,
-  Phone,
-  Mail,
-  MapPin,
   Briefcase,
   CreditCard,
   Layers,
   LayoutGrid,
   List,
   Calendar,
-  DollarSign,
   UserPlus,
   X,
-  Check,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -33,7 +23,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useParticipantList } from '@/hooks/useParticipants';
 import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
-import { formatDate, formatDuration, humanize } from '@/lib/formatters';
+import { formatDate, humanize } from '@/lib/formatters';
 
 const BASE_WING_CONFIGS = {
   YouthBusinessClub: {

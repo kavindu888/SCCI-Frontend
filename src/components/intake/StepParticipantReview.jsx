@@ -2,9 +2,6 @@ import { useState } from 'react';
 import { 
   ArrowRight, 
   Building2, 
-  Check, 
-  CheckCircle2, 
-  ExternalLink, 
   Link2, 
   Pencil, 
   Save, 
@@ -92,7 +89,7 @@ export default function StepParticipantReview({
   const candidateMembers = (participantsData?.items || []).slice(0, 8);
 
   const updateMutation = useUpdateParticipant(participant.id, {
-    onSuccess: (updated) => {
+    onSuccess: () => {
       setIsEditing(false);
       if (onUpdated) {
         onUpdated({

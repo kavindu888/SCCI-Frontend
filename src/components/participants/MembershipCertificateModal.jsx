@@ -4,11 +4,6 @@ import {
   Download,
   Printer,
   X,
-  ShieldCheck,
-  Calendar,
-  Building,
-  CheckCircle,
-  QrCode,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { Button } from '@/components/ui/button';
@@ -25,7 +20,7 @@ export default function MembershipCertificateModal({
   participant,
 }) {
   const [isExporting, setIsExporting] = useState(false);
-  const { data: certData, isLoading } = useCertificateData(participant?.id);
+  const { data: certData } = useCertificateData(participant?.id);
   // P5-1: signatories from the Signatories settings (empty until an administrator enters them).
   const { value: signatorySettings } = useSettings('Signatories');
   // P5-6: chamber name and address from the Chamber settings.
@@ -101,7 +96,7 @@ export default function MembershipCertificateModal({
       // Official SCCI Emblem Logo
       try {
         doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 137.5, 17, 22, 22);
-      } catch (e) {
+      } catch {
         doc.setFillColor(30, 58, 138);
         doc.circle(148.5, 28, 11, 'F');
         doc.setTextColor(255, 255, 255);
@@ -202,7 +197,7 @@ export default function MembershipCertificateModal({
       if (sig1Image) {
         try {
           doc.addImage(sig1Image, 'PNG', 45, sigY - 13, 30, 12);
-        } catch (_) {}
+        } catch {}
       }
       doc.setDrawColor(148, 163, 184);
       doc.line(35, sigY, 85, sigY);
@@ -219,7 +214,7 @@ export default function MembershipCertificateModal({
       if (officialSeal) {
         try {
           doc.addImage(officialSeal, 'PNG', 136.5, sigY - 14, 24, 24);
-        } catch (_) {}
+        } catch {}
       } else {
         doc.setDrawColor(202, 138, 4);
         doc.circle(148.5, sigY - 2, 12);
@@ -234,7 +229,7 @@ export default function MembershipCertificateModal({
       if (sig2Image) {
         try {
           doc.addImage(sig2Image, 'PNG', 222, sigY - 13, 30, 12);
-        } catch (_) {}
+        } catch {}
       }
       doc.setDrawColor(148, 163, 184);
       doc.line(212, sigY, 262, sigY);

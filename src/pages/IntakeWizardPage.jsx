@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Trash2, User, UserPlus } from 'lucide-react';
+import { Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { DetailSkeleton, PageHeader } from '@/components/common/Common';

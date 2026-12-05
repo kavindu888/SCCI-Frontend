@@ -198,7 +198,7 @@ export function TextField({
           requestAnimationFrame(() => {
             try {
               e.target.setSelectionRange(start, end);
-            } catch (_) {}
+            } catch {}
           });
         }
       }
@@ -269,7 +269,7 @@ export function TextareaField({
           requestAnimationFrame(() => {
             try {
               e.target.setSelectionRange(start, end);
-            } catch (_) {}
+            } catch {}
           });
         }
       }

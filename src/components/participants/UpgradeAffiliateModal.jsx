@@ -2,10 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Sparkles,
   Award,
-  Building2,
   User,
-  Check,
-  AlertCircle,
   X,
   ShieldCheck,
   Briefcase,
@@ -17,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { upgradeToMember } from '@/api/participants.api';
 import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { getDsDivisions } from '@/lib/geographyData';
 import { humanize } from '@/lib/formatters';
 
 export default function UpgradeAffiliateModal({ isOpen, onClose, participant, onSuccess }) {
@@ -60,7 +57,6 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const dsOptions = useMemo(() => getDsDivisions(formData.district), [formData.district]);
-  const gnOptions = useMemo(() => getGnDivisions(formData.dsDivision), [formData.dsDivision]);
 
   useEffect(() => {
     if (participant && isOpen) {

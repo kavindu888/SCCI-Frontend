@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, DollarSign, FileText, Plus, Trash2, User, Users, X } from 'lucide-react';
+import { Plus, Trash2, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LoadingButton } from '@/components/common/LoadingButton';

@@ -2,13 +2,11 @@ import { useState, useRef } from 'react';
 import {
   Upload,
   FileSpreadsheet,
-  FileText,
   Download,
   AlertCircle,
   CheckCircle2,
   X,
   Building2,
-  Info,
   Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

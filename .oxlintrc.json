@@ -10,7 +10,7 @@
   },
   "overrides": [
     {
-      "files": ["*.config.js", "e2e/**/*.js", "e2e-phase4/**/*.js"],
+      "files": ["*.config.js", "e2e-phase4/**/*.js", "e2e-phase4/**/*.mjs"],
       "env": { "node": true }
     }
   ]

@@ -5,24 +5,19 @@ import {
   Building2,
   CheckCircle2,
   Search,
-  Filter,
   Plus,
   Pencil,
   Trash2,
-  Eye,
   MapPin,
-  Calendar,
   Clock,
-  Layers,
   Award,
   Phone,
   Mail,
-  ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import JobPostingForm from '@/components/jobBank/JobPostingForm';
 import JobSeekerRegisterModal from '@/components/jobBank/JobSeekerRegisterModal';
 import JobApplicationTrackerModal from '@/components/jobBank/JobApplicationTrackerModal';
