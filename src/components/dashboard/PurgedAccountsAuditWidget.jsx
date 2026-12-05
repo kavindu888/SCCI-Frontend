@@ -1,65 +1,39 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 import {
   Trash2,
   Search,
   RefreshCw,
   Clock,
   User,
-  ShieldAlert,
   ShieldCheck,
   ChevronDown,
   ChevronUp,
-  Building2,
-  FileText,
-  AlertCircle,
-  X,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getPurgedRecords } from '@/api/participants.api';
+import { usePurgedRecords } from '@/hooks/useDashboard';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useDebounce } from '@/hooks/useDebounce';
 import { formatDateTime, humanize } from '@/lib/formatters';
+import { DashboardError, DashboardLoading } from './DashboardStates';
 
+// P6-7: the protected deletion audit trail (PurgedParticipantRecords). READ-ONLY: filter and refresh only; these
+// records can never be deleted (no endpoint does it and the database refuses it). Administrators only (the API
+// returns 403 to the other roles, so the widget is not shown to them).
 export default function PurgedAccountsAuditWidget() {
-  const [records, setRecords] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { isAdmin } = useCurrentUser();
+  const admin = isAdmin();
   const [searchTerm, setSearchTerm] = useState('');
   const [isExpanded, setIsExpanded] = useState(true);
+  const search = useDebounce(searchTerm.trim(), 300);
+  const { data, isLoading, isError, isFetching, refetch } = usePurgedRecords(search, { enabled: admin });
 
-  // Modal to permanently delete an audit record
-
-  const fetchRecords = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getPurgedRecords();
-      setRecords(data || []);
-    } catch (err) {
-      // Graceful fallback if table is empty or error
-      setRecords([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchRecords();
-  }, []);
-
-  const filteredRecords = useMemo(() => {
-    if (!searchTerm.trim()) return records;
-    const q = searchTerm.toLowerCase();
-    return records.filter(
-      (r) =>
-        (r.displayName || '').toLowerCase().includes(q) ||
-        (r.identifier || '').toLowerCase().includes(q) ||
-        (r.membershipNo || '').toLowerCase().includes(q) ||
-        (r.reason || '').toLowerCase().includes(q) ||
-        (r.deletedBy || '').toLowerCase().includes(q) ||
-        (r.category || '').toLowerCase().includes(q)
-    );
-  }, [records, searchTerm]);
+  if (!admin) return null;
+  const filteredRecords = data?.items ?? [];
+  const totalRecords = data?.total ?? 0;
 
   return (
-    <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+    <Card data-testid="purged-records" className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
       <CardHeader className="p-5 pb-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 shadow-xs">
@@ -71,7 +45,7 @@ export default function PurgedAccountsAuditWidget() {
                 Purged Accounts &amp; Deletion Audit Trail
               </CardTitle>
               <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                {records.length} Record{records.length === 1 ? '' : 's'}
+                {totalRecords} Record{totalRecords === 1 ? '' : 's'}
               </span>
             </div>
             <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -85,11 +59,11 @@ export default function PurgedAccountsAuditWidget() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={fetchRecords}
-            disabled={isLoading}
+            onClick={() => refetch()}
+            disabled={isFetching}
             className="h-8 px-2.5 rounded-xl text-xs font-medium cursor-pointer border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
 
@@ -107,7 +81,7 @@ export default function PurgedAccountsAuditWidget() {
 
       {isExpanded && (
         <CardContent className="p-5 space-y-4">
-          {records.length > 0 && (
+          {totalRecords > 0 && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
@@ -122,12 +96,16 @@ export default function PurgedAccountsAuditWidget() {
 
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 Showing <strong className="text-slate-800 dark:text-slate-200">{filteredRecords.length}</strong> of{' '}
-                {records.length} purged entries
+                {totalRecords} purged entries
               </div>
             </div>
           )}
 
-          {records.length === 0 ? (
+          {isLoading ? (
+            <DashboardLoading rows={2} />
+          ) : isError ? (
+            <DashboardError message="The deletion audit trail could not be loaded." onRetry={refetch} />
+          ) : totalRecords === 0 ? (
             <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-6 space-y-2">
               <ShieldCheck className="h-9 w-9 text-emerald-500 mx-auto opacity-80" />
               <h3 className="font-bold text-slate-800 dark:text-slate-200 text-xs">

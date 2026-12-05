@@ -16,63 +16,54 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
     );
   }
 
-  // Live metrics from chamber database
-  const activeMembers = kpis?.totalEnrolledMembers ?? 5;
-  const inactiveMembers = kpis?.inactiveMembersCount ?? 1;
-  const totalRoster = activeMembers + inactiveMembers;
-  const activePercent = totalRoster > 0 ? Math.round((activeMembers / totalRoster) * 100) : 83;
-
-  const pendingApps = kpis?.pendingApplicationsCount ?? 1;
-  const underReviewApps = kpis?.underReviewApps ?? 1;
-  const draftApps = kpis?.draftApps ?? 0;
-
-  const youthShare = kpis?.youthGroupShare ?? 0;
-  const youthCount = kpis?.youthMembersCount ?? 0;
-
-  const womenShare = kpis?.womenEntrepreneursShare ?? 20;
-  const womenCount = kpis?.womenMembersCount ?? 1;
-
+  // P6-7: definitions in PHASE6_CHANGES.md ("Metric definitions"); no fallback numbers.
+  const k = kpis ?? {};
+  const roll = k.chamberRoll ?? 0;
   const cards = [
     {
+      testId: 'chamber-roll',
       title: 'Chamber Roll',
-      value: activeMembers,
-      badgeText: `Active (${activePercent}%)`,
+      value: roll,
+      badgeText: `${k.active ?? 0} Active • ${k.grace ?? 0} Grace`,
       badgeStyle: 'bg-[#bfd4ec] text-blue-900 border-[#9ec5ee] dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/80',
-      subtitle: 'Total Accredited Members',
-      footer: `${inactiveMembers} Inactive / Lapsed Account`,
+      subtitle: 'Members in Active or Grace status',
+      footer: `${k.lapsed ?? 0} lapsed (${k.arrears ?? 0} Arrears, ${k.pendingDeactivation ?? 0} pending deactivation, ${k.deactivated ?? 0} deactivated)`,
       icon: Users,
       iconStyle: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800/80',
       topBorder: 'border-t-2 border-t-blue-600 dark:border-t-blue-500',
     },
     {
+      testId: 'intake-pipeline',
       title: 'Intake Pipeline',
-      value: pendingApps,
-      badgeText: 'Pending Action',
+      value: k.intakePipeline ?? 0,
+      badgeText: 'Open applications',
       badgeStyle: 'bg-[#bfd4ec] text-blue-900 border-[#9ec5ee] dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/80',
-      subtitle: 'Applications In Pipeline',
-      footer: `${underReviewApps} Under Review • ${draftApps} Draft`,
+      subtitle: 'Draft, Under review, Further information, Committee approved',
+      footer: `${k.draft ?? 0} Draft • ${k.underReview ?? 0} Committee • ${k.committeeApproved ?? 0} Board • ${k.needsMoreInformation ?? 0} Info`,
       icon: FileCheck2,
       iconStyle: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/80',
       topBorder: 'border-t-2 border-t-amber-500',
     },
     {
+      testId: 'youth',
       title: 'Next Gen Youth',
-      value: `${youthShare}%`,
-      badgeText: 'Youth Share',
+      value: `${k.youthPercent ?? 0}%`,
+      badgeText: 'of chamber roll',
       badgeStyle: 'bg-[#bfd4ec] text-blue-900 border-[#9ec5ee] dark:bg-blue-950/50 dark:text-sky-300 dark:border-blue-800/80',
       subtitle: 'Youth Business Club',
-      footer: `${youthCount} Young Founders • Ages ${youth?.minAge ?? '…'} to ${youth?.maxAge ?? '…'}`,
+      footer: `${k.youthOnRoll ?? 0} on the roll in the Youth Club • Ages ${youth?.minAge ?? '…'} to ${youth?.maxAge ?? '…'}`,
       icon: Sparkles,
       iconStyle: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
       topBorder: 'border-t-2 border-t-slate-700 dark:border-t-slate-400',
     },
     {
+      testId: 'women',
       title: 'Women Wing',
-      value: `${womenShare}%`,
-      badgeText: 'Female Leaders',
+      value: `${k.womenPercent ?? 0}%`,
+      badgeText: 'of chamber roll',
       badgeStyle: 'bg-[#bfd4ec] text-blue-900 border-[#9ec5ee] dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/80',
-      subtitle: 'Women-Led Enterprises',
-      footer: `${womenCount} Female Founder(s) Enrolled`,
+      subtitle: "Women's Wing (female members)",
+      footer: `${k.womenOnRoll ?? 0} on the roll in the Women's Wing`,
       icon: Award,
       iconStyle: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800/80',
       topBorder: 'border-t-2 border-t-sky-500',
@@ -86,6 +77,7 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
         return (
           <div
             key={idx}
+            data-testid={`kpi-${c.testId}`}
             className={cn(
               'p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white',
               'shadow-sm dark:shadow-xl flex flex-col justify-between transition-all duration-200 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md',
@@ -103,7 +95,7 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
               </div>
 
               <div className="flex items-baseline gap-2">
-                <p className="text-3xl font-extrabold font-roboto tracking-tight text-slate-900 dark:text-white">
+                <p data-testid="value" className="text-3xl font-extrabold font-roboto tracking-tight text-slate-900 dark:text-white">
                   {c.value}
                 </p>
                 <span className={cn('text-[11px] font-bold px-2 py-0.5 rounded-full border', c.badgeStyle)}>

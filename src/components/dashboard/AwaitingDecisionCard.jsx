@@ -1,18 +1,21 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, FileClock, Gavel, Users } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, FileClock, Gavel, Users } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAwaitingDecision } from '@/hooks/useDashboard';
+import { DashboardError } from './DashboardStates';
 
-// P4b-12: applications waiting for a decision, per review stage. Each count opens the Applications list filtered to
-// exactly those applicants (the API counts them the same way the list filters them).
+// P6-7: applications waiting for a decision, per stage, from GET /api/dashboard/awaiting-decision (the metrics
+// service). The four counts add up to the Intake pipeline. Each count opens the Applications list filtered to those
+// applicants (the API counts them the same way the list filters them).
 const STAGES = [
-  { key: 'underReview', status: 'UnderReview', label: 'Under review', hint: 'Awaiting Committee', icon: Users },
+  { key: 'pendingEligibility', status: 'Draft', label: 'Pending eligibility', hint: 'Draft, not yet submitted', icon: ClipboardCheck },
+  { key: 'underReview', status: 'UnderReview', label: 'Awaiting Committee', hint: 'Submitted, under review', icon: Users },
   { key: 'committeeApproved', status: 'CommitteeApproved', label: 'Awaiting Board', hint: 'Committee approved', icon: Gavel },
   { key: 'needsMoreInformation', status: 'NeedsMoreInformation', label: 'Pending further information', hint: 'Waiting for the applicant', icon: FileClock },
 ];
 
 export default function AwaitingDecisionCard() {
-  const { data, isLoading, isError } = useAwaitingDecision();
+  const { data, isLoading, isError, refetch } = useAwaitingDecision();
 
   return (
     <section
@@ -24,12 +27,14 @@ export default function AwaitingDecisionCard() {
         <h2 id="awaiting-decision-title" className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
           Awaiting decision
         </h2>
-        <span className="text-xs text-slate-500 dark:text-slate-400">Committee, then Board</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          Eligibility, Committee, then Board{data ? ` • ${data.total} open` : ''}
+        </span>
       </div>
       {isError ? (
-        <p className="text-sm text-rose-600 dark:text-rose-400">The counts could not be loaded.</p>
+        <DashboardError message="The counts could not be loaded." onRetry={refetch} />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STAGES.map(({ key, status, label, hint, icon: Icon }) => (
             <li key={key}>
               <Link

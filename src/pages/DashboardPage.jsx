@@ -7,7 +7,6 @@ import {
   UserPlus,
   Calendar,
   Building2,
-  Printer,
   FileSpreadsheet,
   Layers,
   Factory,
@@ -34,6 +33,7 @@ import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { useChamber } from '@/hooks/useChamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
+import { QueryBoundary } from '@/components/dashboard/DashboardStates';
 
 // ─── Primary Operations Hub (Clean Flat Cards) ───────────────────────
 function OperationTile({ to, icon: Icon, title, description, badgeText }) {
@@ -91,7 +91,10 @@ export default function DashboardPage() {
     setSearchParams(tabId === 'overview' ? {} : { tab: tabId });
   };
 
-  const { data: analytics, isLoading, refetch, isFetching } = useDashboardAnalytics();
+  // P6: one query for every tab (GET /api/dashboard/analytics, the metrics service). Each tab shows loading, an error
+  // with Retry, or its content: never a silent blank.
+  const analyticsQuery = useDashboardAnalytics();
+  const { data: analytics, refetch, isFetching } = analyticsQuery;
 
   const currentDate = new Date().toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -99,10 +102,6 @@ export default function DashboardPage() {
     month: 'long',
     year: 'numeric',
   });
-
-  const handlePrint = () => {
-    window.print();
-  };
 
   const tabs = [
     { id: 'overview', label: 'Overview & KPIs', icon: Layers },
@@ -112,7 +111,7 @@ export default function DashboardPage() {
       id: 'alerts',
       label: 'Alerts & Renewals',
       icon: AlertTriangle,
-      badge: (analytics?.alerts?.expiryAlerts?.length ?? 0) + (analytics?.alerts?.youthAgeOutAlerts?.length ?? 0),
+      badge: (analytics?.alerts?.expiring?.length ?? 0) + (analytics?.alerts?.ageOut?.length ?? 0),
     },
     { id: 'templates', label: 'Official Blank Templates', icon: FileSpreadsheet },
   ];
@@ -200,6 +199,7 @@ export default function DashboardPage() {
             <button
               key={tab.id}
               type="button"
+              data-testid={`dashboard-tab-${tab.id}`}
               onClick={() => handleTabChange(tab.id)}
               className={cn(
                 'px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer flex items-center gap-2',
@@ -226,13 +226,17 @@ export default function DashboardPage() {
       {activeTab === 'overview' && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Top 4 Core KPI Cards */}
-          <DashboardKpiCards kpis={analytics?.kpis} isLoading={isLoading} />
+          <QueryBoundary query={analyticsQuery} rows={2}>
+            {(a) => <DashboardKpiCards kpis={a.kpis} />}
+          </QueryBoundary>
 
           {/* Applications waiting for the Committee or the Board, linked to the Applications list */}
           {can(PERMISSIONS.Participant.Search) && <AwaitingDecisionCard />}
 
           {/* Futuristic Executive Wave & Neon Donut Suite (matching reference visual style) */}
-          <ModernExecutiveChartsSection analytics={analytics} />
+          <QueryBoundary query={analyticsQuery} rows={3}>
+            {(a) => <ModernExecutiveChartsSection analytics={a} />}
+          </QueryBoundary>
 
           {/* Primary Operations Hub */}
           <div>
@@ -292,28 +296,27 @@ export default function DashboardPage() {
       {/* TAB 2: Sectors & Enterprise Scale */}
       {activeTab === 'sectors' && (
         <div className="animate-in fade-in duration-300">
-          <SectorScaleAnalytics
-            sectorDistribution={analytics?.sectorDistribution}
-            matrix={analytics?.matrix}
-            scaleBreakdown={analytics?.scaleBreakdown}
-          />
+          <QueryBoundary query={analyticsQuery} rows={4}>
+            {(a) => <SectorScaleAnalytics analytics={a} />}
+          </QueryBoundary>
         </div>
       )}
 
       {/* TAB 3: 👥 Wings & Gender Split */}
       {activeTab === 'wings' && (
         <div className="animate-in fade-in duration-300">
-          <WingsGenderAnalytics
-            wingsData={analytics?.wingsData ?? analytics?.wings}
-            kpis={analytics?.kpis}
-          />
+          <QueryBoundary query={analyticsQuery} rows={4}>
+            {(a) => <WingsGenderAnalytics analytics={a} />}
+          </QueryBoundary>
         </div>
       )}
 
       {/* TAB 4: ⚠️ Alerts & Renewals */}
       {activeTab === 'alerts' && (
         <div className="animate-in fade-in duration-300">
-          <DashboardAlertsWidget alerts={analytics?.alerts} />
+          <QueryBoundary query={analyticsQuery} rows={4}>
+            {(a) => <DashboardAlertsWidget analytics={a} />}
+          </QueryBoundary>
         </div>
       )}
 
@@ -328,7 +331,6 @@ export default function DashboardPage() {
       <ExecutiveReportDialog
         open={executiveReportOpen}
         onOpenChange={setExecutiveReportOpen}
-        analytics={analytics}
         user={user}
       />
     </div>

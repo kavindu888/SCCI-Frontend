@@ -19,6 +19,14 @@ export const useAwaitingDecision = () =>
     refetchInterval: 30000,
   });
 
+// P6: purged records (administrators only); the search runs on the server.
+export const usePurgedRecords = (search, { enabled = true } = {}) =>
+  useQuery({
+    queryKey: ['dashboard', 'purged-records', search ?? ''],
+    queryFn: () => dashboardApi.getPurgedRecords(search),
+    enabled,
+  });
+
 export const useHistoricalReport = (params = {}, options = {}) =>
   useQuery({
     queryKey: ['dashboard', 'historical-report', params],
