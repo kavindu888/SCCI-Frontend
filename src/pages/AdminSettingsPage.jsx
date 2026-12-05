@@ -71,6 +71,7 @@ import {
 } from '@/api/adminSettings.api';
 import { validateEmail, validateSriLankanPhone } from '@/lib/validation';
 import { formatCurrency, formatDate } from '@/lib/formatters';
+import { useChamber } from '@/hooks/useChamber';
 
 const CATEGORY_DEFINITIONS = [
   // 3 Main Categories (Strictly 3 Tiers)
@@ -114,6 +115,7 @@ function evaluatePasswordStrength(pwd) {
 
 export default function AdminSettingsPage() {
   const { data, isLoading, isError, refetch } = useAdminSettings();
+  const { name: chamberDisplayName } = useChamber(); // P5-6
   const updateMutation = useUpdateAdminSettings();
   const { data: feeData, refetch: refetchFees } = useFeeSettings();
   const updateFeeMutation = useUpdateFeeSettings();
@@ -458,7 +460,7 @@ export default function AdminSettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-sky-400">
-            <ShieldCheck className="h-4 w-4" /> Sabaragamuwa Chamber of Commerce & Industry
+            <ShieldCheck className="h-4 w-4" /> {chamberDisplayName}
           </div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">
             Enterprise Settings & System Governance

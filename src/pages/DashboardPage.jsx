@@ -32,6 +32,8 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDashboardAnalytics } from '@/hooks/useDashboard';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
+import { useChamber } from '@/hooks/useChamber';
+import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 
 // ─── Primary Operations Hub (Clean Flat Cards) ───────────────────────
 function OperationTile({ to, icon: Icon, title, description, badgeText }) {
@@ -71,6 +73,7 @@ function OperationTile({ to, icon: Icon, title, description, badgeText }) {
 // ─── Main Dashboard Page ───────────────────────────────────────────────────────
 export default function DashboardPage() {
   const { user, can } = useCurrentUser();
+  const { name: chamberDisplayName } = useChamber(); // P5-6
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'overview');
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -116,13 +119,14 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <ChamberNotConfiguredNotice needSignatories className="print:hidden" />
       {/* 1. Official Governance Header & Top Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1 print:hidden">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
               <Building2 className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-              Sabaragamuwa Chamber of Commerce &amp; Industry
+              {chamberDisplayName}
             </span>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">

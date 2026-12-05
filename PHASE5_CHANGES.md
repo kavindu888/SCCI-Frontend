@@ -13,7 +13,7 @@ SCCI-Backend and SCCI-Frontend.
 | P5-3 Lifecycle engine | Done (backend + browser tests pass) |
 | P5-4 Youth Club settings | Done (backend + browser tests pass) |
 | P5-5 Scale engine | Done (backend + browser tests pass) |
-| P5-6 Chamber info and signatories | Remaining |
+| P5-6 Chamber info and signatories | Done |
 | P5-7 Admin Settings UI | Remaining |
 | P5-8 Tests + this document | Remaining |
 
@@ -233,6 +233,30 @@ preview count = businesses changed after confirm, version stamped, override unto
 `RoleTests.cs` now uses `evaluate-lifecycle` for the admin-only settings action; browser
 `e2e-phase4/phase5-scale.spec.js`.
 
+## P5-6 Chamber info and signatories
+
+Chamber name, legal status, head office, contacts and signatories come only from the Chamber and Signatories settings.
+No hard-coded chamber name or address is left in the certificate, data sheet, executive report, blank PDF forms,
+document preview, dashboard / admin headers or the login page. An empty name prints "Chamber name not configured"
+(address: "Chamber address not configured"), and admins see a "Not configured: …" warning with a link to Admin Settings
+on the dashboard, data sheet, certificate and executive report.
+
+Backend: `Controllers/ParticipantsController.cs` (`certificate-data` → `chamberInfo` from settings, with `configured`
+flags; no fixed names), `Controllers/SettingsController.cs` (new anonymous `GET /api/public/chamber`: name, short name,
+login text and `configured` only; the full section still needs sign-in).
+
+Frontend: new `src/lib/chamber.js` (name / heading / contact / legal lines with the "not configured" text),
+`src/hooks/useChamber.js`, `src/components/common/ChamberNotConfiguredNotice.jsx`; changed
+`src/lib/exportTemplates.js` (blank PDFs take the chamber), `src/components/common/DocumentPreviewModal.jsx`,
+`src/components/participants/MembershipCertificateModal.jsx`, `src/components/participants/OfficialDataSheetModal.jsx`
+(also no "Ratnapura" fallback for a missing district), `src/components/dashboard/ExecutiveReportDialog.jsx`,
+`src/pages/DashboardPage.jsx`, `src/pages/AdminSettingsPage.jsx`, `src/pages/LoginPage.jsx` (name + login text),
+`src/components/layout/AppShell.jsx` (logo alt text), `src/api/settings.api.js` (`getPublicChamber`).
+
+Tests: `ChamberInfoTests.cs` (name change on certificate data and the public login endpoint; empty → not configured,
+no hard-coded name); browser `e2e-phase4/phase5-chamber.spec.js` (name on the data sheet PDF, dashboard and login
+page; empty name → admin warning).
+
 ## How to run the tests
 
 - Backend: `dotnet build Scci.slnx` and `dotnet test Scci.slnx` (each test class uses its own throwaway database).
@@ -255,4 +279,6 @@ preview count = businesses changed after confirm, version stamped, override unto
   with the engine; bulk import does not create business profiles, so it has nothing to classify.
 - Youth age is checked only when a date of birth is on file (a youth enrolment without one is accepted). The youth
   "age category" bands of the client form (Under 25, 25-30, 31-40) are form values and are unchanged.
+- Province rules ("one year in Sabaragamuwa", district lists, form placeholders) are business rules / sample text,
+  not chamber details, and stay as they are. The logo images are files, not settings.
 - Re-activation and renewal prompts use the browser prompt dialog (functional only; the final UI is Phase 7).

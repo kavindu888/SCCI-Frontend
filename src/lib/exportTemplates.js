@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { chamberContactLine, chamberHeading, chamberLegalLine } from '@/lib/chamber';
 import autoTable from 'jspdf-autotable';
 import * as participantsApi from '@/api/participants.api';
 import { SCCI_LOGO_DATA_URL } from './chamberLogo';
@@ -34,7 +35,7 @@ export async function downloadCorporateExcelTemplate() {
 /**
  * 2. Download Printable Blank Association Member Registration Form (PDF)
  */
-export function downloadAssociationBlankPdf(parentEntity = null) {
+export function downloadAssociationBlankPdf(parentEntity = null, chamber = null) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // SCCI Official Header Banner
@@ -51,12 +52,12 @@ export function downloadAssociationBlankPdf(parentEntity = null) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 12, { align: 'center' });
+  doc.text(chamberHeading(chamber), 115, 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text(
-    'SCCI Secretariat, Chamber Building, Ratnapura, Sri Lanka | Email: info@scci.lk | Web: www.scci.lk',
+    chamberContactLine(chamber),
     115,
     18,
     { align: 'center' }
@@ -185,7 +186,7 @@ export function downloadAssociationBlankPdf(parentEntity = null) {
 /**
  * 3. Download Printable General Membership Application Form (PDF)
  */
-export function downloadGeneralMemberBlankPdf() {
+export function downloadGeneralMemberBlankPdf(chamber = null) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // Banner
@@ -203,11 +204,11 @@ export function downloadGeneralMemberBlankPdf() {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 12, { align: 'center' });
+  doc.text(chamberHeading(chamber), 115, 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Incorporated under the Companies Act No. 07 of 2007 | Secretariat: Ratnapura, Sri Lanka', 115, 18, { align: 'center' });
+  doc.text(chamberLegalLine(chamber), 115, 18, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
@@ -305,7 +306,7 @@ export function downloadGeneralMemberBlankPdf() {
 /**
  * 4. Download Printable Corporate / Association Intake Questionnaire (PDF)
  */
-export function downloadCorporateQuestionnairePdf() {
+export function downloadCorporateQuestionnairePdf(chamber = null) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // SCCI Official Header Banner
@@ -322,11 +323,11 @@ export function downloadCorporateQuestionnairePdf() {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 12, { align: 'center' });
+  doc.text(chamberHeading(chamber), 115, 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Incorporated under the Companies Act No. 07 of 2007 | Secretariat: Ratnapura, Sri Lanka', 115, 18, { align: 'center' });
+  doc.text(chamberLegalLine(chamber), 115, 18, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);

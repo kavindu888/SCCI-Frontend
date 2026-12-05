@@ -24,6 +24,9 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatDateTime, formatCurrency, humanize, formatDuration } from '@/lib/formatters';
 import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
 import { useSettings } from '@/hooks/useSettings';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberHeading, chamberShortName } from '@/lib/chamber';
+import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 
 const formatChamberRoles = (roles) => {
@@ -53,6 +56,8 @@ export default function OfficialDataSheetModal({
   const [isExporting, setIsExporting] = useState(false);
   // P5-1: signatories from the Signatories settings (empty until an administrator enters them).
   const { value: signatorySettings } = useSettings('Signatories');
+  // P5-6: chamber name from the Chamber settings.
+  const { chamber, name: chamberDisplayName } = useChamber();
   const sig = (i) => signatorySettings?.signatories?.[i] || {};
 
   const sig1Name = sig(0).name || '';
@@ -101,7 +106,7 @@ export default function OfficialDataSheetModal({
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(13);
-      doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 10, { align: 'center' });
+      doc.text(chamberHeading(chamber), 115, 10, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
@@ -112,7 +117,7 @@ export default function OfficialDataSheetModal({
         { align: 'center' }
       );
       doc.text(
-        `Generated on ${new Date().toLocaleDateString()} | SCCI Master Database Record | Confidential`,
+        `Generated on ${new Date().toLocaleDateString()} | ${chamberShortName(chamber)} Master Database Record | Confidential`,
         115,
         21,
         { align: 'center' }
@@ -222,9 +227,9 @@ export default function OfficialDataSheetModal({
 
       const profileData = [
         ['Display Name', participant.displayName || '—', 'Entity Type', humanize(participant.type) || '—'],
-        ['SCCI Code', participant.scciCode || '—', 'District Jurisdiction', participant.district || 'Ratnapura'],
+        ['SCCI Code', participant.scciCode || '—', 'District Jurisdiction', participant.district || '—'],
         ['Primary Mobile', participant.mobile || '—', 'Official Email', participant.email || '—'],
-        ['WhatsApp / Viber', participant.whatsappOrViber || '—', 'Regional Service Node', participant.serviceRegional || 'Ratnapura Chamber HQ'],
+        ['WhatsApp / Viber', participant.whatsappOrViber || '—', 'Regional Service Node', participant.serviceRegional || '—'],
         ['DS / GN Division', `${participant.dsDivision || '—'} / ${participant.gnDivision || '—'}`, 'Permanent Address', participant.address || '—'],
       ];
 
@@ -647,7 +652,7 @@ export default function OfficialDataSheetModal({
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(5.5);
         doc.text('OFFICIAL SEAL', 105, currentY - 5, { align: 'center' });
-        doc.text('★ SCCI ★', 105, currentY - 1.5, { align: 'center' });
+        doc.text(`★ ${chamberShortName(chamber)} ★`, 105, currentY - 1.5, { align: 'center' });
       }
 
       // Sig 2 (Right): Secretary General
@@ -678,7 +683,7 @@ export default function OfficialDataSheetModal({
         doc.setFontSize(7.5);
         doc.setTextColor(148, 163, 184);
         doc.text(
-          'Sabaragamuwa Chamber of Commerce & Industry — Confidential Official Dossier',
+          `${chamberDisplayName} — Confidential Official Dossier`,
           14,
           290
         );
@@ -753,6 +758,8 @@ export default function OfficialDataSheetModal({
               </button>
             </div>
           </div>
+
+          <ChamberNotConfiguredNotice needSignatories className="mx-4 mt-3 print:hidden" />
 
           {/* Dossier Content Preview */}
           <div className="p-6 md:p-8 space-y-6 max-h-[80vh] overflow-y-auto text-slate-800 dark:text-slate-200">
@@ -884,7 +891,7 @@ export default function OfficialDataSheetModal({
                 </div>
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
                   <span className="text-slate-400 block text-[10px]">District / Divisions</span>
-                  <span className="font-semibold">{participant.district || 'Ratnapura'} ({participant.dsDivision || '—'})</span>
+                  <span className="font-semibold">{participant.district || '—'} ({participant.dsDivision || '—'})</span>
                 </div>
               </div>
             </div>
@@ -1228,7 +1235,7 @@ export default function OfficialDataSheetModal({
                       <img src={officialSeal} alt="Official Seal" className="h-full w-full object-contain" />
                     ) : (
                       <div className="text-[8px] font-bold text-amber-700 text-center uppercase leading-tight">
-                        ★ SCCI ★<br />Seal
+                        ★ {chamberShortName(chamber)} ★<br />Seal
                       </div>
                     )}
                   </div>

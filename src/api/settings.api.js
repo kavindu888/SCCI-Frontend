@@ -11,3 +11,6 @@ export const previewSettings = (section, value) => client.post(`/settings/${sect
 
 export const getSettingsHistory = (section, take = 20) =>
   client.get(`/settings/${section}/history`, { params: { take } }).then((r) => r.data);
+
+/** P5-6: the chamber name and login text, readable before sign-in. */
+export const getPublicChamber = () => client.get('/public/chamber').then((r) => r.data);

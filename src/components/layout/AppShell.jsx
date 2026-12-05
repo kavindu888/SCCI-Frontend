@@ -155,7 +155,7 @@ function SCCILogo({ isCollapsed }) {
     <div className="flex items-center justify-center flex-1 min-w-0 transition-all duration-300">
       <img
         src={isDark ? '/scci-full-dark.png' : '/scci-full-light.png'}
-        alt="SCCI – Sabaragamuwa Chamber of Commerce & Industry"
+        alt="Chamber logo"
         className="h-14 sm:h-16 w-auto max-w-[210px] object-contain transition-all duration-300 drop-shadow-xs"
       />
     </div>

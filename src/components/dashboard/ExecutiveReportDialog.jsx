@@ -29,6 +29,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/formatters';
 import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberContactLine, chamberHeading, chamberLegalLine, chamberShortName } from '@/lib/chamber';
+import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { useSettings } from '@/hooks/useSettings';
 
 export default function ExecutiveReportDialog({
@@ -45,6 +48,8 @@ export default function ExecutiveReportDialog({
   const { value: signatorySettings } = useSettings('Signatories');
   const { value: youthRules } = useSettings('YouthClub');
   const { value: lifecycleRules } = useSettings('Lifecycle');
+  // P5-6: chamber name and address from the Chamber settings.
+  const { chamber, name: chamberDisplayName } = useChamber();
   const sig = (i) => signatorySettings?.signatories?.[i] || {};
   const sig1Name = sig(0).name || '';
   const sig1Title = sig(0).title || '';
@@ -227,7 +232,7 @@ export default function ExecutiveReportDialog({
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 9, { align: 'center' });
+      doc.text(chamberHeading(chamber), 115, 9, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
@@ -391,7 +396,7 @@ export default function ExecutiveReportDialog({
       doc.setFontSize(7.5);
       doc.setFont('helvetica', 'italic');
       doc.setTextColor(100, 116, 139);
-      doc.text('Certified authentic against the official statutory register of the Sabaragamuwa Chamber of Commerce and Industry.', 12, currentY + 4);
+      doc.text(`Certified authentic against the official statutory register of the ${chamberDisplayName}.`, 12, currentY + 4);
 
       currentY += 16;
 
@@ -420,7 +425,7 @@ export default function ExecutiveReportDialog({
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(5.5);
         doc.text('OFFICIAL SEAL', 105, currentY - 5, { align: 'center' });
-        doc.text('★ SCCI ★', 105, currentY - 1.5, { align: 'center' });
+        doc.text(`★ ${chamberShortName(chamber)} ★`, 105, currentY - 1.5, { align: 'center' });
       }
 
       // Sig 2 (Right)
@@ -547,6 +552,7 @@ export default function ExecutiveReportDialog({
             </span>
           </div>
         </DialogHeader>
+        <ChamberNotConfiguredNotice needSignatories className="mx-6 mt-4" />
 
         {/* ─────────────────────────────────────────────────────────────────── */}
         {/* Printable & Word Target Container (Clean Corporate A4 Styling)      */}
@@ -572,13 +578,13 @@ export default function ExecutiveReportDialog({
                     </span>
                   </div>
                   <h1 className="text-xl md:text-2xl font-black font-roboto tracking-tight text-slate-900 leading-tight">
-                    SABARAGAMUWA CHAMBER OF COMMERCE &amp; INDUSTRY
+                    {chamberHeading(chamber)}
                   </h1>
                   <p className="text-xs font-semibold text-slate-600 mt-0.5">
-                    Provincial Secretariat &bull; Enterprise Registry &amp; Accreditation Council
+                    {chamberLegalLine(chamber)}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Incorporated Body for Regional Economic Development &bull; Ratnapura, Sri Lanka
+                    {chamberContactLine(chamber)}
                   </p>
                 </div>
               </div>
@@ -823,7 +829,7 @@ export default function ExecutiveReportDialog({
             {/* ─────────────────────────────────────────────────────────────── */}
             <div className="pt-6 border-t-2 border-slate-900 mt-6">
               <p className="text-[11px] text-slate-600 leading-relaxed mb-6 italic">
-                I hereby officially certify that the standing records, economic classifications, specialized wing enrollments, and compliance alerts contained in this master dossier have been verified against the official statutory register of the Sabaragamuwa Chamber of Commerce and Industry.
+                I hereby officially certify that the standing records, economic classifications, specialized wing enrollments, and compliance alerts contained in this master dossier have been verified against the official statutory register of the {chamberDisplayName}.
               </p>
 
               <div className="grid grid-cols-3 gap-6 items-end text-center">
@@ -845,7 +851,7 @@ export default function ExecutiveReportDialog({
                     {officialSeal ? (
                       <img src={officialSeal} alt="Seal" className="h-full w-full object-contain" />
                     ) : (
-                      <div className="text-[8px] font-bold text-amber-700 uppercase">★ SCCI ★<br />SEAL</div>
+                      <div className="text-[8px] font-bold text-amber-700 uppercase">★ {chamberShortName(chamber)} ★<br />SEAL</div>
                     )}
                   </div>
                   <p className="text-[9px] font-mono text-slate-500 mt-1">

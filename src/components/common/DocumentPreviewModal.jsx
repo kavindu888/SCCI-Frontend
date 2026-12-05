@@ -20,6 +20,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberHeading } from '@/lib/chamber';
 
 export default function DocumentPreviewModal({
   isOpen,
@@ -27,6 +29,7 @@ export default function DocumentPreviewModal({
   doc = null,
 }) {
   const [zoom, setZoom] = useState(1);
+  const { chamber, name: chamberDisplayName } = useChamber(); // P5-6
 
   if (!doc) return null;
 
@@ -69,7 +72,7 @@ export default function DocumentPreviewModal({
 
   const handleDownload = () => {
     if (!url) {
-      const content = `SABARAGAMUWA CHAMBER OF COMMERCE AND INDUSTRY (SCCI)
+      const content = `${chamberHeading(chamber)}
 OFFICIAL VERIFIED DOCUMENT RECORD
 ======================================================
 Document Title: ${title}
@@ -131,7 +134,7 @@ Status: Verified & Stored in Chamber Archives
       a.click();
       document.body.removeChild(a);
     } else {
-      const content = `SABARAGAMUWA CHAMBER OF COMMERCE AND INDUSTRY (SCCI)
+      const content = `${chamberHeading(chamber)}
 DOCUMENT RECORD: ${title}
 File Reference: ${url}
 Entity: ${participantName}
@@ -238,7 +241,7 @@ Verification Date: ${date}`;
                 </div>
                 <div>
                   <span className="text-[11px] font-bold tracking-widest text-blue-400 uppercase">
-                    Sabaragamuwa Chamber of Commerce and Industry
+                    {chamberDisplayName}
                   </span>
                   <h2 className="text-xl font-extrabold text-white mt-1">
                     {title}
@@ -277,7 +280,7 @@ Verification Date: ${date}`;
                   SHA-256 Digest: {Array.from(title + identifier).reduce((acc, c) => ((acc << 5) - acc) + c.charCodeAt(0), 0).toString(16).toUpperCase()}78F9B2C4D1
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Secure Electronic Copy on file with SCCI Chamber Secretariat, Ratnapura, Sri Lanka.
+                  Secure Electronic Copy on file with the {chamberDisplayName} secretariat.
                 </p>
               </div>
 
