@@ -15,7 +15,7 @@ SCCI-Backend and SCCI-Frontend.
 | P5-5 Scale engine | Done (backend + browser tests pass) |
 | P5-6 Chamber info and signatories | Done |
 | P5-7 Admin Settings UI | Done |
-| P5-8 Tests + this document | Remaining |
+| P5-8 Tests + this document | Done |
 
 ## P5-0 Housekeeping and document rules
 
@@ -282,13 +282,40 @@ Tests: `SettingsUiTests.cs` (fee history old/new for save, deactivate and delete
 PUT of every section and the fee table → 403, lifecycle run → 403; lifecycle preview count = status changes of the
 run); browser `e2e-phase4/phase5-admin-settings.spec.js`.
 
+## P5-8 Tests
+
+Where each required test is (backend = `tests/Scci.MembershipApi.Tests`, browser = `SCCI-Frontend/e2e-phase4`):
+
+| # | Required test | Backend | Browser |
+|---|---|---|---|
+| 1 | Fee change used by the next bill; deactivated fee → "No fee set", no fallback | `FeeServiceTests.A_fee_change_is_used_by_the_next_bill_and_a_deactivated_fee_gives_No_fee_set`, `IsActive_and_EffectiveFrom_are_honoured` | `phase5-fees.spec.js` |
+| 2 | Grace 0 / 30 / 90 day transitions | `LifecycleTests.Grace_period_0_30_90_days`, `The_job_moves_members_down_by_date_and_writes_the_history` | — |
+| 3 | Unpaid 3 years → Pending deactivation or Deactivated | `LifecycleTests.Unpaid_3_years_is_pending_deactivation_with_confirmation_or_deactivated_automatically` | — |
+| 4 | Paying arrears → Active at once, ValidUntil per anchor, history of each step | `LifecycleTests.Paying_the_arrears_…`, `Renewal_anchor_FromPaymentDate_…` | `phase5-lifecycle.spec.js` (timeline) |
+| 5 | Delete only from Deactivated; protected record cannot be deleted; blocked for Active | `LifecycleTests.Delete_only_from_Deactivated_…` | `phase5-lifecycle.spec.js` |
+| 6 | Youth max age 35: 36 refused; form / dashboard say 35 | `YouthClubTests.Max_age_35_refuses_a_36_year_old_…` | `phase5-youth.spec.js` |
+| 7 | Scale threshold change: preview count = actual changes; form preview, simulator, dashboard agree | `ScaleTests.Preview_count_equals_…` | `phase5-scale.spec.js` |
+| 8 | Chamber name change on a certificate / PDF | `ChamberInfoTests` | `phase5-chamber.spec.js` (data sheet PDF, dashboard, login) |
+| 9 | Every settings change in Change history with old / new values | `SettingsTests`, `SettingsUiTests` (sections and fees) | `phase5-settings.spec.js`, `phase5-admin-settings.spec.js` |
+| 10 | Non-admin PUT of any setting → 403 | `SettingsUiTests.A_non_admin_cannot_change_any_setting`, `SettingsTests`, `RoleTests` | — |
+| 11 | Document rules (item 0) | `DocumentRuleTests` | `phase5-documents.spec.js` |
+| 12 | Locked approval flow (Phase 4 / 4c) still passes | `WorkflowTests`, `IntakeSaveTests`, `AwaitingDecisionTests` | `workflow.spec.js`, `applications.spec.js`, `intake.spec.js`, `phase4b.spec.js`, `phase4c-*.spec.js` |
+
 ## How to run the tests
 
-- Backend: `dotnet build Scci.slnx` and `dotnet test Scci.slnx` (each test class uses its own throwaway database).
-  While a dev API holds `bin/`, add `--artifacts-path obj/p4b-artifacts`.
+- Backend: `dotnet build Scci.slnx` and `dotnet test Scci.slnx` (each test class creates and drops its own throwaway
+  database; the connection comes from the environment / user secrets, never the real database). While a dev API holds
+  `bin/`, add `--artifacts-path obj/<folder>`.
 - Frontend: `npm ci` and `npm run build`.
-- Browser: start the API on a throwaway database (see `playwright.phase4.config.js`), then
+- Browser: run the API on a throwaway database (e.g. `scci_p4_e2e`, port 5100), Vite with
+  `DEMO_API_TARGET=http://localhost:5100 npx vite --port 5175`, then
   `E2E_BASE_URL=http://localhost:5175 PW_CHANNEL=msedge npx playwright test -c playwright.phase4.config.js`.
+  The specs that change settings put the old values back at the end.
+
+Results at `p5-done`: backend 175 passed, 0 failed; browser 32 passed, 1 skipped (`workflow.spec.js` "P4-4: no fee
+configured bills 0" skips itself when the e2e database has already billed the ApprovedAssociation fee for this year, a
+data condition; the same rule passes in `WorkflowTests.No_fee_configured_bills_zero_with_a_warning`); `npm ci` + build
+on a fresh clone pass.
 
 ## Known limits
 
@@ -306,4 +333,8 @@ run); browser `e2e-phase4/phase5-admin-settings.spec.js`.
   "age category" bands of the client form (Under 25, 25-30, 31-40) are form values and are unchanged.
 - Province rules ("one year in Sabaragamuwa", district lists, form placeholders) are business rules / sample text,
   not chamber details, and stay as they are. The logo images are files, not settings.
+- The fee change history starts at P5-7: fee changes made before it are not in the log. Fee years in the Add Fee
+  Schedule form are limited to 2020-2035 by the form (the API accepts 2000-2100).
+- The membership certificate component reads the settings but is not opened from any page in scope (the data sheet
+  is), so the browser test checks the data sheet PDF; the certificate data API is tested in the backend.
 - Re-activation and renewal prompts use the browser prompt dialog (functional only; the final UI is Phase 7).
