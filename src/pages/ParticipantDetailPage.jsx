@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, ORGANISATION_TYPES } from '@/lib/clientForm';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -456,6 +456,9 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
 
 export default function ParticipantDetailPage() {
   const { id } = useParams();
+  // P6-10: ?tab=billing opens a tab directly (Dashboard "Renew dues").
+  const [tabParams] = useSearchParams();
+  const requestedTab = tabParams.get('tab');
   const { data: participant, isLoading, isError, refetch } = useParticipant(id);
   const { can } = useCurrentUser();
   const [approvalTarget, setApprovalTarget] = useState(null); // application whose quick approval dialog is open
@@ -707,7 +710,7 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
-      <Tabs defaultValue={participant.member ? "membership" : "profile"}>
+      <Tabs defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
         <TabsList>
           <TabsTrigger value="membership" className="gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
             <Award className="h-3.5 w-3.5" />
