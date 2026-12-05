@@ -289,7 +289,7 @@ export default function WingsGenderAnalytics({ wingsData, kpis }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <DualToneDonutChart
             title="Youth Business Club (Gender Split)"
-            subtitle="Entrepreneurs & Future Leaders under 40"
+            subtitle={`Entrepreneurs & Future Leaders aged ${youthSettings?.minAge ?? '…'} to ${youthMaxAge}`}
             maleCount={youthWing.male}
             femaleCount={youthWing.female}
             total={youthWing.total}

@@ -1,9 +1,11 @@
 import React from 'react';
+import { useSettings } from '@/hooks/useSettings';
 import { Users, FileCheck2, Sparkles, Award } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
 export default function DashboardKpiCards({ kpis, isLoading }) {
+  const { value: youth } = useSettings('YouthClub'); // P5-4
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -59,7 +61,7 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
       badgeText: 'Youth Share',
       badgeStyle: 'bg-[#bfd4ec] text-blue-900 border-[#9ec5ee] dark:bg-blue-950/50 dark:text-sky-300 dark:border-blue-800/80',
       subtitle: 'Youth Business Club',
-      footer: `${youthCount} Young Founders • Under 40 Cohort`,
+      footer: `${youthCount} Young Founders • Ages ${youth?.minAge ?? '…'} to ${youth?.maxAge ?? '…'}`,
       icon: Sparkles,
       iconStyle: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
       topBorder: 'border-t-2 border-t-slate-700 dark:border-t-slate-400',

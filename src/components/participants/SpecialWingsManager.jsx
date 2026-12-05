@@ -10,6 +10,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDeleteWingEnrollment, useEnrollInWing } from '@/hooks/useParticipants';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
+import { useSettings } from '@/hooks/useSettings';
 
 const WING_DEFINITIONS = [
   {
@@ -30,7 +31,7 @@ const WING_DEFINITIONS = [
     icon: Zap,
     themeColor: 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-sky-400',
     badgeVariant: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-sky-400 dark:border-blue-800',
-    description: 'Accelerating next-generation founders, tech innovators, and young entrepreneurs under 40.',
+    description: 'Accelerating next-generation founders, tech innovators, and young entrepreneurs.',
   },
   {
     id: 'DifferentlyAbledNetwork',
@@ -63,6 +64,7 @@ const WING_ALLOWED_ATTRIBUTES = {
 
 export default function SpecialWingsManager({ participant, onEnrolled }) {
   const { can } = useCurrentUser();
+  const { value: youth } = useSettings('YouthClub'); // P5-4: the age limits come from the settings
   const [activeTab, setActiveTab] = useState('WomensWing');
   const [enrollingWing, setEnrollingWing] = useState(null);
   const [recordingPaymentWing, setRecordingPaymentWing] = useState(null);
@@ -220,7 +222,10 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">{wing.description}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">
+                    {wing.description}
+                    {wing.id === 'YouthBusinessClub' && youth ? ` Ages ${youth.minAge} to ${youth.maxAge}.` : ''}
+                  </p>
                 </div>
               </div>
 

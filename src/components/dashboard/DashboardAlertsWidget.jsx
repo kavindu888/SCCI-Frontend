@@ -276,7 +276,7 @@ export default function DashboardAlertsWidget({ alerts }) {
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2 font-roboto">
                 <Sparkles className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-                Youth Wing Auto-Age-Out Predictive Register (Under 40 Rule)
+                Youth Wing Auto-Age-Out Predictive Register (age limit {youth?.maxAge ?? '…'})
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Hover over age badges to inspect exact milestones and alumni archiving triggers

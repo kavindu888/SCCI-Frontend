@@ -66,6 +66,8 @@ export default function WingEnrollmentForm({
     }),
     [youthSettings, membershipSettings],
   );
+  // P5-4: the age-out wording follows the YouthClub settings.
+  const agedOut = youthSettings?.maxAge != null ? `Aged Out (Over ${youthSettings.maxAge})` : 'Aged Out';
 
   const [extraData, setExtraData] = useState(() => ({
     businessSector: initialWingData?.businessSector || '',
@@ -76,7 +78,7 @@ export default function WingEnrollmentForm({
     historicalChamberJoinDate: initialWingData?.historicalChamberJoinDate || '',
     isAlumniRecord: Boolean(initialEnrollment?.isAlumni || initialWingData?.isAlumniRecord),
     exitDate: initialEnrollment?.exitDate || initialWingData?.exitDate || '',
-    exitReason: initialEnrollment?.exitReason || initialWingData?.exitReason || 'Aged Out (Over 40)',
+    exitReason: initialEnrollment?.exitReason || initialWingData?.exitReason || '',
     historicalCitation: initialWingData?.historicalCitation || '',
     ...(initialWingData || {}),
   }));
@@ -263,10 +265,10 @@ export default function WingEnrollmentForm({
       if (extraData.isAlumniRecord) {
         payload.isAlumni = true;
         payload.exitDate = extraData.exitDate || null;
-        payload.exitReason = extraData.exitReason || 'Aged Out (Over 40)';
+        payload.exitReason = extraData.exitReason || agedOut;
         cleanedWingData.isAlumniRecord = true;
         cleanedWingData.exitDate = extraData.exitDate || null;
-        cleanedWingData.exitReason = extraData.exitReason || 'Aged Out (Over 40)';
+        cleanedWingData.exitReason = extraData.exitReason || agedOut;
         if (extraData.historicalCitation && extraData.historicalCitation.trim()) {
           cleanedWingData.historicalCitation = extraData.historicalCitation.trim();
         }
@@ -481,14 +483,14 @@ export default function WingEnrollmentForm({
                 )}
               >
                 <Zap className="h-4 w-4 shrink-0" />
-                <span>Active Youth Member (Under 40)</span>
+                <span>Active Youth Member ({youthSettings ? `${youthSettings.minAge} to ${youthSettings.maxAge}` : '…'})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   handleExtraChange('isAlumniRecord', true);
-                  if (!extraData.exitReason) handleExtraChange('exitReason', 'Aged Out (Over 40)');
+                  if (!extraData.exitReason) handleExtraChange('exitReason', agedOut);
                 }}
                 className={cn(
                   'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer',
@@ -562,11 +564,11 @@ export default function WingEnrollmentForm({
                     Exit / Transition Reason
                   </label>
                   <select
-                    value={extraData.exitReason || 'Aged Out (Over 40)'}
+                    value={extraData.exitReason || agedOut}
                     onChange={(e) => handleExtraChange('exitReason', e.target.value)}
                     className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   >
-                    <option value="Aged Out (Over 40)">Aged Out (Over 40)</option>
+                    <option value={agedOut}>{agedOut}</option>
                     <option value="Graduated to Senior Chamber">Graduated to Senior Chamber</option>
                     <option value="Business Expansion / Transition">Business Expansion / Transition</option>
                     <option value="Completed Youth Term">Completed Youth Term</option>

@@ -11,7 +11,7 @@ SCCI-Backend and SCCI-Frontend.
 | P5-1 Settings engine | Done (backend + browser tests pass) |
 | P5-2 FeeService | Done (backend + browser tests pass) |
 | P5-3 Lifecycle engine | Done (backend + browser tests pass) |
-| P5-4 Youth Club settings | Remaining |
+| P5-4 Youth Club settings | Done (backend + browser tests pass) |
 | P5-5 Scale engine | Remaining |
 | P5-6 Chamber info and signatories | Remaining |
 | P5-7 Admin Settings UI | Remaining |
@@ -177,6 +177,25 @@ Tests: `LifecycleTests.cs` (grace 0/30/90, job moves down + history, 3 years unp
 reason, delete only from Deactivated + protected record and history cannot be changed, standing follows the status);
 browser `e2e-phase4/phase5-lifecycle.spec.js`.
 
+## P5-4 Youth Club rules
+
+- `WingRules.YouthAgeError` (YouthClub settings `minAge` / `maxAge`): the API refuses a Youth Business Club enrolment
+  outside the limits on the enrolment date ("The Youth Business Club is for members aged 18 to 35. This person is 36
+  (date of birth ...)."), at `POST /participants/{id}/wing-enrollments`, at registration with the second-generation
+  youth link, and when the date of birth of an active (non-alumni) youth member is edited (`PUT /participants/{id}`,
+  400 with `error.fields.dateOfBirth`). Alumni records are history and are not checked.
+- The job follows `onAgeOut`: MoveToAlumni archives an over-age enrolment (as before); FlagOnly leaves it, and the
+  dashboard alert lists it.
+- Text from the settings instead of "40": wing form ("Active Youth Member (18 to 40)", "Aged Out (Over 40)"), the
+  wing description on the participant Wings tab, dashboard KPI card ("Ages 18 to 40"), alerts and wing analytics.
+
+Backend files: `Services/WingRules.cs`, `Controllers/ParticipantsController.cs`, `Services/MembershipLifecycleService.cs`.
+Frontend files: `src/components/participants/WingEnrollmentForm.jsx`, `SpecialWingsManager.jsx`,
+`src/components/dashboard/DashboardKpiCards.jsx`, `DashboardAlertsWidget.jsx`, `WingsGenderAnalytics.jsx`.
+
+Tests: `YouthClubTests.cs` (36 refused / 35 accepted with max 35, under-age refused, alumni not checked, DOB edit
+checked, FlagOnly vs MoveToAlumni); browser `e2e-phase4/phase5-youth.spec.js` (API refuses 36, form and dashboard say 35).
+
 ## How to run the tests
 
 - Backend: `dotnet build Scci.slnx` and `dotnet test Scci.slnx` (each test class uses its own throwaway database).
@@ -195,4 +214,6 @@ browser `e2e-phase4/phase5-lifecycle.spec.js`.
 - Members that the old job set to "Inactive" / "Arrears" keep that value until the engine moves them; they count as
   Arrears (shown "Active member · in arrears"). Deactivated / deleted counts on the dashboard are not yet split by the
   new statuses.
+- Youth age is checked only when a date of birth is on file (a youth enrolment without one is accepted). The youth
+  "age category" bands of the client form (Under 25, 25-30, 31-40) are form values and are unchanged.
 - Re-activation and renewal prompts use the browser prompt dialog (functional only; the final UI is Phase 7).
