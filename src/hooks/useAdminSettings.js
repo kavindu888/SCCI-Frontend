@@ -61,13 +61,14 @@ export function useUpdateFeeSettings(options = {}) {
     mutationFn: updateFeeSettings,
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: FEE_SETTINGS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['settings', 'Fees'] }); // P5-7: fee change history
       queryClient.invalidateQueries({ queryKey: ADMIN_SETTINGS_KEY });
-      toast.success(data.message || 'Fee prices updated successfully');
+      if (!options.ownMessages) toast.success(data.message || 'Fee prices updated successfully');
       options.onSuccess?.(data);
     },
     onError: (err) => {
       const msg = err.response?.data?.error?.message || err.message || 'Failed to update fee settings';
-      toast.error(msg);
+      if (!options.ownMessages) toast.error(msg); // P5-7: the fee form shows the API message inline
       options.onError?.(err);
     },
   });
@@ -79,6 +80,7 @@ export function useDeleteFeeSchedule(options = {}) {
     mutationFn: ({ category, year }) => deleteFeeSchedule(category, year),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: FEE_SETTINGS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['settings', 'Fees'] });
       queryClient.invalidateQueries({ queryKey: ADMIN_SETTINGS_KEY });
       toast.success(data.message || 'Fee schedule deleted successfully');
       options.onSuccess?.(data);

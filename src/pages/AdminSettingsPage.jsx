@@ -3,6 +3,8 @@ import { UserAccountsPanel } from '@/components/admin/UserAccountsPanel';
 import LegacyBoardApprovedPanel from '@/components/admin/LegacyBoardApprovedPanel';
 import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
 import ScaleSettingsPanel from '@/components/settings/ScaleSettingsPanel';
+import LifecycleRunPanel from '@/components/settings/LifecycleRunPanel';
+import { HistoryPanel } from '@/components/settings/SettingsSectionPanel';
 import {
   ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, YOUTH_FIELDS,
   chamberWarning, signatoriesWarning,
@@ -67,11 +69,12 @@ import {
 import { setStoredAvatar } from '@/lib/auth';
 import {
   toggleFeeSchedule,
-  evaluateLifecycle,
 } from '@/api/adminSettings.api';
 import { validateEmail, validateSriLankanPhone } from '@/lib/validation';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 import { useChamber } from '@/hooks/useChamber';
+import { useSettingsHistory } from '@/hooks/useSettings';
+import { useQueryClient } from '@tanstack/react-query';
 
 const CATEGORY_DEFINITIONS = [
   // 3 Main Categories (Strictly 3 Tiers)
@@ -118,7 +121,11 @@ export default function AdminSettingsPage() {
   const { name: chamberDisplayName } = useChamber(); // P5-6
   const updateMutation = useUpdateAdminSettings();
   const { data: feeData, refetch: refetchFees } = useFeeSettings();
-  const updateFeeMutation = useUpdateFeeSettings();
+  const updateFeeMutation = useUpdateFeeSettings({ ownMessages: true });
+  const queryClient = useQueryClient();
+  const { data: feeHistory } = useSettingsHistory('Fees'); // P5-7: last changed + change history of the fee table
+  const [showFeeHistory, setShowFeeHistory] = useState(false);
+  const [scheduleError, setScheduleError] = useState('');
   const deleteFeeScheduleMutation = useDeleteFeeSchedule();
 
   const fileInputRef = useRef(null);
@@ -147,7 +154,6 @@ export default function AdminSettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Background action states
-  const [isEvaluatingLifecycle, setIsEvaluatingLifecycle] = useState(false);
 
   // Fee Form & Schedule Modal
   const [scheduleModal, setScheduleModal] = useState({
@@ -161,6 +167,7 @@ export default function AdminSettingsPage() {
     isActive: true,
     billingTenure: 'Annual',
     feeGroup: 'Category',
+    reason: '',
   });
 
   const [togglingCategory, setTogglingCategory] = useState(null);
@@ -299,6 +306,7 @@ export default function AdminSettingsPage() {
     try {
       const res = await toggleFeeSchedule(category, year);
       toast.success(res.message || 'Fee schedule status toggled');
+      queryClient.invalidateQueries({ queryKey: ['settings', 'Fees'] });
       refetchFees();
       refetch();
     } catch (err) {
@@ -310,6 +318,7 @@ export default function AdminSettingsPage() {
 
   // Open Add/Edit Schedule Modal
   const openScheduleModal = (item = null) => {
+    setScheduleError('');
     if (item) {
       setScheduleModal({
         isOpen: true,
@@ -322,6 +331,7 @@ export default function AdminSettingsPage() {
         isActive: item.isActive ?? true,
         billingTenure: item.billingTenure || 'Annual',
         feeGroup: item.feeGroup || 'Category',
+        reason: '',
       });
     } else {
       setScheduleModal({
@@ -335,6 +345,7 @@ export default function AdminSettingsPage() {
         isActive: true,
         billingTenure: 'Annual',
         feeGroup: 'Category',
+        reason: '',
       });
     }
   };
@@ -342,7 +353,9 @@ export default function AdminSettingsPage() {
   // Save Schedule Modal
   const handleSaveSchedule = (e) => {
     e.preventDefault();
+    setScheduleError('');
     const payload = {
+      reason: scheduleModal.reason?.trim() || null,
       schedules: [
         {
           category: scheduleModal.category,
@@ -359,15 +372,13 @@ export default function AdminSettingsPage() {
 
     updateFeeMutation.mutate(payload, {
       onSuccess: () => {
-        toast.success(
-          scheduleModal.isEditing ? 'Fee schedule updated successfully' : 'New fee schedule added successfully'
-        );
+        toast.success(scheduleModal.isEditing ? 'Fee schedule updated successfully' : 'New fee schedule added successfully');
         setScheduleModal((prev) => ({ ...prev, isOpen: false }));
         refetchFees();
         refetch();
       },
       onError: (err) => {
-        toast.error(err?.response?.data?.error?.message || 'Failed to save fee schedule');
+        setScheduleError(err?.response?.data?.error?.message || 'Failed to save fee schedule');
       },
     });
   };
@@ -379,34 +390,16 @@ export default function AdminSettingsPage() {
         { category, year },
         {
           onSuccess: () => {
-            toast.success('Fee schedule deleted successfully');
             refetchFees();
             refetch();
           },
-          onError: (err) => {
-            toast.error(err?.response?.data?.error?.message || 'Failed to delete fee schedule');
-          },
+          onError: () => {},
         }
       );
     }
   };
 
   // Save Policies
-  // Lifecycle check
-  const handleRunLifecycle = async () => {
-    setIsEvaluatingLifecycle(true);
-    try {
-      const res = await evaluateLifecycle();
-      toast.success(
-        res?.message || 'Lifecycle evaluation completed. Expired records auto-transitioned to Inactive.'
-      );
-      refetch();
-    } catch (err) {
-      toast.error(err?.response?.data?.error?.message || 'Failed to run lifecycle evaluation');
-    } finally {
-      setIsEvaluatingLifecycle(false);
-    }
-  };
 
 
   // Password evaluation helpers
@@ -880,6 +873,11 @@ export default function AdminSettingsPage() {
                     <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       1-Time Entrance Fees vs Periodic Annual Subscriptions. Deactivate fees anytime without breaking historical ledger audits.
                     </CardDescription>
+                    {feeHistory?.[0] && (
+                      <p data-testid="fee-last-changed" className="text-[11px] text-slate-500 mt-1">
+                        Last changed by {feeHistory[0].changedBy} on {formatDate(feeHistory[0].changedAt)} (version {feeHistory[0].version})
+                      </p>
+                    )}
                   </div>
                   <Button
                     type="button"
@@ -890,6 +888,13 @@ export default function AdminSettingsPage() {
                   </Button>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-6">
+                  {/* P5-7: change history of the fee table (old and new values) */}
+                  <div>
+                    <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => setShowFeeHistory((v) => !v)}>
+                      Change history
+                    </Button>
+                    {showFeeHistory && <div className="mt-3"><HistoryPanel section="Fees" /></div>}
+                  </div>
                   {/* Category Schedules Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
@@ -1066,41 +1071,8 @@ export default function AdminSettingsPage() {
               <SettingsSectionPanel section="Alerts" title="Dashboard alerts" icon={Sliders} fields={ALERT_FIELDS}
                 description="Which alerts the dashboard shows." />
 
-              {/* Database Maintenance & Expiry Daemon Card (Preserved from Screenshot) */}
-              <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-                <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                  <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                    <Clock className="h-5 w-5 text-amber-500" />
-                    Automated Lifecycle Daemon
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
-                    Background engine for age-out transitions and auto-inactive marking.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-6 space-y-4">
-                  {/* Auto Inactive Checker Action */}
-                  <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <RefreshCw className="h-3.5 w-3.5 text-blue-600" />
-                        Default Membership Validity Period & Auto-Inactive Engine
-                      </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xl">
-                        Runs an immediate lifecycle audit: automatically transitions expired memberships past validity tenure to Inactive and archives Youth Club members above the Youth Club maximum age to Alumni.
-                      </p>
-                    </div>
-                    <LoadingButton
-                      type="button"
-                      loading={isEvaluatingLifecycle}
-                      onClick={handleRunLifecycle}
-                      variant="outline"
-                      className="rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Run Auto-Inactive & Age-Out Check Now
-                    </LoadingButton>
-                  </div>
-                </CardContent>
-              </Card>
+              {/* P5-7: preview first, then run */}
+              <LifecycleRunPanel />
             </div>
           )}
         </main>
@@ -1248,6 +1220,28 @@ export default function AdminSettingsPage() {
                   Mark Schedule as Active immediately
                 </label>
               </div>
+
+              <div>
+                <label htmlFor="scheduleReason" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Reason for the change (optional)
+                </label>
+                <input
+                  id="scheduleReason"
+                  type="text"
+                  maxLength={500}
+                  value={scheduleModal.reason}
+                  onChange={(e) => setScheduleModal({ ...scheduleModal, reason: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
+                />
+                <span data-testid="fee-impact" className="text-[10px] text-slate-400 mt-0.5 block">
+                  Impact: the next bill for this category and year uses these amounts. Bills already issued do not change,
+                  and a fee that is already billed cannot be changed (BR-008).
+                </span>
+              </div>
+
+              {scheduleError && (
+                <p role="alert" data-testid="fee-error" className="text-xs text-red-600">{scheduleError}</p>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <Button

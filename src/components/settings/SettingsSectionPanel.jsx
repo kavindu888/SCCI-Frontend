@@ -162,7 +162,7 @@ function ChangeList({ changes }) {
   );
 }
 
-function HistoryPanel({ section }) {
+export function HistoryPanel({ section }) {
   const { data, isLoading } = useSettingsHistory(section);
   if (isLoading) return <p className="text-[11px] text-slate-500">Loading history…</p>;
   if (!data?.length) return <p className="text-[11px] text-slate-500">No changes yet.</p>;

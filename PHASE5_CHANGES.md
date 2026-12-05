@@ -14,7 +14,7 @@ SCCI-Backend and SCCI-Frontend.
 | P5-4 Youth Club settings | Done (backend + browser tests pass) |
 | P5-5 Scale engine | Done (backend + browser tests pass) |
 | P5-6 Chamber info and signatories | Done |
-| P5-7 Admin Settings UI | Remaining |
+| P5-7 Admin Settings UI | Done |
 | P5-8 Tests + this document | Remaining |
 
 ## P5-0 Housekeeping and document rules
@@ -256,6 +256,31 @@ Frontend: new `src/lib/chamber.js` (name / heading / contact / legal lines with 
 Tests: `ChamberInfoTests.cs` (name change on certificate data and the public login endpoint; empty → not configured,
 no hard-coded name); browser `e2e-phase4/phase5-chamber.spec.js` (name on the data sheet PDF, dashboard and login
 page; empty name → admin warning).
+
+## P5-7 Admin Settings UI (functional only)
+
+- Every settings section panel has Save (with an optional reason), Preview impact (dry run: changed fields, counts of
+  what moves, samples), Change history (old → new per field, who, when, why), "Last changed by … on …" and inline
+  per-field API errors (from P5-1; Scale saves only after a preview, P5-5).
+- Fee matrix: every fee add / change / activate / deactivate / delete is written to the settings change log as section
+  `Fees` (`"Category Year".field`, old → new), shown under Change history with "Last changed by …". The fee form takes
+  an optional reason, shows the API message inline (one toast per action) and states its impact (the next bill uses
+  the new amounts; issued bills do not change; a billed fee is locked, BR-008). `GET /api/settings/Fees/history`.
+- "Run lifecycle now" (Policies tab, `LifecycleRunPanel`): Preview first (`GET /api/members/lifecycle-preview`: count,
+  per target status, first 50 moves with reasons, youth members over the maximum age and how many move to Alumni); the
+  Run button is enabled only after a preview with something to change. Replaces the old "Auto-Inactive" card.
+- "Backfill unique IDs" and "Root Fail-Safe" are not present (checked; nothing to remove).
+
+Backend: `Controllers/AdminSettingsController.cs` (fee snapshot + `LogFeeChangeAsync`, optional `reason` on
+`PUT /api/admin/settings/fees`), `DTOs/AuthDtos.cs`, `Controllers/SettingsController.cs` (`Fees` history),
+`Controllers/MembersController.cs` (youth age-out in the lifecycle preview). No migration (uses `SettingsChangeLogs`).
+
+Frontend: new `src/components/settings/LifecycleRunPanel.jsx`; `src/components/settings/SettingsSectionPanel.jsx`
+(exports `HistoryPanel`), `src/pages/AdminSettingsPage.jsx`, `src/hooks/useAdminSettings.js` (`ownMessages`).
+
+Tests: `SettingsUiTests.cs` (fee history old/new for save, deactivate and delete; section history old/new; non-admin
+PUT of every section and the fee table → 403, lifecycle run → 403; lifecycle preview count = status changes of the
+run); browser `e2e-phase4/phase5-admin-settings.spec.js`.
 
 ## How to run the tests
 
