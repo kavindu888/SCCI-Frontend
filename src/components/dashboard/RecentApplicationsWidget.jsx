@@ -28,7 +28,8 @@ import { RowActions } from '@/components/common/RowActions';
 import QuickApprovalDialog from '@/components/applications/QuickApprovalDialog';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useRecentApplications } from '@/hooks/useRecentApplications';
-import { humanize, formatDate, getApplicationTrackingId } from '@/lib/formatters';
+import { humanize, formatDate } from '@/lib/formatters';
+import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
 
@@ -177,26 +178,9 @@ export default function RecentApplicationsWidget() {
                               <span>{displayName}</span>
                               <ChevronRight className="h-3.5 w-3.5 text-slate-400 opacity-60" />
                             </Link>
-                            {(() => {
-                              const tracking = getApplicationTrackingId(application);
-                              return (
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  <span
-                                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider ${tracking.type === 'member'
-                                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                                        : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'
-                                      }`}
-                                    title={
-                                      tracking.type === 'member'
-                                        ? 'Official Permanent SCCI Member ID'
-                                        : 'Official Application Request Tracking Reference (Replaces with Member ID upon Governance Approval)'
-                                    }
-                                  >
-                                    {tracking.label}: {tracking.id}
-                                  </span>
-                                </div>
-                              );
-                            })()}
+                            <div className="mt-0.5">
+                              <ApplicationNumberBadge application={application} />
+                            </div>
                           </div>
                         </div>
                       </TableCell>

@@ -7,7 +7,8 @@ import { ApplicationStatusBadge, DetailSkeleton, ErrorState, PageHeader } from '
 import { useApplication, useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { useParticipant } from '@/hooks/useParticipants';
 import { rememberApplication } from '@/lib/recentApplications';
-import { humanize, getApplicationTrackingId } from '@/lib/formatters';
+import { humanize } from '@/lib/formatters';
+import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { participantCrumb } from '@/lib/breadcrumbs';
 import { useTrailParent } from '@/components/layout/BreadcrumbTrail';
 
@@ -46,8 +47,8 @@ export default function ApplicationDetailPage() {
   if (isLoading) return <DetailSkeleton />;
   if (isError || !application) return <ErrorState message="Application not found or could not be loaded." onRetry={() => refetch()} />;
 
-  const memberId = application.resultingMemberId || participant?.member?.id;
-  const tracking = getApplicationTrackingId(application);
+  // P6: only the member this application created at Board approval (never a club affiliate or older record).
+  const memberId = application.status === 'Approved' ? application.resultingMemberId : null;
 
   return (
     <div>
@@ -59,20 +60,7 @@ export default function ApplicationDetailPage() {
               View participant: {participant?.displayName || 'Participant profile'}
             </Link>
             <span className="text-slate-400">&bull;</span>
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider ${
-                tracking.type === 'member'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                  : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'
-              }`}
-              title={
-                tracking.type === 'member'
-                  ? 'Official Permanent SCCI Member ID'
-                  : 'Official Application Request Tracking Reference (Replaces with Member ID upon Governance Approval)'
-              }
-            >
-              {tracking.label}: {tracking.id}
-            </span>
+            <ApplicationNumberBadge application={application} size="md" />
           </div>
         }
         actions={

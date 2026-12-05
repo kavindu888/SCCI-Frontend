@@ -146,43 +146,26 @@ export const applicationStatusLabel = (status) => APPLICATION_STATUS_LABELS[stat
 
 export const badgeClass = (status) => BADGE_COLORS[status] ?? 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25';
 
+/** P6: the request number of an application: the applicant's SCCI-A-YYYY-NNNN code, given at intake. */
+export const applicationRequestNo = (application) =>
+  application?.requestNo || application?.participant?.scciCode || null;
+
+/** P6: the member number, shown ONLY after Board approval (status Approved and a resulting member number). */
+export const applicationMemberNo = (application) =>
+  (application?.status === 'Approved' || application?.status === 'BoardApproved') &&
+  /^SCCI-M-/.test(application?.resultingMembershipNo || '')
+    ? application.resultingMembershipNo
+    : null;
+
 /**
- * Resolves the official SCCI lifecycle tracking identifier for a membership application:
- * - When pending (Draft, Submitted, UnderReview, CommitteeApproved, BoardPending):
- *     Returns Request ID (e.g. "SCCI-APP-2026-0114")
- * - When approved (Approved / ResultingMemberId assigned):
- *     Returns Permanent Member ID (e.g. "SCCI-M-2026-0114")
+ * The number to show for a membership application (P6 member number rule):
+ * - Draft, Under review, Pending further information, Committee approved and Not approved: the request number
+ *   SCCI-A-YYYY-NNNN only. A participant's other numbers (e.g. a club affiliate reference) are never used.
+ * - Board approved: the member number SCCI-M-YYYY-NNNN generated at that approval.
  */
 export function getApplicationTrackingId(application) {
-  if (!application) return { type: 'request', label: 'REQ ID', id: '' };
-
-  const isApproved =
-    application.status === 'Approved' ||
-    Boolean(application.resultingMemberId) ||
-    Boolean(application.resultingMembershipNo) ||
-    Boolean(application.participant?.membershipNo) ||
-    Boolean(application.member?.membershipNo);
-
-  const memberNo =
-    application.resultingMembershipNo ||
-    application.member?.membershipNo ||
-    application.participant?.membershipNo ||
-    null;
-
-  if (isApproved && memberNo) {
-    return {
-      type: 'member',
-      label: 'MEMBER ID',
-      id: memberNo,
-    };
-  }
-
-  // Request / Application Tracking ID during intake and approval governance
-  const reqNo = application.applicationNo || 'Not assigned';
-
-  return {
-    type: 'request',
-    label: 'REQ ID',
-    id: reqNo,
-  };
+  const requestNo = applicationRequestNo(application);
+  const memberNo = applicationMemberNo(application);
+  if (memberNo) return { type: 'member', label: 'MEMBER NO', id: memberNo, requestNo };
+  return { type: 'request', label: 'REQUEST NO', id: requestNo || 'Not assigned', requestNo };
 }

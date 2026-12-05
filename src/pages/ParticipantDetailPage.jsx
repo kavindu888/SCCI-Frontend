@@ -66,7 +66,8 @@ import {
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useParticipant, useToggleParticipantStatus, useDeleteRepresentative } from '@/hooks/useParticipants';
 import { useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
-import { formatDate, formatDateTime, humanize, getApplicationTrackingId } from '@/lib/formatters';
+import { formatDate, formatDateTime, humanize } from '@/lib/formatters';
+import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { cn } from '@/lib/utils';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
@@ -367,7 +368,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                   className="gap-1.5 text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-xs rounded-xl"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Upgrade to Chamber Member</span>
+                  <span>Apply for Chamber Membership</span>
                 </Button>
               )}
             </div>
@@ -553,10 +554,10 @@ export default function ParticipantDetailPage() {
                 size="sm"
                 onClick={() => setIsUpgradeModalOpen(true)}
                 className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs rounded-xl cursor-pointer"
-                title="Upgrade this Club Affiliate directly to Full Chamber Membership"
+                title="Start a Chamber membership application for this club affiliate"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Upgrade to Chamber Member</span>
+                <span>Apply for Chamber Membership</span>
               </Button>
             )}
 
@@ -646,7 +647,7 @@ export default function ParticipantDetailPage() {
                 </span>
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                This participant is registered via a specialized club forum. An operator can upgrade them directly to Full Chamber Membership with auto-filled profile details and permanent member number.
+                This participant is registered via a specialized club forum. An operator can start a Chamber membership application from the club record. The member number is generated only at Board approval.
               </p>
             </div>
           </div>
@@ -657,7 +658,7 @@ export default function ParticipantDetailPage() {
             className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs rounded-xl cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Upgrade to Chamber Member</span>
+            <span>Apply for Chamber Membership</span>
           </Button>
         </div>
       )}
@@ -1041,25 +1042,7 @@ export default function ParticipantDetailPage() {
                                 {humanize(a.categoryApplied)}
                               </p>
                               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                {(() => {
-                                  const tracking = getApplicationTrackingId(a);
-                                  return (
-                                    <span
-                                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider ${
-                                        tracking.type === 'member'
-                                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                                          : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'
-                                      }`}
-                                      title={
-                                        tracking.type === 'member'
-                                          ? 'Official Permanent SCCI Member ID'
-                                          : 'Official Application Request Tracking Reference (Replaces with Member ID upon Governance Approval)'
-                                      }
-                                    >
-                                      {tracking.label}: {tracking.id}
-                                    </span>
-                                  );
-                                })()}
+                                <ApplicationNumberBadge application={a} />
                                 {idx === 0 && (
                                   <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
                                     Latest
