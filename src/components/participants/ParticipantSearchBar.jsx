@@ -192,6 +192,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
 }
 
 const APPLICATION_STAGE_LABELS = {
+  Draft: 'Pending eligibility',
   UnderReview: 'Awaiting Committee',
   CommitteeApproved: 'Awaiting Board',
   NeedsMoreInformation: 'Pending further information',
@@ -207,6 +208,9 @@ export default function ParticipantSearchBar({ onSelect }) {
   // Dashboard "Awaiting decision" links: applicants in one review stage (P4b-12).
   const stageParam = searchParams.get('applicationStatus');
   const applicationStatus = APPLICATION_STAGE_LABELS[stageParam] ? stageParam : undefined;
+  // P6-8: Dashboard sector x scale cell (the same chamber-roll businesses the Dashboard counts).
+  const rollSector = searchParams.get('rollSector') || undefined;
+  const rollScale = searchParams.get('rollScale') || undefined;
 
   const [text, setText] = useState('');
   const debouncedSearch = useDebounce(text.trim(), 300);
@@ -238,11 +242,19 @@ export default function ParticipantSearchBar({ onSelect }) {
   };
 
   const activeFilterCount = countActiveFilters(filters);
-  const hasFilters = activeFilterCount > 0 || Boolean(debouncedSearch) || Boolean(applicationStatus);
+  const hasFilters = activeFilterCount > 0 || Boolean(debouncedSearch) || Boolean(applicationStatus) || Boolean(rollSector || rollScale);
 
   const clearApplicationStatus = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('applicationStatus');
+    setSearchParams(next);
+    setPage(1);
+  };
+
+  const clearRollCell = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('rollSector');
+    next.delete('rollScale');
     setSearchParams(next);
     setPage(1);
   };
@@ -269,6 +281,7 @@ export default function ParticipantSearchBar({ onSelect }) {
     setText('');
     setPage(1);
     if (applicationStatus) clearApplicationStatus();
+    if (rollSector || rollScale) clearRollCell();
   };
 
   const { data, isLoading, isError, isPlaceholderData, refetch } = useParticipantList(
@@ -287,6 +300,8 @@ export default function ParticipantSearchBar({ onSelect }) {
       gnDivision: filters.gnDivision,
       memberStatus: filters.memberStatus,
       applicationStatus,
+      rollSector,
+      rollScale,
     },
     { enabled: allowed }
   );
@@ -331,6 +346,8 @@ export default function ParticipantSearchBar({ onSelect }) {
           gnDivision: filters.gnDivision,
           memberStatus: filters.memberStatus,
           applicationStatus,
+          rollSector,
+          rollScale,
         };
       }
 
@@ -576,6 +593,23 @@ export default function ParticipantSearchBar({ onSelect }) {
                 type="button"
                 onClick={() => setText('')}
                 className="hover:text-blue-950 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
+          {(rollSector || rollScale) && (
+            <span
+              data-testid="roll-cell-chip"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-900 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800"
+            >
+              Chamber roll: {[rollSector, rollScale].filter(Boolean).join(' / ')}
+              <button
+                type="button"
+                onClick={clearRollCell}
+                aria-label="Remove sector and scale filter"
+                className="hover:text-amber-950 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>

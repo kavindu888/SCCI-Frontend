@@ -25,7 +25,9 @@ export const listParticipants = ({
   dsDivision,
   gnDivision,
   memberStatus,
-  applicationStatus, // UnderReview | CommitteeApproved | NeedsMoreInformation (dashboard "Awaiting decision")
+  applicationStatus, // Draft | UnderReview | CommitteeApproved | NeedsMoreInformation (dashboard "Awaiting decision")
+  rollSector, // P6-8: a Dashboard sector x scale cell (chamber-roll businesses)
+  rollScale,
 } = {}) =>
   client
     .get('/participants', {
@@ -45,6 +47,8 @@ export const listParticipants = ({
         ...(gnDivision && gnDivision !== 'All' ? { gnDivision } : {}),
         ...(memberStatus && memberStatus !== 'All' ? { memberStatus } : {}),
         ...(applicationStatus ? { applicationStatus } : {}),
+        ...(rollSector ? { rollSector } : {}),
+        ...(rollScale ? { rollScale } : {}),
       },
     })
     .then((r) => r.data);
@@ -135,8 +139,6 @@ export const upgradeToMember = (participantId, payload) =>
 export const purgeParticipant = (id, reason) =>
   client.post(`/participants/${id}/purge`, { reason }).then((r) => r.data);
 
-export const getPurgedRecords = () =>
-  client.get('/participants/purged-records').then((r) => r.data);
 
 
 export const deleteWingEnrollment = (participantId, wingCode) =>
