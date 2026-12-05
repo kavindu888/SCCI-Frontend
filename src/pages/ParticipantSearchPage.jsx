@@ -6,6 +6,7 @@ import { FormDialog } from '@/components/common/FormDialog';
 import IndividualParticipantForm from '@/components/participants/IndividualParticipantForm';
 import OrganisationParticipantForm from '@/components/participants/OrganisationParticipantForm';
 import ParticipantSearchBar from '@/components/participants/ParticipantSearchBar';
+import PendingDeactivationPanel from '@/components/members/PendingDeactivationPanel';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { PERMISSIONS } from '@/lib/permissions';
 
@@ -111,6 +112,7 @@ export default function ParticipantSearchPage() {
           );
         })}
       </nav>
+      {!deactivated && <PendingDeactivationPanel />}
       <ParticipantSearchBar />
     </div>
   );

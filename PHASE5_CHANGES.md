@@ -10,7 +10,7 @@ SCCI-Backend and SCCI-Frontend.
 | P5-0 Housekeeping and document rules | Done (backend + browser tests pass) |
 | P5-1 Settings engine | Done (backend + browser tests pass) |
 | P5-2 FeeService | Done (backend + browser tests pass) |
-| P5-3 Lifecycle engine | Remaining |
+| P5-3 Lifecycle engine | Done (backend + browser tests pass) |
 | P5-4 Youth Club settings | Remaining |
 | P5-5 Scale engine | Remaining |
 | P5-6 Chamber info and signatories | Remaining |
@@ -123,6 +123,60 @@ Migration `20261204170406_FeeEffectiveFrom` (adds only): `MembershipFeeSchedules
 Tests: `FeeServiceTests.cs` (no default, IsActive / EffectiveFrom, validation, Board approval bills 0 with the warning,
 BR-008 409), `WorkflowTests.cs`; browser `e2e-phase4/phase5-fees.spec.js`.
 
+## P5-3 Lifecycle engine
+
+- `Services/LifecycleEngine.cs` (`ILifecycleEngine`) is the one place that decides a member's status. Ladder: Active ->
+  Grace (after ValidUntil, for `gracePeriodDays`; 0 = none) -> Arrears (grace over, or an overdue membership bill) ->
+  Pending deactivation (`RequireAdminConfirmation`) or Deactivated (`Automatic`) once unpaid for
+  `deactivateAfterYearsUnpaid` years -> Deleted. Life Members (category LifeMember, role Lifetime or an active Life
+  Member wing) are skipped by billing and expiry. Closed (manual close) is left alone by the job.
+- Payment drives status: recording, issuing, editing or deleting a payment re-evaluates that member at once
+  (`OnPaymentChangedAsync`), up or down. A paid annual fee for a year at or after ValidUntil extends the membership per
+  `renewalAnchor` (FromPreviousExpiry: ValidUntil + validity years; FromPaymentDate: payment date + validity years when
+  lapsed); `Payments.validUntilBefore` remembers the old date so deleting / un-paying it gives the extension back.
+  `reactivationRule`: PayAllArrears (every overdue membership bill must be paid), PayCurrentYearOnly (only bills of the
+  current year count), AdminWaiver (a payment never re-activates a Deactivated / Pending member; an admin waiver does).
+- The job (hourly background service, `POST /internal/review-arrears` with the CRON_SECRET bearer, `POST
+  /api/members/review-arrears`, `POST /api/members/evaluate-lifecycle`, Admin Settings "Run lifecycle") only moves
+  members down by date: marks overdue bills, issues annual bills when `annualBillingEnabled` (fee from the FeeService,
+  0 + "Fee not configured" when none), then applies the ladder. `GET /api/members/lifecycle-preview` is the dry run.
+- `MemberStatusHistory` (memberId, participantId, from, to, reason, triggeredBy System/User, changedBy, paymentId, at) is
+  written on every change; a trigger refuses UPDATE / DELETE / TRUNCATE. `GET /api/members/{id}/status-history`;
+  `GET /api/participants/{id}` returns `statusHistory`, shown as the timeline on the Membership tab.
+- Pending deactivation: `GET /api/members/pending-deactivation`, `POST /api/members/{id}/confirm-deactivation` (Admin,
+  audited). Active Accounts shows a "Pending deactivation (n)" panel with one-click Confirm (admins).
+- Waivers: re-activating a member (`PATCH /participants/{id}/status`), `POST /members/{id}/reopen` and
+  `POST /members/{id}/renew` without a payment are admin waivers: Admin only (403 otherwise), reason required (400),
+  written to the history as "Admin waiver: <reason>". The UI asks for the reason.
+- Delete: reason required (400); with `allowDeleteOnlyWhenDeactivated` only a deactivated account (409 otherwise; the
+  Delete button is disabled on an active account). The protected `PurgedParticipantRecords` row now also stores the
+  last status, total paid and arrears; `DELETE /participants/purged-records/{id}` is removed and a trigger refuses
+  UPDATE / DELETE / TRUNCATE. The dashboard audit list is read-only and shows last status and dues.
+- One state: the Active / Deactivated lists follow `Participant.isActive`, which the engine keeps in step with the
+  member status (Deactivated / Closed = deactivated). The standing (badge, header, Membership tab, list rows) is derived
+  from the member status only (Grace / Arrears / Pending deactivation = "Active member · in grace period / in arrears /
+  pending deactivation"), no longer from dates.
+
+Backend files: `Services/LifecycleEngine.cs` (new), `Models/MemberStatusHistory.cs` (new), `Models/Member.cs`,
+`Models/PurgedParticipantRecord.cs`, `Data/ScciDbContext.cs`, `Services/MembershipLifecycleService.cs`,
+`Controllers/MembersController.cs`, `Controllers/ParticipantsController.cs`, `Controllers/InternalController.cs`,
+`Controllers/AdminSettingsController.cs`, `Services/DatabaseMigrator.cs`, `Program.cs`.
+Frontend files: `src/lib/lifecycle.js` (new), `src/components/members/MemberStatusTimeline.jsx` (new),
+`src/components/members/PendingDeactivationPanel.jsx` (new), `src/pages/ParticipantDetailPage.jsx`,
+`src/pages/ParticipantSearchPage.jsx`, `src/components/participants/ParticipantSearchBar.jsx`,
+`src/components/participants/MembershipStandingBadge.jsx`, `src/components/dashboard/PurgedAccountsAuditWidget.jsx`,
+`src/components/dashboard/DashboardAlertsWidget.jsx`, `src/components/members/CloseReopenControls.jsx`,
+`src/api/members.api.js`, `src/api/participants.api.js`, `src/hooks/useMembers.js`, `src/hooks/useParticipants.js`.
+
+Migration `20261204171920_LifecycleStatusHistory` (adds only): table `MemberStatusHistory` with index and protection
+triggers, `Payments.validUntilBefore`, `PurgedParticipantRecords.lastStatus/totalPaid/arrearsAmount` and its
+protection triggers.
+
+Tests: `LifecycleTests.cs` (grace 0/30/90, job moves down + history, 3 years unpaid in both modes + confirm, pay arrears
+-> Active with ValidUntil per anchor and the history, payment delete gives the extension back, waiver needs Admin +
+reason, delete only from Deactivated + protected record and history cannot be changed, standing follows the status);
+browser `e2e-phase4/phase5-lifecycle.spec.js`.
+
 ## How to run the tests
 
 - Backend: `dotnet build Scci.slnx` and `dotnet test Scci.slnx` (each test class uses its own throwaway database).
@@ -138,3 +192,7 @@ BR-008 409), `WorkflowTests.cs`; browser `e2e-phase4/phase5-fees.spec.js`.
 - A BR certificate that was stored only as an application document is migrated as an other document labelled
   "BR certificate (from application)"; it does not fill the business's BR slot until it is uploaded there.
 - `/internal/review-arrears` accepts POST only: a scheduler that called it with GET must switch to POST.
+- Members that the old job set to "Inactive" / "Arrears" keep that value until the engine moves them; they count as
+  Arrears (shown "Active member · in arrears"). Deactivated / deleted counts on the dashboard are not yet split by the
+  new statuses.
+- Re-activation and renewal prompts use the browser prompt dialog (functional only; the final UI is Phase 7).

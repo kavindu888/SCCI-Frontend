@@ -113,8 +113,9 @@ export const enroll = (participantId, payload) =>
 export const updateParticipant = (id, payload) =>
   client.put(`/participants/${id}`, payload).then((r) => r.data);
 
-export const toggleStatus = (id, isActive) =>
-  client.patch(`/participants/${id}/status`, { isActive }).then((r) => r.data);
+// P5-3: re-activating a member without a payment is an admin waiver and needs a reason.
+export const toggleStatus = (id, isActive, reason) =>
+  client.patch(`/participants/${id}/status`, { isActive, reason }).then((r) => r.data);
 
 export const updateBusinessProfile = (participantId, businessProfileId, payload) =>
   client.put(`/participants/${participantId}/business-profiles/${businessProfileId}`, payload).then((r) => r.data);
@@ -137,8 +138,6 @@ export const purgeParticipant = (id, reason) =>
 export const getPurgedRecords = () =>
   client.get('/participants/purged-records').then((r) => r.data);
 
-export const deletePurgedRecord = (id) =>
-  client.delete(`/participants/purged-records/${id}`).then((r) => r.data);
 
 export const deleteWingEnrollment = (participantId, wingCode) =>
   client.delete(`/participants/${participantId}/wing-enrollments/${wingCode}`).then((r) => r.data);

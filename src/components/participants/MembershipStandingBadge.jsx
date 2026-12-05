@@ -212,8 +212,15 @@ export function resolveAccountState(p) {
   switch (standing.key) {
     case 'active_member':
       return { key: 'active_member', text: 'Active member', detail: `Membership${suffix} in good standing.`, color: 'emerald', standing };
-    case 'renewal_overdue':
-      return { key: 'renewal_overdue', text: 'Active member · renewal overdue', detail: `Membership${suffix} renewal or subscription is overdue.`, color: 'amber', standing };
+    case 'renewal_overdue': {
+      // P5-3: the text follows the member status the lifecycle engine keeps (Grace, Arrears, Pending deactivation).
+      const status = (p?.member || p?.Member)?.status;
+      if (status === 'Grace')
+        return { key: 'renewal_overdue', text: 'Active member · in grace period', detail: `Membership${suffix} has expired and is in the grace period.`, color: 'amber', standing };
+      if (status === 'PendingDeactivation')
+        return { key: 'renewal_overdue', text: 'Active member · pending deactivation', detail: `Membership${suffix} is unpaid and waits for an admin to confirm its deactivation.`, color: 'amber', standing };
+      return { key: 'renewal_overdue', text: 'Active member · in arrears', detail: `Membership${suffix} renewal or subscription is overdue.`, color: 'amber', standing };
+    }
     case 'club_affiliate':
       return { key: 'club_affiliate', text: 'Active · club affiliate', detail: standing.subText, color: 'cyan', standing };
     case 'application_pending':

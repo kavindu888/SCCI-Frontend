@@ -45,7 +45,7 @@ export const useCloseMember = (memberId, { onSuccess } = {}) =>
 
 export const useReopenMember = (memberId, { onSuccess } = {}) =>
   useApiMutation({
-    mutationFn: () => membersApi.reopen(memberId),
+    mutationFn: (reason) => membersApi.reopen(memberId, reason),
     invalidate: refreshMember(memberId),
     success: 'Membership reopened',
     onSuccess,
@@ -61,7 +61,8 @@ export const useChangeRole = (memberId, { onSuccess } = {}) =>
 
 export const useRenewMember = (memberId, { onSuccess } = {}) =>
   useApiMutation({
-    mutationFn: (validityYears) => membersApi.renewMember(memberId, validityYears),
+    // P5-3: { validityYears, reason }: renewing without a payment is an admin waiver.
+    mutationFn: ({ validityYears, reason }) => membersApi.renewMember(memberId, validityYears, reason),
     invalidate: refreshMember(memberId),
     success: 'Membership renewed successfully',
     onSuccess,

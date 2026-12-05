@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Trash2,
-  AlertTriangle,
   Search,
   RefreshCw,
   Clock,
@@ -15,11 +14,9 @@ import {
   AlertCircle,
   X,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { LoadingButton } from '@/components/common/LoadingButton';
-import { getPurgedRecords, deletePurgedRecord } from '@/api/participants.api';
+import { getPurgedRecords } from '@/api/participants.api';
 import { formatDateTime, humanize } from '@/lib/formatters';
 
 export default function PurgedAccountsAuditWidget() {
@@ -29,9 +26,6 @@ export default function PurgedAccountsAuditWidget() {
   const [isExpanded, setIsExpanded] = useState(true);
 
   // Modal to permanently delete an audit record
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [selectedRecord, setSelectedRecord] = useState(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchRecords = async () => {
     setIsLoading(true);
@@ -63,27 +57,6 @@ export default function PurgedAccountsAuditWidget() {
         (r.category || '').toLowerCase().includes(q)
     );
   }, [records, searchTerm]);
-
-  const confirmDeleteAuditRecord = (record) => {
-    setSelectedRecord(record);
-    setDeleteModalOpen(true);
-  };
-
-  const handlePermanentDeleteAudit = async () => {
-    if (!selectedRecord) return;
-    setIsDeleting(true);
-    try {
-      await deletePurgedRecord(selectedRecord.id);
-      toast.success(`Audit log entry for "${selectedRecord.displayName}" permanently deleted.`);
-      setDeleteModalOpen(false);
-      setSelectedRecord(null);
-      fetchRecords();
-    } catch (err) {
-      toast.error(err?.response?.data?.error?.message || 'Failed to delete audit record');
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   return (
     <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
@@ -177,7 +150,7 @@ export default function PurgedAccountsAuditWidget() {
                     <th className="py-2.5 px-3">Category &amp; Identifier</th>
                     <th className="py-2.5 px-3">Reason / Justification for Deletion</th>
                     <th className="py-2.5 px-3">Purged By &amp; Timestamp</th>
-                    <th className="py-2.5 px-3 text-right">Purge Audit Record</th>
+                    <th className="py-2.5 px-3 text-right">Last Status &amp; Dues</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -218,17 +191,12 @@ export default function PurgedAccountsAuditWidget() {
                           <span>{formatDateTime(r.deletedAt)}</span>
                         </div>
                       </td>
+                      {/* P5-3: protected record (no one can delete it): last status, total paid, arrears at deletion. */}
                       <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => confirmDeleteAuditRecord(r)}
-                          className="h-7 px-2 text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
-                          title="Permanently remove this audit entry from the database"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete Record
-                        </Button>
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">{r.lastStatus ? humanize(r.lastStatus) : '—'}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Paid LKR {Number(r.totalPaid ?? 0).toLocaleString('en-US')} • Arrears LKR {Number(r.arrearsAmount ?? 0).toLocaleString('en-US')}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -239,54 +207,6 @@ export default function PurgedAccountsAuditWidget() {
         </CardContent>
       )}
 
-      {/* ========================================================================= */}
-      {/* CONFIRM PERMANENT DELETE OF AUDIT RECORD MODAL */}
-      {/* ========================================================================= */}
-      {deleteModalOpen && selectedRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Permanently Delete Audit Record?
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Confirm permanent removal of audit log entry
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-              You are about to completely remove the deletion audit log entry for{' '}
-              <strong>{selectedRecord.displayName}</strong> ({selectedRecord.identifier}). This will permanently erase any historical trace of this deletion from the database.
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDeleteModalOpen(false)}
-                className="rounded-xl text-xs cursor-pointer"
-              >
-                Cancel
-              </Button>
-              <LoadingButton
-                type="button"
-                loading={isDeleting}
-                onClick={handlePermanentDeleteAudit}
-                size="sm"
-                className="rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5 mr-1" /> Permanently Delete
-              </LoadingButton>
-            </div>
-          </div>
-        </div>
-      )}
     </Card>
   );
 }

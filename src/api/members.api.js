@@ -35,13 +35,21 @@ export const initializeParticipantBilling = (participantId) =>
 export const registerClubAffiliate = (payload) =>
   client.post('/participants/club-affiliate', payload).then((r) => r.data);
 
-export const close = (memberId, closedDate) =>
-  client.post(`/members/${memberId}/close`, closedDate ? { closedDate } : {}).then((r) => r.data);
+export const close = (memberId, closedDate, reason) =>
+  client.post(`/members/${memberId}/close`, { ...(closedDate ? { closedDate } : {}), reason }).then((r) => r.data);
 
-export const reopen = (memberId) => client.post(`/members/${memberId}/reopen`).then((r) => r.data);
+// P5-3: reopening or renewing without a payment is an admin waiver (Admin only, reason required).
+export const reopen = (memberId, reason) => client.post(`/members/${memberId}/reopen`, { reason }).then((r) => r.data);
 
-export const renewMember = (memberId, validityYears = 1) =>
-  client.post(`/members/${memberId}/renew`, { validityYears }).then((r) => r.data);
+export const renewMember = (memberId, validityYears = 1, reason) =>
+  client.post(`/members/${memberId}/renew`, { validityYears, reason }).then((r) => r.data);
+
+// P5-3: lifecycle engine.
+export const getStatusHistory = (memberId) => client.get(`/members/${memberId}/status-history`).then((r) => r.data);
+export const getPendingDeactivation = () => client.get('/members/pending-deactivation').then((r) => r.data);
+export const confirmDeactivation = (memberId, reason) =>
+  client.post(`/members/${memberId}/confirm-deactivation`, { reason }).then((r) => r.data);
+export const getLifecyclePreview = () => client.get('/members/lifecycle-preview').then((r) => r.data);
 
 export const changeRole = (memberId, role) =>
   client.patch(`/members/${memberId}/role`, { role }).then((r) => r.data);

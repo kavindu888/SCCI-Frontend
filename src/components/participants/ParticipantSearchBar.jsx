@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { activationRequest } from '@/lib/lifecycle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -167,9 +168,8 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
             className="text-xs h-7 gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 cursor-pointer"
             disabled={toggleStatus.isPending}
             onClick={() => {
-              if (window.confirm(`Activate account for "${p.displayName}"?`)) {
-                toggleStatus.mutate(true);
-              }
+              const request = activationRequest(p);
+              if (request) toggleStatus.mutate(request);
             }}
           >
             <Power className="h-3 w-3" />

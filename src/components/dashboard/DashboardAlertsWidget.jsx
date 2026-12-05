@@ -43,9 +43,11 @@ export default function DashboardAlertsWidget({ alerts }) {
   });
 
   const handleQuickRenew = (member) => {
-    if (window.confirm(`Renew membership for ${member.displayName} (#${member.membershipNo}) for another period?`)) {
+    // P5-3: renewing without a payment is an admin waiver and needs a reason (it is written to the status history).
+    const reason = window.prompt(`Renew ${member.displayName} (#${member.membershipNo}) without a payment (admin waiver). Reason:`);
+    if (reason?.trim()) {
       setRenewingId(member.memberId);
-      renewMutation.mutate({ memberId: member.memberId });
+      renewMutation.mutate({ memberId: member.memberId, reason: reason.trim() });
     }
   };
 

@@ -173,7 +173,11 @@ export const useUpdateParticipant = (id, { onSuccess, success = 'Participant det
 
 export const useToggleParticipantStatus = (id, { onSuccess } = {}) =>
   useApiMutation({
-    mutationFn: (isActive) => participantsApi.toggleStatus(id, isActive),
+    // Takes true / false, or { isActive, reason } (P5-3: the reason of an admin waiver).
+    mutationFn: (arg) =>
+      typeof arg === 'object' && arg !== null
+        ? participantsApi.toggleStatus(id, arg.isActive, arg.reason)
+        : participantsApi.toggleStatus(id, arg),
     invalidate: () => [
       ['participant', id],
       ['participant'],

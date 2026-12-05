@@ -19,6 +19,9 @@ import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
 import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
+import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
+import { useSettings } from '@/hooks/useSettings';
+import { activationRequest } from '@/lib/lifecycle';
 import OfficialDataSheetModal from '@/components/participants/OfficialDataSheetModal';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
@@ -442,6 +445,8 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               </span>
             </InfoItem>
           </dl>
+
+          <MemberStatusTimeline history={participant.statusHistory ?? []} />
         </CardContent>
       </Card>
     </div>
@@ -489,6 +494,7 @@ export default function ParticipantDetailPage() {
     },
   });
   const deleteRepMutation = useDeleteRepresentative(id);
+  const { value: lifecycle } = useSettings('Lifecycle');
   const deleteDraftAppMutation = useDeleteDraftApplication(undefined, {
     onSuccess: () => refetch(),
   });
@@ -525,6 +531,8 @@ export default function ParticipantDetailPage() {
   const isClubAffiliate = standing.key === 'club_affiliate';
   // Account actions (edit, activate/deactivate, upgrade, uploads, delete): Admin and Membership Officer only.
   const canManage = can(PERMISSIONS.Participant.Register);
+  // P5-3: with allowDeleteOnlyWhenDeactivated an account is deleted only from Deactivated Accounts.
+  const deleteBlocked = lifecycle?.allowDeleteOnlyWhenDeactivated !== false && participant.isActive !== false;
 
   return (
     <div>
@@ -589,9 +597,10 @@ export default function ParticipantDetailPage() {
               className={cn("h-8 text-xs gap-1.5", participant.isActive !== false ? "text-amber-600 hover:text-amber-700 hover:bg-amber-50" : "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50")}
               onClick={() => {
                 const targetStatus = participant.isActive === false;
-                if (window.confirm(`Are you sure you want to ${targetStatus ? 'activate' : 'deactivate'} participant "${participant.displayName}"?`)) {
-                  toggleStatusMutation.mutate(targetStatus);
-                }
+                const request = targetStatus
+                  ? activationRequest(participant)
+                  : window.confirm(`Are you sure you want to deactivate participant "${participant.displayName}"?`) && { isActive: false };
+                if (request) toggleStatusMutation.mutate(request);
               }}
               disabled={toggleStatusMutation.isPending}
             >
@@ -607,11 +616,12 @@ export default function ParticipantDetailPage() {
               variant="outline"
               size="sm"
               className="h-8 text-xs gap-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 font-semibold cursor-pointer"
+              disabled={deleteBlocked}
               onClick={() => {
                 setDeleteReason('');
                 setDeleteModalOpen(true);
               }}
-              title="Permanently purge participant from the database"
+              title={deleteBlocked ? 'Only a deactivated account can be deleted. Deactivate it first.' : 'Permanently purge participant from the database'}
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-600" />
               <span>Delete</span>
