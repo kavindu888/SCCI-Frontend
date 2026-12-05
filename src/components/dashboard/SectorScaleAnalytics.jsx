@@ -14,10 +14,19 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import SectorDonutChart from './SectorDonutChart';
+import { useSettings } from '@/hooks/useSettings';
 
 export default function SectorScaleAnalytics({ sectorDistribution, matrix, scaleBreakdown }) {
   const [hoveredScaleTier, setHoveredScaleTier] = useState(null);
   const [hoveredCell, setHoveredCell] = useState(null); // { sector, scale, count }
+  // P5-5: tier limits come from the Scale settings (default group); counts are the tiers the scale engine stored.
+  const { value: scale } = useSettings('Scale');
+  const limits = scale?.thresholds?.[scale?.defaultGroup];
+  const range = (lower, upper, unit, fmt = (v) => v) =>
+    !limits ? '…' : upper ? `${lower ? `${fmt(lower)} – ` : 'Up to '}${fmt(upper)} ${unit}` : `Above ${fmt(lower)} ${unit}`;
+  const mn = (v) => `${v}M LKR`;
+  const staffOf = (lo, hi) => range(lo && limits?.[lo]?.maxEmployees, hi && limits?.[hi]?.maxEmployees, 'Employees');
+  const turnoverOf = (lo, hi) => range(lo && limits?.[lo]?.maxTurnoverMillions, hi && limits?.[hi]?.maxTurnoverMillions, 'Turnover', mn);
 
   const rows = matrix ?? [
     { sector: 'Manufacturing', small: 0, medium: 0, large: 0, extraLarge: 0, total: 0 },
@@ -29,7 +38,8 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
   const colMediumTotal = rows.reduce((acc, r) => acc + (r.medium || 0), 0);
   const colLargeTotal = rows.reduce((acc, r) => acc + (r.large || 0), 0);
   const colExtraLargeTotal = rows.reduce((acc, r) => acc + (r.extraLarge || 0), 0);
-  const grandTotal = colSmallTotal + colMediumTotal + colLargeTotal + colExtraLargeTotal || 9;
+  const colMicroTotal = rows.reduce((acc, r) => acc + (r.micro || 0), 0);
+  const grandTotal = colMicroTotal + colSmallTotal + colMediumTotal + colLargeTotal + colExtraLargeTotal;
 
   // Sector breakdown stats
   const mfg = sectorDistribution?.manufacturing?.count ?? 0;
@@ -50,11 +60,11 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
       );
       if (match) return match.count || 0;
     }
-    if (code === 'small') return colSmallTotal || 7;
-    if (code === 'medium') return colMediumTotal || 1;
-    if (code === 'large') return colLargeTotal || 1;
-    if (code === 'extra') return colExtraLargeTotal || 0;
-    if (code === 'micro') return 4;
+    if (code === 'small') return colSmallTotal;
+    if (code === 'medium') return colMediumTotal;
+    if (code === 'large') return colLargeTotal;
+    if (code === 'extra') return colExtraLargeTotal;
+    if (code === 'micro') return colMicroTotal;
     return 0;
   };
 
@@ -63,7 +73,7 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
   const mediumCount = getCountForScale('medium');
   const largeCount = getCountForScale('large');
   const extraLargeCount = getCountForScale('extra');
-  const totalScaleCount = microCount + smallCount + mediumCount + largeCount + extraLargeCount || 9;
+  const totalScaleCount = microCount + smallCount + mediumCount + largeCount + extraLargeCount;
 
   const getPct = (cnt) =>
     totalScaleCount > 0 ? Number(((cnt / totalScaleCount) * 100).toFixed(1)) : 0;
@@ -75,8 +85,8 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
       code: 'micro',
       count: microCount,
       pct: getPct(microCount),
-      staff: '< 10 Employees',
-      turnover: '< 15M LKR Turnover',
+      staff: staffOf(null, 'micro'),
+      turnover: turnoverOf(null, 'micro'),
       barColor: 'bg-gradient-to-r from-sky-500 to-blue-500',
       badgeColor: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-sky-200 dark:border-sky-800',
       dotColor: 'bg-sky-500',
@@ -86,8 +96,8 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
       code: 'small',
       count: smallCount,
       pct: getPct(smallCount),
-      staff: '10 – 50 Employees',
-      turnover: '15M – 250M LKR Turnover',
+      staff: staffOf('micro', 'small'),
+      turnover: turnoverOf('micro', 'small'),
       barColor: 'bg-gradient-to-r from-blue-600 to-indigo-600',
       badgeColor: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300 border-blue-200 dark:border-blue-800',
       dotColor: 'bg-blue-600',
@@ -97,8 +107,8 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
       code: 'medium',
       count: mediumCount,
       pct: getPct(mediumCount),
-      staff: '50 – 300 Employees',
-      turnover: '250M – 750M LKR Turnover',
+      staff: staffOf('small', 'medium'),
+      turnover: turnoverOf('small', 'medium'),
       barColor: 'bg-gradient-to-r from-indigo-600 to-blue-700',
       badgeColor: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
       dotColor: 'bg-indigo-600',
@@ -108,8 +118,8 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
       code: 'large',
       count: largeCount,
       pct: getPct(largeCount),
-      staff: '300 – 500 Employees',
-      turnover: '750M – 1.5B LKR Turnover',
+      staff: staffOf('medium', 'large'),
+      turnover: turnoverOf('medium', 'large'),
       barColor: 'bg-gradient-to-r from-slate-600 to-slate-800 dark:from-slate-500 dark:to-slate-700',
       badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
       dotColor: 'bg-slate-600 dark:bg-slate-400',
@@ -119,8 +129,8 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
       code: 'extra-large',
       count: extraLargeCount,
       pct: getPct(extraLargeCount),
-      staff: '> 500 Employees',
-      turnover: '> 1.5B LKR Turnover',
+      staff: staffOf('large', null),
+      turnover: turnoverOf('large', null),
       barColor: 'bg-gradient-to-r from-emerald-600 to-teal-600',
       badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
       dotColor: 'bg-emerald-600',
@@ -451,7 +461,7 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
                   </th>
                   <th className="py-4 px-4 text-center">
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold">
-                      Small Scale
+                      Micro &amp; Small
                     </span>
                   </th>
                   <th className="py-4 px-4 text-center">
@@ -496,7 +506,7 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
                           : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                       )}
                     >
-                      {r.small ?? 0}
+                      {(r.micro ?? 0) + (r.small ?? 0)}
                     </td>
 
                     {/* Medium Scale Cell with Hover */}
@@ -543,7 +553,7 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
 
                     {/* Sector Total Cell */}
                     <td className="py-4 px-5 text-right font-mono font-black text-slate-900 dark:text-white">
-                      {r.total ?? ((r.small || 0) + (r.medium || 0) + (r.large || 0) + (r.extraLarge || 0))}
+                      {r.total ?? ((r.micro || 0) + (r.small || 0) + (r.medium || 0) + (r.large || 0) + (r.extraLarge || 0))}
                     </td>
                   </tr>
                 ))}
@@ -554,7 +564,7 @@ export default function SectorScaleAnalytics({ sectorDistribution, matrix, scale
                     Total Enterprise Count
                   </td>
                   <td className="py-4 px-4 text-center font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                    {colSmallTotal}
+                    {colMicroTotal + colSmallTotal}
                   </td>
                   <td className="py-4 px-4 text-center font-mono text-blue-600 dark:text-sky-400 font-bold">
                     {colMediumTotal}

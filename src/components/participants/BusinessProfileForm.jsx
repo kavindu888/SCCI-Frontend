@@ -16,41 +16,14 @@ import CustomizableSelectField from '@/components/common/CustomizableSelectField
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
-import { useScaleThresholds } from '@/hooks/useAdminSettings';
+import { useQuery } from '@tanstack/react-query';
+import { classifyScale } from '@/api/scale.api';
 import { SECTOR_GROUPS } from '@/lib/enums';
 import { REGISTRATION_TYPES, SECTORS } from '@/lib/clientForm';
 import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { businessProfileSchema } from '@/schemas/businessProfile.schema';
 import { DOCUMENT_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
-
-function calculateEnterpriseScale(turnoverMillions, employeeCount, sectorGroup, thresholds) {
-  const turnover = Number(turnoverMillions) || 0;
-  const count = Number(employeeCount) || 0;
-  if (turnover <= 0 && count <= 0) return null;
-
-  const config = thresholds || {
-    manufacturing: { extraLargeTurnover: 1500, extraLargeEmployees: 500, largeTurnover: 750, largeEmployees: 300, mediumTurnover: 250, mediumEmployees: 50 },
-    service: { extraLargeTurnover: 1000, extraLargeEmployees: 300, largeTurnover: 500, largeEmployees: 200, mediumTurnover: 150, mediumEmployees: 30 },
-    trading: { extraLargeTurnover: 1200, extraLargeEmployees: 200, largeTurnover: 600, largeEmployees: 100, mediumTurnover: 200, mediumEmployees: 25 },
-  };
-
-  const sector = (sectorGroup || 'service').trim().toLowerCase();
-  let t;
-  if (sector.includes('manufacturing') || sector.includes('industrial') || sector.includes('mining') || sector.includes('gem')) {
-    t = config.manufacturing || config.Manufacturing;
-  } else if (sector.includes('trade') || sector.includes('trading') || sector.includes('wholesale') || sector.includes('retail') || sector.includes('commerce')) {
-    t = config.trading || config.Trading;
-  } else {
-    t = config.service || config.Service;
-  }
-
-  if (turnover >= (t?.extraLargeTurnover ?? 1500) || count >= (t?.extraLargeEmployees ?? 500)) return 'Extra Large';
-  if (turnover >= (t?.largeTurnover ?? 750) || count >= (t?.largeEmployees ?? 300)) return 'Large';
-  if (turnover >= (t?.mediumTurnover ?? 250) || count >= (t?.mediumEmployees ?? 50)) return 'Medium';
-  if (turnover < 15 && count < 10) return 'Micro';
-  return 'Small';
-}
 
 const EMPTY = {
   businessName: '', tradingName: '',
@@ -140,7 +113,6 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
   const isFuture = form.watch('isFuture');
   const isManualOverride = form.watch('isManualScaleOverride');
 
-  const { data: scaleThresholds } = useScaleThresholds();
 
   // P4c-3: the total employees and the turnover in millions follow the detailed numbers (as the API does).
   const employeeParts = form.watch(EMPLOYEE_FIELDS.map(([key]) => key));
@@ -158,9 +130,20 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
   const currentSector = form.watch('sector');
   const sectorChoices = currentSector && !SECTORS.includes(currentSector) ? [...SECTORS, currentSector] : SECTORS;
 
-  const calculatedScale = useMemo(() => {
-    return calculateEnterpriseScale(turnover, employees, sectorGroup, scaleThresholds);
-  }, [turnover, employees, sectorGroup, scaleThresholds]);
+  // P5-5: the preview comes from the one scale engine (POST /api/scale/classify), the same as the saved value.
+  const scaleInput = {
+    turnoverMillions: turnover === '' || turnover == null ? null : Number(turnover),
+    employees: employees === '' || employees == null ? null : Number(employees),
+    sector: currentSector || null,
+    sectorGroup: sectorGroup || null,
+  };
+  const { data: scaleResult } = useQuery({
+    queryKey: ['scale', 'classify', scaleInput],
+    queryFn: () => classifyScale(scaleInput),
+    enabled: scaleInput.turnoverMillions != null || scaleInput.employees != null,
+    staleTime: 30_000,
+  });
+  const calculatedScale = scaleInput.turnoverMillions != null || scaleInput.employees != null ? scaleResult?.tier ?? null : null;
 
   useEffect(() => {
     if (!isManualOverride) {
@@ -471,7 +454,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
               </div>
             )}
             <p className="text-[10px] text-slate-400 leading-tight">
-              Auto-evaluated dynamically based on turnover, headcount &amp; sector group thresholds in Admin Settings.
+              <span data-testid="scale-explanation">{scaleResult?.explanation || 'Auto-evaluated from turnover, headcount and the sector group (Admin Settings → Enterprise Scale).'}</span>
             </p>
           </div>
         </div>

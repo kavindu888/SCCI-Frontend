@@ -14,14 +14,7 @@ export const toggleFeeSchedule = (category, year) =>
 export const deleteFeeSchedule = (category, year) =>
   client.delete(`/admin/settings/fees/schedule/${category}/${year}`).then((res) => res.data);
 
-export const getScaleThresholds = () =>
-  client.get('/admin/settings/scale-thresholds').then((res) => res.data);
-
-export const updateScaleThresholds = (payload) =>
-  client.put('/admin/settings/scale-thresholds', payload).then((res) => res.data);
-
-export const recalculateScale = () =>
-  client.post('/admin/settings/scale-thresholds/recalculate').then((res) => res.data);
+// P5-5: scale thresholds are the Scale settings section (src/api/settings.api.js) and the engine (src/api/scale.api.js).
 
 export const evaluateLifecycle = () =>
   client.post('/admin/settings/evaluate-lifecycle').then((res) => res.data);

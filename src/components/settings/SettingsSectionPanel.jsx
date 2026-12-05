@@ -184,8 +184,10 @@ function HistoryPanel({ section }) {
 /**
  * section: settings section name. fields: [{ path, label, type, options, min, max, help, wide }].
  * warning(value) returns a message to show above the form (e.g. "not configured"). countLabels: { countKey: label }.
+ * confirmAfterPreview (P5-5): Edit -> Preview impact -> Confirm: saving is possible only after a valid preview of the
+ * current values. onSaved(saved) runs after a successful save.
  */
-export default function SettingsSectionPanel({ section, title, description, icon: Icon, fields, warning, countLabels = {}, children }) {
+export default function SettingsSectionPanel({ section, title, description, icon: Icon, fields, warning, countLabels = {}, children, confirmAfterPreview = false, onSaved }) {
   const settings = useSettings(section);
   const save = useSaveSettings(section);
   const preview = usePreviewSettings(section);
@@ -229,7 +231,8 @@ export default function SettingsSectionPanel({ section, title, description, icon
         toast.error(n === 1 ? Object.values(check.errors)[0] : `${n} settings need correcting.`);
         return;
       }
-      await save.mutateAsync({ value: draft, reason, version: settings.version });
+      const saved = await save.mutateAsync({ value: draft, reason, version: settings.version });
+      onSaved?.(saved);
       setErrors({});
       setReason('');
       setPreviewResult(null);
@@ -278,7 +281,7 @@ export default function SettingsSectionPanel({ section, title, description, icon
                 ),
               )}
             </div>
-            {children?.({ draft, change, errors })}
+            {children?.({ draft, change, errors, setDraft: (d) => { setDraft(d); setPreviewResult(null); } })}
             <div>
               <label htmlFor={`reason-${section}`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 Reason for the change (optional, kept in the change history)
@@ -320,8 +323,15 @@ export default function SettingsSectionPanel({ section, title, description, icon
               <LoadingButton type="button" variant="outline" size="sm" className="gap-1.5 text-xs" loading={preview.isPending} onClick={onPreview}>
                 <Eye className="h-3.5 w-3.5" /> Preview impact
               </LoadingButton>
-              <LoadingButton type="submit" size="sm" className="gap-1.5 text-xs" loading={save.isPending} disabled={!dirty}>
-                <Save className="h-3.5 w-3.5" /> Save
+              <LoadingButton
+                type="submit"
+                size="sm"
+                className="gap-1.5 text-xs"
+                loading={save.isPending}
+                disabled={!dirty || (confirmAfterPreview && !previewResult?.valid)}
+                title={confirmAfterPreview && !previewResult?.valid ? 'Preview the impact first' : undefined}
+              >
+                <Save className="h-3.5 w-3.5" /> {confirmAfterPreview ? 'Confirm and save' : 'Save'}
               </LoadingButton>
             </div>
             {showHistory && <HistoryPanel section={section} />}

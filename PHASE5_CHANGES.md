@@ -12,7 +12,7 @@ SCCI-Backend and SCCI-Frontend.
 | P5-2 FeeService | Done (backend + browser tests pass) |
 | P5-3 Lifecycle engine | Done (backend + browser tests pass) |
 | P5-4 Youth Club settings | Done (backend + browser tests pass) |
-| P5-5 Scale engine | Remaining |
+| P5-5 Scale engine | Done (backend + browser tests pass) |
 | P5-6 Chamber info and signatories | Remaining |
 | P5-7 Admin Settings UI | Remaining |
 | P5-8 Tests + this document | Remaining |
@@ -196,6 +196,43 @@ Frontend files: `src/components/participants/WingEnrollmentForm.jsx`, `SpecialWi
 Tests: `YouthClubTests.cs` (36 refused / 35 accepted with max 35, under-age refused, alumni not checked, DOB edit
 checked, FlagOnly vs MoveToAlumni); browser `e2e-phase4/phase5-youth.spec.js` (API refuses 36, form and dashboard say 35).
 
+## P5-5 Enterprise scale engine
+
+- `Services/BusinessScaleEngine.cs` is the ONE engine, driven by the Scale settings: tiers Micro, Small, Medium, Large,
+  Extra Large; groups Manufacturing, Services, Trading; upper limits (turnover LKR Mn, employees) per group and tier
+  (above Large = Extra Large); the group comes from the admin-editable sector -> group table (exact match, no keyword
+  matching; a sector not listed uses `defaultGroup`); `criteriaRule` HigherOf / LowerOf / TurnoverPrevails, explained in
+  plain words on screen and in every result (`explanation`). Defaults are the National SME framework values marked
+  "to be confirmed by the chamber" (`toBeConfirmed`, shown as a warning). Validation: every limit must be above the
+  previous tier's, no blanks or negatives (400 with `error.fields`).
+- `POST /api/scale/classify` `{ turnoverMillions, employees, sector, sectorGroup }` -> `{ tier, group, criteriaRule,
+  turnoverTier, employeeTier, rulesVersion, explanation }`. The business form preview and the Admin simulator call it;
+  saving / editing a business profile and the club-affiliate upgrade use the same engine. The old frontend classifier
+  (`calculateEnterpriseScale`), the Admin page copy, the backend `ClassifySize` copy, the dashboard keyword grouping and
+  the old `/api/admin/settings/scale-thresholds` endpoints are removed.
+- Save flow: Edit -> Preview impact ("Businesses that will change tier: N", samples "Name: Small -> Medium") -> Confirm
+  and save (enabled only after a valid preview). The save is a new settings version (change history); a background job
+  (`ScaleRecalculationService`) then re-classifies every business that is not a manual override and stamps
+  `BusinessProfiles.scaleRulesVersion` and `classifiedAt`. `GET /api/scale/status` shows the job and the stored tier
+  counts. Manual overrides are never changed.
+- Dashboard: sector groups from the same map, tier counts are the stored tiers (no fallback numbers); the tier cards show
+  the limits from the settings (default group); the matrix counts Micro with Small ("Micro & Small").
+
+Backend files: `Services/BusinessScaleEngine.cs` (rewritten), `Controllers/ScaleController.cs` (new),
+`Controllers/SettingsController.cs`, `Controllers/ParticipantsController.cs`, `Controllers/AdminSettingsController.cs`,
+`Controllers/DashboardController.cs`, `Models/Participant.cs`, `Program.cs`, `Services/DatabaseMigrator.cs`.
+Frontend files: `src/components/settings/ScaleSettingsPanel.jsx` (new), `src/api/scale.api.js` (new),
+`src/components/settings/SettingsSectionPanel.jsx` (confirmAfterPreview), `src/pages/AdminSettingsPage.jsx`,
+`src/components/participants/BusinessProfileForm.jsx`, `src/components/dashboard/SectorScaleAnalytics.jsx`,
+`src/api/adminSettings.api.js`, `src/hooks/useAdminSettings.js`.
+
+Migration `20261205142256_BusinessScaleVersion` (adds only): `BusinessProfiles.scaleRulesVersion`, `classifiedAt`.
+
+Tests: `ScaleTests.cs` (criteria rules, sector map without keywords, increasing / negative validation, non-admin 403,
+preview count = businesses changed after confirm, version stamped, override untouched, classify = stored tier);
+`RoleTests.cs` now uses `evaluate-lifecycle` for the admin-only settings action; browser
+`e2e-phase4/phase5-scale.spec.js`.
+
 ## How to run the tests
 
 - Backend: `dotnet build Scci.slnx` and `dotnet test Scci.slnx` (each test class uses its own throwaway database).
@@ -214,6 +251,8 @@ checked, FlagOnly vs MoveToAlumni); browser `e2e-phase4/phase5-youth.spec.js` (A
 - Members that the old job set to "Inactive" / "Arrears" keep that value until the engine moves them; they count as
   Arrears (shown "Active member · in arrears"). Deactivated / deleted counts on the dashboard are not yet split by the
   new statuses.
+- Existing businesses keep their stored tier until the first Scale save (or an edit of the business) re-classifies them
+  with the engine; bulk import does not create business profiles, so it has nothing to classify.
 - Youth age is checked only when a date of birth is on file (a youth enrolment without one is accepted). The youth
   "age category" bands of the client form (Under 25, 25-30, 31-40) are form values and are unchanged.
 - Re-activation and renewal prompts use the browser prompt dialog (functional only; the final UI is Phase 7).

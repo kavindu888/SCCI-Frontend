@@ -7,15 +7,11 @@ import {
   getFeeSettings,
   updateFeeSettings,
   deleteFeeSchedule,
-  getScaleThresholds,
-  updateScaleThresholds,
-  recalculateScale,
   evaluateLifecycle,
 } from '@/api/adminSettings.api';
 
 export const ADMIN_SETTINGS_KEY = ['admin', 'settings'];
 export const FEE_SETTINGS_KEY = ['admin', 'settings', 'fees'];
-export const SCALE_THRESHOLDS_KEY = ['admin', 'settings', 'scale-thresholds'];
 
 export function useAdminSettings(options = {}) {
   return useQuery({
@@ -45,50 +41,6 @@ export function useUpdateAdminSettings(options = {}) {
     },
     onError: (err) => {
       const msg = err.response?.data?.error?.message || err.message || 'Failed to update admin settings';
-      toast.error(msg);
-      options.onError?.(err);
-    },
-  });
-}
-
-export function useScaleThresholds(options = {}) {
-  return useQuery({
-    queryKey: SCALE_THRESHOLDS_KEY,
-    queryFn: getScaleThresholds,
-    ...options,
-  });
-}
-
-export function useUpdateScaleThresholds(options = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateScaleThresholds,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: SCALE_THRESHOLDS_KEY });
-      queryClient.invalidateQueries({ queryKey: ADMIN_SETTINGS_KEY });
-      queryClient.invalidateQueries({ queryKey: ['participants'] });
-      toast.success(data.message || `Thresholds updated and ${data.updatedBusinessesCount || 0} business(es) recalculated!`);
-      options.onSuccess?.(data);
-    },
-    onError: (err) => {
-      const msg = err.response?.data?.error?.message || err.message || 'Failed to update scale thresholds';
-      toast.error(msg);
-      options.onError?.(err);
-    },
-  });
-}
-
-export function useRecalculateScale(options = {}) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: recalculateScale,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['participants'] });
-      toast.success(data.message || `Successfully recalculated ${data.updatedCount || 0} business(es)!`);
-      options.onSuccess?.(data);
-    },
-    onError: (err) => {
-      const msg = err.response?.data?.error?.message || err.message || 'Failed to recalculate scale';
       toast.error(msg);
       options.onError?.(err);
     },
