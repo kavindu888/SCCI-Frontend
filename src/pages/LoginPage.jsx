@@ -41,7 +41,9 @@ export default function LoginPage({ onLogin, setToken }) {
   }, []);
 
   // P7b-5: the login page follows the saved light / dark theme (ThemeProvider sets the html class).
-  const { isDark } = useContext(ThemeContext);
+  // The login page always uses the dark look; the light / dark choice applies to the Dashboard and the pages inside only.
+  useContext(ThemeContext);
+  const isDark = true;
   const ink = isDark ? 'text-white' : 'text-[#0F1B3D]';
   const softShadow = isDark ? { textShadow: '0 1px 3px rgba(0,0,0,0.85)' } : undefined;
   const field = isDark
