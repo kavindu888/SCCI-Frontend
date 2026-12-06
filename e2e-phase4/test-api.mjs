@@ -25,7 +25,8 @@ execFileSync('dotnet', ['build', join(backend, 'Scci.MembershipApi.csproj'), '--
 const dll = join(artifacts, 'bin', 'Scci.MembershipApi', 'debug', 'Scci.MembershipApi.dll');
 const run = (...args) => execFileSync('dotnet', [dll, ...args], { env, cwd: backend, stdio: 'inherit' });
 run('migrate', '--create-database');
-run('seed-demo');
+if (process.env.E2E_SEED === 'full') run('seed-demo', '--full'); // the full seed includes the standard demo data
+else run('seed-demo');
 
 console.log(`Test API on http://localhost:${port} (database ${db})`);
 const api = spawn('dotnet', [dll, '--urls', `http://localhost:${port}`], { env, cwd: backend, stdio: 'inherit' });
