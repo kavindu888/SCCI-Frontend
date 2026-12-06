@@ -8,29 +8,25 @@ export const ThemeContext = createContext({
 });
 
 export function ThemeProvider({ children }) {
+  // P7a-1: the choice persists across sessions (localStorage). Dark is the default for a first visit.
   const [theme, setThemeState] = useState(() => {
-    // Always start in dark mode unless the user EXPLICITLY switched to light in this session.
-    // We use sessionStorage so every NEW browser session resets to dark — no stale localStorage
-    // from old test sessions ever causes a white-flash or wrong theme on load.
-    const sessionTheme = sessionStorage.getItem('scci_session_theme');
-    if (sessionTheme === 'light') return 'light';
-    // Enforce dark and clear any stale localStorage override
-    localStorage.setItem('scci_theme', 'dark');
-    return 'dark';
+    try {
+      return localStorage.getItem('scci_theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
   });
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else {
-      root.classList.add('light');
-      root.classList.remove('dark');
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme !== 'dark');
+    root.style.colorScheme = theme;
+    try {
+      localStorage.setItem('scci_theme', theme);
+    } catch {
+      /* storage blocked: the theme still applies for this page */
     }
-    // Use sessionStorage so theme survives navigation but resets on new browser session → always dark by default
-    sessionStorage.setItem('scci_session_theme', theme);
-    localStorage.setItem('scci_theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {
