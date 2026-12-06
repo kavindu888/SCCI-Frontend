@@ -14,6 +14,7 @@ import { RowActions } from '@/components/common/RowActions';
 import QuickApprovalDialog from '@/components/applications/QuickApprovalDialog';
 import { AuditLogGroups } from '@/components/applications/ApplicationWorkflow';
 import BusinessProfileForm from '@/components/participants/BusinessProfileForm';
+import FamilySuccessionCard from '@/components/participants/FamilySuccessionCard';
 import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
@@ -771,6 +772,7 @@ export default function ParticipantDetailPage() {
         </TabsContent>
 
         <TabsContent value="profile">
+          <FamilySuccessionCard participant={participant} />
           <ProfileTab participant={participant} />
         </TabsContent>
 

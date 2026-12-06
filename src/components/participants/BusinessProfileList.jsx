@@ -1,3 +1,5 @@
+import { HandoverNotes, RecordHandover, TakenOverList } from '@/components/participants/BusinessHandovers';
+import { useHandovers } from '@/hooks/useFamily';
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, Pencil, Trash2, Eye, Download, CheckCircle2, Lock, Unlock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -540,6 +542,7 @@ export default function BusinessProfileList({ participantId, profiles }) {
   const [expanded, setExpanded] = useState(() => new Set());
   const [previewDoc, setPreviewDoc] = useState(null);
   const deleteMutation = useDeleteBusinessProfile(participantId);
+  const { data: handovers = [] } = useHandovers(participantId); // P8-4
 
   const toggle = (id) =>
     setExpanded((prev) => {
@@ -549,12 +552,20 @@ export default function BusinessProfileList({ participantId, profiles }) {
       return next;
     });
 
+  const takenOver = handovers.filter((h) => h.direction === 'TakenOver');
+
   if (!profiles?.length) {
-    return <EmptyState title="No businesses yet" description="Add the enterprises this participant operates." />;
+    return (
+      <>
+        <TakenOverList rows={takenOver} />
+        <EmptyState title="No businesses yet" description="Add the enterprises this participant operates." />
+      </>
+    );
   }
 
   return (
     <>
+      <TakenOverList rows={takenOver} />
       <Table>
       <TableHeader>
         <TableRow>
@@ -593,6 +604,7 @@ export default function BusinessProfileList({ participantId, profiles }) {
                     </Chip>
                   )}
                 </div>
+                <HandoverNotes participantId={participantId} rows={handovers.filter((h) => h.direction === 'HandedOver' && h.businessProfileId === p.id)} />
                 {p.tradingName && p.tradingName !== p.businessName && (
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Trading as: {p.tradingName}
@@ -651,6 +663,9 @@ export default function BusinessProfileList({ participantId, profiles }) {
                     profile={p}
                     onPreviewDoc={setPreviewDoc}
                   />
+                  <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-4 py-3">
+                    <RecordHandover participantId={participantId} businessId={p.id} />
+                  </div>
                 </TableCell>
               </TableRow>
             )}
