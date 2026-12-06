@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { ADMIN_PASSWORD, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
 
 // Phase 7b (visual rebuild, part 2): content and console errors, light and dark. Screenshots only on failure.
 
@@ -169,7 +169,7 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
   const errors = await openAs(page, token);
   const expectations = {
     profile: /Save Profile Changes/,
-    security: /Security Policy Requirements Checklist/,
+    security: /Verify current password/, // the new-password fields appear after the current password is verified
     metadata: /Chamber details/,
     signatories: /Signatories and seal/,
     fees: /Entrance Fee/,
@@ -186,6 +186,9 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
     }
     // Password strength meter reacts.
     await page.getByTestId('admin-tab-security').click();
+    await page.getByTestId('current-password').fill(ADMIN_PASSWORD);
+    await page.getByTestId('verify-current').click();
+    await expect(page.getByTestId('admin-panel')).toContainText('Security Policy Requirements Checklist');
     await expect(page.getByTestId('admin-panel')).toContainText('Entropy Strength');
     // Policy pills: five, a click marks the section.
     await page.getByTestId('admin-tab-policy').click();
