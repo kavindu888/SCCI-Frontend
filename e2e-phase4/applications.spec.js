@@ -10,7 +10,9 @@ test.beforeAll(async ({ playwright }) => {
   api = apiClient(request, token);
 });
 
-const tab = (page, name) => page.getByRole('tablist', { name: 'Account status' }).getByRole('tab', { name });
+// P7a-2: Active / Deactivated are sidebar sub-links now (the pill tabs were removed).
+const tab = (page, name) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name} Accounts`) });
 const results = (page) => page.getByTestId('participant-results-list');
 const search = (page) => page.getByPlaceholder(/Search by Name, NIC/);
 
@@ -23,7 +25,7 @@ test('P4-6: Active and Deactivated tabs, search, filter chips, open and activate
 
   await page.goto('/participants');
   await expect(page.getByRole('heading', { name: 'Active Accounts' })).toBeVisible();
-  await expect(tab(page, 'Active')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(page, 'Active')).toHaveAttribute('aria-current', 'page');
 
   // Search narrows the active list; the deactivated account is not on it.
   await search(page).fill(`Tabcheck`);

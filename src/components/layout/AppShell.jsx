@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { motion, LayoutGroup } from 'framer-motion';
 import {
   Award,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -22,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useParticipantList } from '@/hooks/useParticipants';
 import { useTheme } from '@/hooks/useTheme';
 import { logout, setStoredAvatar, getToken } from '@/lib/auth';
 import { getCurrentUser } from '@/api/auth.api';
@@ -117,69 +116,87 @@ const BOTTOM_NAV_ITEMS = [
   { to: '/admin/settings', label: 'Admin Settings', icon: Settings, permission: PERMISSIONS.Admin.Settings },
 ];
 
-// ─── Sidebar Logo — Official SCCI Brand, Adaptive Light/Dark ──────────────────
+// ─── Sidebar Logo (P7a-2) ──────────────────────────────────────────────────────
+// Expanded: the wide logo; collapsed: the square S icon; picked by theme. Dark: inside a gradient-border box.
+// Light: the coloured logo with no box, tightly cropped and centred.
 function SCCILogo({ isCollapsed }) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
-
-  /* ── COLLAPSED: Official 3D Ribbon S-Icon Tile (from brand sheet) ───────── */
-  if (isCollapsed) {
-    return (
-      <div className="flex items-center justify-center p-0.5 transition-all duration-300">
-        <img
-          src={isDark ? '/scci-icon-dark.png' : '/scci-icon-light.png'}
-          alt="SCCI"
-          className="h-10 w-10 object-contain transition-transform duration-200 hover:scale-105"
-        />
-      </div>
-    );
-  }
-
-  /* ── EXPANDED: Official Full Logo — Clean, Centered & Unboxed ─────────── */
+  const { isDark } = useTheme();
+  const src = isCollapsed
+    ? `/brand/scci-icon-${isDark ? 'dark' : 'light'}.jpg`
+    : `/brand/scci-logo-${isDark ? 'dark' : 'light'}.jpg`;
+  const img = (
+    <img
+      src={src}
+      alt={isCollapsed ? 'SCCI' : 'Sabaragamuwa Chamber of Commerce & Industry'}
+      data-testid={isCollapsed ? 'sidebar-icon' : 'sidebar-logo'}
+      className={cn(
+        'block object-contain select-none',
+        isCollapsed ? 'h-10 w-10 rounded-lg' : 'h-[72px] w-full max-w-[200px]',
+        !isDark && 'mix-blend-multiply'
+      )}
+      draggable={false}
+    />
+  );
+  if (!isDark) return <div className="flex w-full items-center justify-center">{img}</div>;
   return (
-    <div className="flex items-center justify-center flex-1 min-w-0 transition-all duration-300">
-      <img
-        src={isDark ? '/scci-full-dark.png' : '/scci-full-light.png'}
-        alt="Chamber logo"
-        className="h-14 sm:h-16 w-auto max-w-[210px] object-contain transition-all duration-300 drop-shadow-xs"
-      />
+    <div className="flex w-full items-center justify-center">
+      <div className={cn('gradient-border overflow-hidden', isCollapsed ? 'p-1 rounded-xl' : 'px-3 py-2 w-full rounded-2xl')}>
+        {img}
+      </div>
     </div>
   );
 }
 
-// ─── Vertical Nav Link with Gliding Floating Pill & Aligned Icons ─────────────
-function SideNavItem({ to, label, icon: Icon, end, onClick, isCollapsed }) {
+const navBase =
+  'group relative flex items-center rounded-xl text-sm transition-all duration-200 select-none outline-none cursor-pointer';
+const navIdle =
+  'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.05]';
+const navActive =
+  'text-[#1B3E9C] dark:text-white bg-gradient-to-r from-[#2563EB]/15 to-[#1BA3C6]/10 dark:from-[#2563EB]/30 dark:to-[#1BA3C6]/10 ring-1 ring-[#2563EB]/25 dark:ring-[#2563EB]/40 font-semibold';
+
+function CollapsedTooltip({ children }) {
+  return (
+    <div className="absolute left-full ml-3.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700/60">
+      {children}
+    </div>
+  );
+}
+
+function NavIcon({ icon: Icon, active }) {
+  return (
+    <span
+      className={cn(
+        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors',
+        active
+          ? 'bg-gradient-to-br from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]'
+          : 'bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-white'
+      )}
+    >
+      <Icon className="h-[18px] w-[18px]" />
+    </span>
+  );
+}
+
+// ─── Vertical Nav Link ─────────────────────────────────────────────────────────
+function SideNavItem({ to, label, icon, end, onClick, isCollapsed }) {
   const location = useLocation();
   const currentFull = location.pathname + location.search;
   const isSelected = to.includes('?')
     ? currentFull === to
     : location.pathname === to && !location.search.includes('status=inactive');
 
-  // Collapsed Mode: Pixel-perfect 40x40px Icon Tile aligned on vertical center axis
   if (isCollapsed) {
     return (
-      <div className="flex justify-center py-1">
+      <div className="flex justify-center py-0.5">
         <NavLink
           to={to}
           end={end}
           onClick={onClick}
           aria-label={label}
-          className={cn(
-            'group relative flex h-10 w-10 items-center justify-center rounded-xl text-sm font-medium transition-all duration-200 select-none outline-none cursor-pointer',
-            isSelected
-              ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/80 shadow-xs'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/40'
-          )}
+          className={cn(navBase, 'h-11 w-11 justify-center', isSelected ? navActive : navIdle)}
         >
-          {isSelected && (
-            <div className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-blue-600 dark:bg-sky-400" />
-          )}
-          <Icon className="h-5 w-5 shrink-0" />
-
-          {/* Floating Tooltip Pill when Collapsed */}
-          <div className="absolute left-full ml-3.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-slate-800 text-xs font-semibold whitespace-nowrap shadow-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700/60 font-roboto">
-            {label}
-          </div>
+          <NavIcon icon={icon} active={isSelected} />
+          <CollapsedTooltip>{label}</CollapsedTooltip>
         </NavLink>
       </div>
     );
@@ -191,267 +208,207 @@ function SideNavItem({ to, label, icon: Icon, end, onClick, isCollapsed }) {
       end={end}
       onClick={onClick}
       aria-label={label}
-      className={() =>
-        cn(
-          'group relative flex items-center rounded-xl text-sm font-medium transition-all duration-200 select-none outline-none gap-3.5 mx-2.5 px-3 py-2',
-          isSelected
-            ? 'text-slate-900 dark:text-white'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/50 dark:hover:bg-slate-800/30'
-        )
-      }
+      className={cn(navBase, 'gap-3 mx-3 px-2 py-1.5 font-medium', isSelected ? navActive : navIdle)}
     >
-      {() => (
-        <>
-          {/* Gliding Neutral Corporate Pill with Subtle Accent */}
-          {isSelected && (
-            <motion.div
-              layoutId="activeGlidingPill"
-              className="absolute inset-0 rounded-xl bg-slate-100 dark:bg-[#151926] border border-slate-200 dark:border-slate-800 pointer-events-none"
-              transition={{
-                type: 'spring',
-                stiffness: 380,
-                damping: 30,
-                mass: 0.8,
-              }}
-            >
-              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-blue-600 dark:bg-sky-400" />
-            </motion.div>
-          )}
-
-          {/* Dedicated Icon Badge Effect */}
-          <div className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center">
-            {isSelected && (
-              <motion.div
-                layoutId="activeIconBadge"
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#1b2030] border border-slate-200 dark:border-slate-700/80 shadow-xs pointer-events-none"
-                transition={{
-                  type: 'spring',
-                  stiffness: 380,
-                  damping: 30,
-                  mass: 0.8,
-                }}
-              />
-            )}
-            <Icon
-              className={cn(
-                'relative z-10 h-5 w-5 shrink-0 transition-colors duration-200',
-                isSelected
-                  ? 'text-blue-600 dark:text-sky-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white'
-              )}
-            />
-          </div>
-
-          {/* Clear text label when expanded */}
-          <span
-            className={cn(
-              'relative z-10 truncate tracking-wide text-sm font-roboto transition-all duration-200',
-              isSelected
-                ? 'font-bold text-slate-900 dark:text-white'
-                : 'font-medium text-slate-700 dark:text-slate-300/90 group-hover:text-slate-900 dark:group-hover:text-white'
-            )}
-          >
-            {label}
-          </span>
-        </>
-      )}
+      <NavIcon icon={icon} active={isSelected} />
+      <span className="relative z-10 truncate">{label}</span>
     </NavLink>
   );
 }
 
-// ─── Applications Accordion / Dropdown Nav Item ───────────────────────────────
+function CountBadge({ value, tone }) {
+  return (
+    <span
+      data-testid="nav-count"
+      className={cn(
+        'ml-auto min-w-[1.75rem] rounded-full px-2 py-0.5 text-center text-[11px] font-bold tabular-nums',
+        tone === 'green'
+          ? 'bg-[#2F9E44]/12 text-[#2F9E44] dark:bg-[#2F9E44]/20 dark:text-[#6fd38a]'
+          : 'bg-[#C2362F]/10 text-[#C2362F] dark:bg-[#C2362F]/20 dark:text-[#f08a84]'
+      )}
+    >
+      {value ?? '–'}
+    </span>
+  );
+}
+
+// ─── Applications with sub-links Active Accounts [count] / Deactivated Accounts [count] ──────────────────────
+// The counts come from the same participants list call the Applications pages use (page size 1, total only).
 function ApplicationsNavDropdown({ isCollapsed, onClose }) {
   const location = useLocation();
   const currentPath = location.pathname;
   const currentSearch = location.search;
 
-  // Determine if any application/participant route is active
   const isParticipantsRoute = currentPath === '/participants' || currentPath.startsWith('/participants/');
   const isApplicationsRoute = currentPath.startsWith('/applications');
   const isDeactivated = isParticipantsRoute && currentSearch.includes('status=inactive');
-  const isActiveAccounts = (isParticipantsRoute && !currentSearch.includes('status=inactive'));
+  const isActiveAccounts = isParticipantsRoute && !currentSearch.includes('status=inactive');
   const isAnyChildActive = isParticipantsRoute || isApplicationsRoute;
 
-  // Auto-expand when navigating into any participant/application page
+  const activeCount = useParticipantList({ page: 1, pageSize: 1, status: 'active' }).data?.total;
+  const inactiveCount = useParticipantList({ page: 1, pageSize: 1, status: 'inactive' }).data?.total;
+
   const [isOpen, setIsOpen] = useState(true);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
 
   useEffect(() => {
-    if (isAnyChildActive) {
-      setIsOpen(true);
-    }
+    if (isAnyChildActive) setIsOpen(true);
   }, [isAnyChildActive]);
 
-  // Collapsed Mode: Clean 40x40px Icon centered with hover/click flyout menu
+  const subLink = (to, label, selected, count, tone, extra = {}) => (
+    <NavLink
+      to={to}
+      {...extra}
+      onClick={() => {
+        setFlyoutOpen(false);
+        onClose?.();
+      }}
+      className={() =>
+        cn(
+          'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-all select-none',
+          selected
+            ? 'bg-white/80 dark:bg-white/[0.08] text-slate-900 dark:text-white font-semibold shadow-xs'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/[0.04]'
+        )
+      }
+    >
+      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', tone === 'green' ? 'bg-[#2F9E44]' : 'bg-[#C2362F]')} />
+      <span className="truncate">{label}</span>
+      <CountBadge value={count} tone={tone} />
+    </NavLink>
+  );
+
+  const links = (
+    <>
+      {subLink('/participants', 'Active Accounts', isActiveAccounts, activeCount, 'green', { end: true })}
+      {subLink('/participants?status=inactive', 'Deactivated Accounts', isDeactivated, inactiveCount, 'red')}
+    </>
+  );
+
   if (isCollapsed) {
     return (
       <div
-        className="relative group flex justify-center py-1"
+        className="relative group flex justify-center py-0.5"
         onMouseEnter={() => setFlyoutOpen(true)}
         onMouseLeave={() => setFlyoutOpen(false)}
       >
         <button
           type="button"
           onClick={() => setFlyoutOpen((prev) => !prev)}
-          className={cn(
-            'relative flex h-10 w-10 items-center justify-center rounded-xl text-sm font-medium transition-all duration-200 outline-none select-none cursor-pointer',
-            isAnyChildActive
-              ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/80 shadow-xs'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/40'
-          )}
+          className={cn(navBase, 'h-11 w-11 justify-center', isAnyChildActive ? navActive : navIdle)}
           aria-label="Applications"
           title="Applications"
         >
-          {isAnyChildActive && (
-            <div className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-blue-600 dark:bg-sky-400" />
-          )}
-          <FolderKanban className="h-5 w-5 shrink-0" />
+          <NavIcon icon={FolderKanban} active={isAnyChildActive} />
         </button>
-
-        {/* Floating popover in collapsed mode */}
         {flyoutOpen && (
-          <div className="absolute left-full top-0 ml-3.5 w-52 rounded-xl bg-white dark:bg-[#121520] border border-slate-200 dark:border-slate-800 shadow-xl p-2 z-50 space-y-1 animate-in fade-in duration-150">
-            <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Applications
-            </div>
-            <NavLink
-              to="/participants"
-              end
-              onClick={() => {
-                setFlyoutOpen(false);
-                onClose?.();
-              }}
-              className={() =>
-                cn(
-                  'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
-                  isActiveAccounts
-                    ? 'text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-blue-950/40 font-semibold'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                )
-              }
-            >
-              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              <span>Active Accounts</span>
-            </NavLink>
-            <NavLink
-              to="/participants?status=inactive"
-              onClick={() => {
-                setFlyoutOpen(false);
-                onClose?.();
-              }}
-              className={() =>
-                cn(
-                  'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
-                  isDeactivated
-                    ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 font-semibold'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                )
-              }
-            >
-              <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
-              <span>Deactivated Accounts</span>
-            </NavLink>
+          <div className="glass-strong absolute left-full top-0 ml-3 w-60 rounded-xl p-2 z-50 space-y-1 animate-in fade-in duration-150">
+            <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Applications</div>
+            {links}
           </div>
         )}
       </div>
     );
   }
 
-  // Expanded Mode: Accordion with animated Chevron & Indented sub-items
   return (
-    <div className="mx-2.5 space-y-1">
-      {/* Main Accordion Trigger Button */}
+    <div className="mx-3 space-y-1">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(
-          'group relative flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 select-none outline-none cursor-pointer',
-          isAnyChildActive
-            ? 'text-slate-900 dark:text-white bg-slate-100/70 dark:bg-[#151926] border border-slate-200/80 dark:border-slate-800'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/50 dark:hover:bg-slate-800/30'
-        )}
+        className={cn(navBase, 'w-full gap-3 px-2 py-1.5 font-medium', isAnyChildActive ? navActive : navIdle)}
         aria-expanded={isOpen}
       >
-        <div className="flex items-center gap-3.5">
-          <div className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center">
-            {isAnyChildActive && (
-              <div className="absolute inset-0 rounded-xl bg-white dark:bg-[#1b2030] border border-slate-200 dark:border-slate-700/80 shadow-xs pointer-events-none" />
-            )}
-            <FolderKanban
-              className={cn(
-                'relative z-10 h-5 w-5 shrink-0 transition-colors duration-200',
-                isAnyChildActive
-                  ? 'text-blue-600 dark:text-sky-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white'
-              )}
-            />
-          </div>
-          <span
-            className={cn(
-              'relative z-10 truncate tracking-wide text-sm font-roboto transition-all duration-200',
-              isAnyChildActive
-                ? 'font-bold text-slate-900 dark:text-white'
-                : 'font-medium text-slate-700 dark:text-slate-300/90 group-hover:text-slate-900 dark:group-hover:text-white'
-            )}
-          >
-            Applications
-          </span>
-        </div>
-
-        {/* Chevron animated icon */}
-        <div className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-transform duration-200">
-          {isOpen ? (
-            <ChevronDown className="h-4 w-4 stroke-[2.5]" />
-          ) : (
-            <ChevronRight className="h-4 w-4 stroke-[2.5]" />
-          )}
-        </div>
+        <NavIcon icon={FolderKanban} active={isAnyChildActive} />
+        <span className="relative z-10 truncate flex-1 text-left">Applications</span>
+        <ChevronDown
+          className={cn('h-4 w-4 text-slate-400 transition-transform duration-200', isOpen ? 'rotate-0' : '-rotate-90')}
+        />
       </button>
-
-      {/* Expandable sub-items with smooth styling */}
       {isOpen && (
-        <div className="ml-5 pl-3.5 border-l-2 border-slate-200 dark:border-slate-800 space-y-1 pt-1 pb-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
-          {/* 1. Active Accounts */}
-          <NavLink
-            to="/participants"
-            end
-            onClick={onClose}
-            className={() =>
-              cn(
-                'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all select-none',
-                isActiveAccounts
-                  ? 'text-blue-600 dark:text-sky-400 bg-blue-50/90 dark:bg-blue-950/40 font-semibold shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/60 dark:hover:bg-slate-800/40'
-              )
-            }
-          >
-            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', isActiveAccounts ? 'bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900' : 'bg-emerald-500/70')} />
-            <span className="truncate">Active Accounts</span>
-          </NavLink>
-
-          {/* 2. Deactivated Accounts */}
-          <NavLink
-            to="/participants?status=inactive"
-            onClick={onClose}
-            className={() =>
-              cn(
-                'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all select-none',
-                isDeactivated
-                  ? 'text-rose-600 dark:text-rose-400 bg-rose-50/90 dark:bg-rose-950/40 font-semibold shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/60 dark:hover:bg-slate-800/40'
-              )
-            }
-          >
-            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', isDeactivated ? 'bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-900' : 'bg-slate-400 dark:bg-slate-500')} />
-            <span className="truncate">Deactivated Accounts</span>
-          </NavLink>
+        <div className="ml-6 pl-3 border-l border-slate-300/60 dark:border-white/10 space-y-0.5 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
+          {links}
         </div>
       )}
     </div>
   );
 }
 
-// ─── Floating Vertical Glass Sidebar with Collapse/Expand ────────────────────
+// ─── Profile card ────────────────────────────────────────────────────────────
+function ProfileCard({ user, isCollapsed }) {
+  const avatarCfg = getRoleAvatarConfig(user.role);
+  const RoleIcon = avatarCfg.roleIcon;
+  const initials = getInitials(user.name);
+  const displayRole = Array.isArray(user.role)
+    ? user.role[0]
+    : typeof user.role === 'string' && user.role.trim()
+      ? user.role
+      : 'Enterprise Staff';
+
+  const avatar = (size) => (
+    <div className="relative shrink-0">
+      {user.avatarUrl ? (
+        <img src={user.avatarUrl} alt={user.name} className={cn(size, 'rounded-xl object-cover ring-2 shadow-xs', avatarCfg.ring)} />
+      ) : (
+        <div
+          className={cn(
+            size,
+            'rounded-xl bg-gradient-to-br from-[#1B3E9C] via-[#2563EB] to-[#1BA3C6] text-white font-bold text-xs tracking-wider flex items-center justify-center shadow-sm ring-1 ring-white/20'
+          )}
+        >
+          {initials}
+        </div>
+      )}
+      <span
+        className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 border border-slate-700 shadow-xs"
+        title={avatarCfg.roleDisplay}
+      >
+        <RoleIcon className={cn('h-2.5 w-2.5', avatarCfg.emblemColor)} />
+      </span>
+    </div>
+  );
+
+  if (isCollapsed) {
+    return (
+      <div className="py-3 flex justify-center">
+        <div className="relative group cursor-default" title={`${user.name} (${displayRole})`}>
+          {avatar('h-10 w-10')}
+          <CollapsedTooltip>
+            <p className="font-bold">{user.name}</p>
+            <p className="text-[10px] text-slate-400">{displayRole}</p>
+          </CollapsedTooltip>
+        </div>
+        <span data-testid="current-user" className="sr-only">
+          {user.name}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-3">
+      <div
+        className="flex items-center gap-3 rounded-2xl px-3 py-2.5 bg-white/60 dark:bg-white/[0.04] border border-[color:var(--glass-border)]"
+        title={`${user.name} (${displayRole})`}
+      >
+        {avatar('h-9 w-9')}
+        <div className="min-w-0 flex-1">
+          <p data-testid="current-user" className="text-[13px] font-semibold text-slate-900 dark:text-white truncate leading-tight">
+            {user.name}
+          </p>
+          <div className="flex items-center gap-1.5 mt-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2F9E44] shrink-0" />
+            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate uppercase tracking-wider">
+              {displayRole}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Glass Sidebar with Collapse/Expand ─────────────────────────────────────────
 function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleCollapse }) {
   const { user, can } = useCurrentUser();
 
@@ -460,240 +417,99 @@ function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleC
 
   return (
     <>
-      {/* Mobile backdrop */}
       {visible && (
-        <div
-          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm md:hidden"
-          onClick={onClose}
-          aria-hidden="true"
-        />
+        <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm md:hidden" onClick={onClose} aria-hidden="true" />
       )}
 
-      {/* Modern floating frosted vertical sidebar */}
       <aside
         className={cn(
-          'fixed z-40 flex flex-col',
-          'bg-white dark:bg-[#0c0e15] border border-slate-200 dark:border-slate-800 shadow-sm md:shadow-md',
-          'transition-all duration-300 ease-in-out',
-          // Desktop: floating vertical dock with collapse support
-          isCollapsed
-            ? 'md:left-3 md:top-4 md:bottom-4 md:w-20 md:rounded-2xl md:translate-x-0'
-            : 'md:left-4 md:top-4 md:bottom-4 md:w-64 md:rounded-2xl md:translate-x-0',
-          // Mobile: slide-in drawer (always full width)
+          'glass-sidebar fixed z-40 flex flex-col transition-all duration-300 ease-in-out',
+          isCollapsed ? 'md:left-3 md:top-3 md:bottom-3 md:w-[76px]' : 'md:left-3 md:top-3 md:bottom-3 md:w-64',
           'top-0 bottom-0 left-0 w-72 rounded-r-2xl md:rounded-2xl',
           visible ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
         aria-label="Sidebar navigation"
+        data-collapsed={isCollapsed ? 'true' : 'false'}
       >
-        {/* Desktop Collapse / Expand Edge Pill Button — Floating outside on the sidebar border */}
+        {/* Round edge toggle: hides / shows the sidebar labels; the chevron rotates. */}
         <button
           onClick={onToggleCollapse}
           type="button"
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
-          className="hidden md:flex absolute -right-3 top-7 z-50 items-center justify-center h-6 w-6 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#121520] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white shadow-md hover:shadow-lg hover:scale-110 dark:shadow-[0_0_12px_rgba(56,189,248,0.3)] transition-all cursor-pointer"
+          data-testid="sidebar-toggle"
+          className="hidden md:flex absolute -right-3.5 top-9 z-50 h-7 w-7 items-center justify-center rounded-full bg-white dark:bg-[#1a2033] border border-[color:var(--glass-border)] text-slate-500 hover:text-[#2563EB] dark:text-slate-300 dark:hover:text-white shadow-md hover:scale-110 transition-all cursor-pointer"
         >
-          {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+          <ChevronLeft
+            className={cn('h-4 w-4 transition-transform duration-300', isCollapsed && 'rotate-180')}
+          />
         </button>
 
-        {/* Brand header with Logo Only (Zero clutter) */}
-        <div
-          className={cn(
-            'relative border-b border-slate-200/60 dark:border-slate-800 transition-all duration-300',
-            isCollapsed
-              ? 'flex items-center justify-center py-4 px-2'
-              : 'flex items-center justify-center px-4 py-4 pt-4 pb-3.5'
-          )}
-        >
+        <div className={cn('relative', isCollapsed ? 'px-2 pt-4 pb-3' : 'px-4 pt-4 pb-3')}>
           <SCCILogo isCollapsed={isCollapsed} />
         </div>
 
-        {/* Mobile close button */}
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 z-50 md:hidden text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1"
+          className="absolute right-3 top-3 z-50 md:hidden text-slate-500 hover:text-slate-900 dark:hover:text-white p-1"
           aria-label="Close sidebar"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* Quick Find Button */}
-        <div className={cn('pt-3 pb-1 transition-all', isCollapsed ? 'flex justify-center px-0' : 'px-3.5')}>
-          {isCollapsed ? (
-            <button
-              onClick={() => {
-                setPaletteOpen(true);
-                onClose?.();
-              }}
-              aria-label="Quick find (Ctrl+K)"
-              title="Quick find (Ctrl+K)"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-800/60 bg-slate-100/60 dark:bg-slate-800/30 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-slate-100 transition-all shadow-xs group cursor-pointer"
-            >
-              <Search className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white" />
-            </button>
-          ) : (
-            <button
-              onClick={() => {
-                setPaletteOpen(true);
-                onClose?.();
-              }}
-              aria-label="Quick find (Ctrl+K)"
-              className="w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-400 border border-slate-200/50 dark:border-slate-800/40 bg-slate-100/60 dark:bg-slate-800/30 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-slate-100 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 group shadow-xs font-roboto cursor-pointer"
-            >
-              <Search className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
-              <span className="flex-1 text-left truncate font-medium">Quick find</span>
-              <kbd className="hidden sm:inline-flex items-center text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-medium">
-                Ctrl+K
-              </kbd>
-            </button>
-          )}
+        {/* Quick find (Ctrl+K) */}
+        <div className={cn('pb-2', isCollapsed ? 'flex justify-center' : 'px-3')}>
+          <button
+            onClick={() => {
+              setPaletteOpen(true);
+              onClose?.();
+            }}
+            aria-label="Quick find (Ctrl+K)"
+            title="Quick find (Ctrl+K)"
+            className={cn(
+              'group flex items-center rounded-xl border border-[color:var(--glass-border)] bg-white/55 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-[#2563EB]/40 transition-all cursor-pointer',
+              isCollapsed ? 'h-11 w-11 justify-center' : 'w-full gap-2.5 px-3 py-2 text-[13px]'
+            )}
+          >
+            <Search className="h-4 w-4 shrink-0" />
+            {!isCollapsed && (
+              <>
+                <span className="flex-1 text-left truncate font-medium">Quick find</span>
+                <kbd className="hidden sm:inline-flex items-center text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-500 dark:text-slate-400">
+                  Ctrl+K
+                </kbd>
+              </>
+            )}
+          </button>
         </div>
 
-        {/* Nav Links with Gliding Pills */}
-        <LayoutGroup id="sidebar-gliding-dock">
-          <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 space-y-1" aria-label="Main">
-            {topNav.map(({ to, label, icon, end }) => (
-              <SideNavItem
-                key={to}
-                to={to}
-                label={label}
-                icon={icon}
-                end={end}
-                onClick={onClose}
-                isCollapsed={isCollapsed}
-              />
-            ))}
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1 space-y-1" aria-label="Main">
+          {topNav.map(({ to, label, icon, end }) => (
+            <SideNavItem key={to} to={to} label={label} icon={icon} end={end} onClick={onClose} isCollapsed={isCollapsed} />
+          ))}
+          {can(PERMISSIONS.Participant.Search) && <ApplicationsNavDropdown isCollapsed={isCollapsed} onClose={onClose} />}
+        </nav>
 
-            {/* Applications Accordion / Dropdown */}
-            {can(PERMISSIONS.Participant.Search) && (
-              <ApplicationsNavDropdown isCollapsed={isCollapsed} onClose={onClose} />
-            )}
-
+        {/* Admin Settings pinned at the bottom, above the profile card */}
+        {bottomNav.length > 0 && (
+          <nav className="pt-2 pb-1 space-y-1 border-t border-[color:var(--glass-border)]" aria-label="Settings">
             {bottomNav.map(({ to, label, icon, end }) => (
-              <SideNavItem
-                key={to}
-                to={to}
-                label={label}
-                icon={icon}
-                end={end}
-                onClick={onClose}
-                isCollapsed={isCollapsed}
-              />
+              <SideNavItem key={to} to={to} label={label} icon={icon} end={end} onClick={onClose} isCollapsed={isCollapsed} />
             ))}
           </nav>
-        </LayoutGroup>
+        )}
 
-        {/* User Card */}
-        {user?.name && (() => {
-          const avatarCfg = getRoleAvatarConfig(user.role);
-          const RoleIcon = avatarCfg.roleIcon;
-          const initials = getInitials(user.name);
-          const displayRole = Array.isArray(user.role)
-            ? user.role[0]
-            : (typeof user.role === 'string' && user.role.trim() ? user.role : 'Enterprise Staff');
-
-          // Collapsed Mode: Clean centered 40x40px avatar with zero bulky margins
-          if (isCollapsed) {
-            return (
-              <div className="border-t border-slate-200/80 dark:border-slate-800/80 py-2.5 flex justify-center">
-                <div className="relative group cursor-pointer" title={`${user.name} (${displayRole})`}>
-                  {user.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.name}
-                      className={cn('h-10 w-10 rounded-xl object-cover ring-2 shadow-xs', avatarCfg.ring)}
-                    />
-                  ) : (
-                    <div
-                      className={cn(
-                        'h-10 w-10 rounded-xl bg-gradient-to-br text-white font-black text-xs font-mono tracking-wider flex items-center justify-center shrink-0 shadow-sm ring-1 ring-white/20 transition-transform duration-200 group-hover:scale-105',
-                        avatarCfg.gradient,
-                        avatarCfg.ring
-                      )}
-                    >
-                      <span className="drop-shadow-xs">{initials}</span>
-                    </div>
-                  )}
-
-                  {/* Micro Role Emblem Pill at bottom right corner */}
-                  <span
-                    className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 border border-slate-700 shadow-xs"
-                    title={avatarCfg.roleDisplay}
-                  >
-                    <RoleIcon className={cn('h-2.5 w-2.5', avatarCfg.emblemColor)} />
-                  </span>
-
-                  {/* Floating tooltip when collapsed */}
-                  <div className="absolute left-full ml-3.5 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-slate-800 text-xs font-semibold whitespace-nowrap shadow-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700/60 font-roboto">
-                    <p className="font-bold">{user.name}</p>
-                    <p className="text-[10px] text-slate-400">{displayRole}</p>
-                  </div>
-                </div>
-                {/* Keep accessible text node in DOM even when collapsed for test queries */}
-                <span data-testid="current-user" className="sr-only">
-                  {user.name}
-                </span>
-              </div>
-            );
-          }
-
-          // Expanded Mode: Full Card
-          return (
-            <div className="border-t border-slate-200/80 dark:border-slate-800/80 p-3">
-              <div
-                className="group flex items-center rounded-2xl bg-white dark:bg-[#111422] border border-slate-200/80 dark:border-slate-800 shadow-xs transition-all hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm gap-3 px-3 py-2.5"
-                title={`${user.name} (${displayRole})`}
-              >
-                {/* Executive Corporate Avatar with Dual Initials & Micro Role Shield */}
-                <div className="relative shrink-0">
-                  {user.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.name}
-                      className={cn('h-9 w-9 rounded-xl object-cover ring-2 shadow-xs', avatarCfg.ring)}
-                    />
-                  ) : (
-                    <div
-                      className={cn(
-                        'h-9 w-9 rounded-xl bg-gradient-to-br text-white font-black text-xs font-mono tracking-wider flex items-center justify-center shrink-0 shadow-sm ring-1 ring-white/20 transition-transform duration-200 group-hover:scale-105',
-                        avatarCfg.gradient,
-                        avatarCfg.ring
-                      )}
-                    >
-                      <span className="drop-shadow-xs">{initials}</span>
-                    </div>
-                  )}
-
-                  {/* Micro Role Emblem Pill at bottom right corner */}
-                  <span
-                    className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 border border-slate-700 shadow-xs"
-                    title={avatarCfg.roleDisplay}
-                  >
-                    <RoleIcon className={cn('h-2.5 w-2.5', avatarCfg.emblemColor)} />
-                  </span>
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p data-testid="current-user" className="text-xs font-bold font-roboto text-slate-900 dark:text-white truncate leading-tight">
-                    {user.name}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate uppercase tracking-wider font-roboto">
-                      {displayRole}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+        {user?.name && (
+          <div className="border-t border-[color:var(--glass-border)]">
+            <ProfileCard user={user} isCollapsed={isCollapsed} />
+          </div>
+        )}
       </aside>
     </>
   );
 }
 
-// ─── Top Header Bar (Unified Desktop & Mobile Header with Dark Mode & Logout) ─
+// ─── Top Header Bar: Dark/Light toggle + Log out at top right ─────────────────────
 function TopHeaderBar({ onOpenSidebar, setPaletteOpen }) {
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -705,65 +521,51 @@ function TopHeaderBar({ onOpenSidebar, setPaletteOpen }) {
     navigate('/login', { replace: true });
   };
 
+  const pill =
+    'flex items-center gap-1.5 rounded-full px-3.5 h-9 text-xs font-semibold border border-[color:var(--glass-border)] bg-white/65 dark:bg-white/[0.05] backdrop-blur-md shadow-xs transition-all cursor-pointer';
+
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between px-4 sm:px-6 md:px-8 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-[#0c0e15]/95 backdrop-blur-md transition-colors">
-      {/* Left: Mobile Toggle & ERP Label */}
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between px-4 sm:px-6 md:px-8">
       <div className="flex items-center gap-3">
         <button
           onClick={onOpenSidebar}
-          className="md:hidden text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-1 cursor-pointer"
+          className="md:hidden text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white p-1 cursor-pointer"
           aria-label="Open navigation"
         >
           <Menu className="h-5 w-5" />
         </button>
-
-        <div className="flex items-center gap-2 md:hidden">
-          <span className="text-sm font-bold text-slate-900 dark:text-white tracking-wide font-roboto">SCCI</span>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">ERP</span>
-        </div>
+        <img src={`/brand/scci-icon-${isDark ? 'dark' : 'light'}.jpg`} alt="" className="h-7 w-7 rounded-md md:hidden" />
       </div>
 
-      {/* Right Header Bar: Theme Toggle & Logout Controls for maximum accessibility */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        {/* Mobile quick-find icon */}
+      <div className="flex items-center gap-2">
         <button
           onClick={() => setPaletteOpen(true)}
-          className="md:hidden flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200/50 dark:border-slate-800/50 bg-slate-100/60 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all"
+          className={cn(pill, 'md:hidden w-9 justify-center px-0 text-slate-600 dark:text-slate-300')}
           aria-label="Quick find"
         >
-          <Search className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+          <Search className="h-4 w-4" />
         </button>
 
-        {/* Dark / Light Mode Toggle Button */}
         <button
           onClick={toggleTheme}
           type="button"
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold border border-slate-200/60 dark:border-slate-800/60 bg-slate-100/70 dark:bg-[#121520] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800/80 dark:shadow-[0_0_12px_rgba(56,189,248,0.2)] dark:hover:shadow-[0_0_16px_rgba(56,189,248,0.35)] transition-all font-roboto cursor-pointer shadow-xs"
+          data-testid="theme-toggle"
+          className={cn(pill, 'text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/40')}
         >
-          {isDark ? (
-            <>
-              <Sun className="h-4 w-4 text-amber-400 shrink-0" />
-              <span className="hidden sm:inline">Light Mode</span>
-            </>
-          ) : (
-            <>
-              <Moon className="h-4 w-4 text-slate-700 shrink-0" />
-              <span className="hidden sm:inline">Dark Mode</span>
-            </>
-          )}
+          {isDark ? <Sun className="h-4 w-4 text-[#D9A021] shrink-0" /> : <Moon className="h-4 w-4 text-[#1B3E9C] shrink-0" />}
+          <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
         </button>
 
-        {/* Log Out Button */}
         <button
           onClick={handleLogout}
           type="button"
           aria-label="Log out"
           title="Log out"
-          className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 bg-slate-100/70 dark:bg-[#121520] hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-slate-200/60 dark:border-slate-800/60 hover:border-rose-200 dark:hover:border-rose-900/50 transition-all font-roboto cursor-pointer shadow-xs"
+          className={cn(pill, 'text-slate-700 dark:text-slate-200 hover:text-[#C2362F] hover:border-[#C2362F]/40')}
         >
-          <LogOut className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+          <LogOut className="h-4 w-4 shrink-0" />
           <span className="hidden sm:inline">Log out</span>
         </button>
       </div>
@@ -871,7 +673,7 @@ export default function AppShell() {
 
   return (
     <TrailProvider>
-      <div className="min-h-screen flex flex-col md:flex-row font-roboto overflow-x-hidden bg-[#f1f5f9] dark:bg-[#090b10] transition-colors">
+      <div className="min-h-screen flex flex-col md:flex-row overflow-x-hidden transition-colors">
         {/* Floating Vertical Glass Sidebar with Collapse/Expand */}
         <GlassSidebar
           visible={mobileOpen}
@@ -885,7 +687,7 @@ export default function AppShell() {
         <div
           className={cn(
             'flex min-w-0 flex-1 flex-col transition-all duration-300 ease-in-out',
-            isCollapsed ? 'md:pl-[104px]' : 'md:pl-[280px]'
+            isCollapsed ? 'md:pl-[96px]' : 'md:pl-[276px]'
           )}
         >
           {/* Universal Top Header Bar (Desktop & Mobile) */}
@@ -898,7 +700,7 @@ export default function AppShell() {
           <Breadcrumbs />
 
           {/* Page Outlet */}
-          <main className="flex-1 p-4 sm:p-6 md:p-8 min-w-0 bg-[#f1f5f9] dark:bg-[#090b10] transition-colors">
+          <main className="flex-1 px-4 pb-8 pt-2 sm:px-6 md:px-8 min-w-0">
             <div className="mx-auto max-w-[1400px] w-full min-w-0">
               <Outlet />
             </div>

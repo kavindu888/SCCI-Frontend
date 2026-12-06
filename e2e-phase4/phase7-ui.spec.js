@@ -43,3 +43,54 @@ test('P7a-1: theme tokens, fonts, glass panels; the theme choice persists after 
   await expect(html).toHaveClass(/dark/);
   expectNoConsoleErrors(errors);
 });
+
+test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, collapse toggle), header buttons, favicon', async ({
+  page,
+}) => {
+  const [activeList, inactiveList] = await Promise.all([
+    api.get('/participants?page=1&pageSize=1&status=active'),
+    api.get('/participants?page=1&pageSize=1&status=inactive'),
+  ]);
+  const errors = await openAs(page, token);
+  await page.addInitScript(() => localStorage.setItem('scci_sidebar_collapsed', 'false'));
+  await page.goto('/');
+
+  const sidebar = page.getByRole('complementary', { name: 'Sidebar navigation' });
+  const main = sidebar.getByRole('navigation', { name: 'Main' });
+  await expect(sidebar.getByTestId('sidebar-logo')).toHaveAttribute('src', '/brand/scci-logo-dark.jpg');
+  await expect(sidebar.getByRole('button', { name: 'Quick find (Ctrl+K)' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'New Intake' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Applications' })).toBeVisible();
+  const active = main.getByRole('link', { name: /^Active Accounts/ });
+  const inactive = main.getByRole('link', { name: /^Deactivated Accounts/ });
+  await expect(active.getByTestId('nav-count')).toHaveText(String(activeList.total));
+  await expect(inactive.getByTestId('nav-count')).toHaveText(String(inactiveList.total));
+  await expect(sidebar.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: 'Admin Settings' })).toBeVisible();
+  await expect(sidebar.getByTestId('current-user')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /\/brand\/favicon-scci\.png/);
+
+  // Sub-links open the lists (no pill tabs on the page).
+  await inactive.click();
+  await expect(page.getByRole('heading', { name: 'Deactivated Accounts' })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Account status' })).toHaveCount(0);
+  await active.click();
+  await expect(page.getByRole('heading', { name: 'Active Accounts' })).toBeVisible();
+
+  // Collapse: square icon, chevron rotates; expand again.
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+  await expect(sidebar.getByTestId('sidebar-icon')).toHaveAttribute('src', '/brand/scci-icon-dark.jpg');
+  await expect(page.getByTestId('sidebar-toggle').locator('svg')).toHaveClass(/rotate-180/);
+  await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+
+  // Light mode: the light logo, no gradient box.
+  await page.getByTestId('theme-toggle').click();
+  await expect(sidebar.getByTestId('sidebar-logo')).toHaveAttribute('src', '/brand/scci-logo-light.jpg');
+  await expect(sidebar.locator('.gradient-border')).toHaveCount(0);
+  await page.getByTestId('theme-toggle').click();
+  await expect(sidebar.locator('.gradient-border')).toHaveCount(1);
+  expectNoConsoleErrors(errors);
+});

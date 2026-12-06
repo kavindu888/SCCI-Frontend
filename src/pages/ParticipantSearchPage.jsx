@@ -1,5 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/common/Common';
 import { FormDialog } from '@/components/common/FormDialog';
@@ -88,30 +87,7 @@ export default function ParticipantSearchPage() {
           )
         }
       />
-      <nav role="tablist" aria-label="Account status" className="mb-4 inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900 p-1">
-        {[
-          { key: 'active', label: 'Active', to: '/participants' },
-          { key: 'inactive', label: 'Deactivated', to: '/participants?status=inactive' },
-        ].map((tab) => {
-          const selected = (tab.key === 'inactive') === deactivated;
-          return (
-            <Link
-              key={tab.key}
-              to={tab.to}
-              role="tab"
-              aria-selected={selected}
-              className={cn(
-                'px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors',
-                selected
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              )}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </nav>
+      {/* P7a-2: Active / Deactivated are chosen from the sidebar sub-links (with counts); no pill tabs here. */}
       {!deactivated && <PendingDeactivationPanel />}
       <ParticipantSearchBar />
     </div>
