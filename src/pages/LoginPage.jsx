@@ -385,9 +385,9 @@ export default function LoginPage({ onLogin, setToken }) {
                 <div className="absolute inset-0 bg-gradient-to-r from-[#2563EB]/30 via-[#1BA3C6]/30 to-[#2F9E44]/25 blur-2xl rounded-full scale-125 pointer-events-none -z-10" />
                 
                 {/* Frosted luminous glass pod providing a high-contrast illuminated backdrop */}
-                <div className={`relative px-5 py-2.5 rounded-2xl ${isDark ? 'gradient-border bg-white/[0.06] backdrop-blur-md' : ''}`}>
+                <div className="relative px-2 py-1">
                   <img
-                    src={isDark ? '/scci-full-dark.png' : '/brand/scci-logo-light.jpg'}
+                    src="/brand/scci-logo-dark.png"
                     alt={chamberName(publicChamber)}
                     className={`h-24 sm:h-28 w-auto max-w-[280px] object-contain transition-transform duration-300 hover:scale-105 ${isDark ? 'drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]' : 'mix-blend-multiply'}`}
                   />
