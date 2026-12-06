@@ -19,6 +19,7 @@ import ProjectAndEventForm from '@/components/projects/ProjectAndEventForm';
 import ProjectAndEventDetailModal from '@/components/projects/ProjectAndEventDetailModal';
 import { useProjectsAndEvents, useDeleteProjectAndEvent } from '@/hooks/useProjectsAndEvents';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ProjectsAndEventsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -64,8 +65,8 @@ export default function ProjectsAndEventsPage() {
 
   const totalBalanceAvailable = stats.totalBudget - stats.totalDisbursed;
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to remove this project record? This will also remove all its milestone activities.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this project record? This will also remove all its milestone activities.')) {
       deleteMutation.mutate(id);
     }
   };

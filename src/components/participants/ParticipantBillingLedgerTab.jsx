@@ -30,6 +30,7 @@ import { useFeeSettings } from '@/hooks/useAdminSettings';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { HistoricalPaymentForm } from '@/components/participants/ExistingMemberPanel';
 import { findFee } from '@/lib/fees';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
@@ -477,7 +478,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   // Handle Delete Payment
   const handleDeletePayment = async (paymentId) => {
     if (!member?.id) return;
-    if (window.confirm('Are you sure you want to delete this payment record? This will adjust the ledger balance.')) {
+    if (await askConfirm('Are you sure you want to delete this payment record? This will adjust the ledger balance.')) {
       try {
         await deletePayment(member.id, paymentId);
         toast.success('Payment record deleted from ledger');

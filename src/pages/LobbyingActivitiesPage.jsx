@@ -19,6 +19,7 @@ import LobbyingActivityForm from '@/components/lobbying/LobbyingActivityForm';
 import LobbyingActivityDetailModal from '@/components/lobbying/LobbyingActivityDetailModal';
 import { useLobbyingActivities, useDeleteLobbyingActivity } from '@/hooks/useLobbyingActivities';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function LobbyingActivitiesPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,8 +64,8 @@ export default function LobbyingActivitiesPage() {
     );
   }, [activities]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to remove this lobbying record? This will permanently delete its agenda and follow-up entries.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this lobbying record? This will permanently delete its agenda and follow-up entries.')) {
       deleteMutation.mutate(id);
     }
   };

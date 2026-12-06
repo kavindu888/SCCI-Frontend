@@ -1,3 +1,4 @@
+import { askDialog } from '@/components/common/AppDialog';
 import { useState } from 'react';
 import {
   AlertDialog,
@@ -129,10 +130,16 @@ export default function CloseReopenControls({ member }) {
           description="The member will become Active again and the closed date will be cleared."
           confirmLabel="Reopen membership"
           pending={reopen.isPending}
-          onConfirm={() => {
+          onConfirm={async () => {
             // P5-3: reopening without a payment is an admin waiver and needs a reason.
-            const reason = window.prompt('Reason for reopening without a payment (admin waiver):');
-            if (reason?.trim()) reopen.mutate(reason.trim());
+            const res = await askDialog({
+              title: 'Reopen without a payment',
+              message: 'Reopening without a payment is an admin waiver.',
+              reason: 'required',
+              reasonError: 'Enter the reason for the waiver.',
+              confirmLabel: 'Reopen',
+            });
+            if (res) reopen.mutate(res.reason);
           }}
         />
       )}

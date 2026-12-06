@@ -30,6 +30,7 @@ import {
   useDeleteJobApplication,
 } from '@/hooks/useJobBank';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 const SECTORS = [
   'All Sectors',
@@ -128,14 +129,14 @@ export default function JobBankPage() {
     });
   }, [applications, searchTerm, selectedStatus]);
 
-  const handleDeletePosting = (id) => {
-    if (window.confirm('Are you sure you want to delete this job vacancy posting?')) {
+  const handleDeletePosting = async (id) => {
+    if (await askConfirm('Are you sure you want to delete this job vacancy posting?')) {
       deletePostingMutation.mutate(id);
     }
   };
 
-  const handleDeleteApplication = (id) => {
-    if (window.confirm('Are you sure you want to remove this job application?')) {
+  const handleDeleteApplication = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this job application?')) {
       deleteApplicationMutation.mutate(id);
     }
   };

@@ -57,8 +57,8 @@ test('P4-6: Active and Deactivated tabs, search, filter chips, open and activate
   await expect(results(page)).not.toContainText(active.name);
 
   // Activate keeps the user on the Deactivated tab; the account moves to Active.
-  page.once('dialog', (d) => d.accept());
   await row.getByRole('button', { name: 'Activate' }).click();
+  await page.getByTestId('app-dialog-confirm').click();
   await expect(page.getByText('No deactivated accounts match your search')).toBeVisible();
   await expect(page).toHaveURL(/status=inactive/);
 

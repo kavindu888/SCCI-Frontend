@@ -17,6 +17,7 @@ import {
   COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, MAJOR_MARKETS,
   ORGANISATION_TYPES, SECTORS, cleanDetails,
 } from '@/lib/clientForm';
+import { notify } from '@/components/common/AppDialog';
 
 const EMPTY = {
   displayName: '',
@@ -146,9 +147,9 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           try {
             setIsUploadingRoster(true);
             const res = await participantsApi.bulkImportParticipants(rosterFile, createdOrg.id);
-            alert(`Association registered successfully! Imported ${res.importedCount || 0} constituent members.`);
+            notify(`Association registered successfully! Imported ${res.importedCount || 0} constituent members.`);
           } catch (err) {
-            alert('Association registered, but member roster import failed: ' + (err.message || 'File error'));
+            notify('Association registered, but member roster import failed: ' + (err.message || 'File error'));
           } finally {
             setIsUploadingRoster(false);
           }

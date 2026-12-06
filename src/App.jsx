@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'react-hot-toast';
+import { AppDialogHost } from '@/components/common/AppDialog';
 import { setPasswordChangeRequiredHandler, setUnauthorizedHandler } from '@/api/client';
 import { ThemeProvider } from '@/context/ThemeContext';
 import AppShell from '@/components/layout/AppShell';
@@ -63,6 +64,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthBridge />
+          <AppDialogHost />
           <Toaster
             position="top-right"
             toastOptions={{

@@ -11,6 +11,7 @@ import { humanize } from '@/lib/formatters';
 import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { participantCrumb } from '@/lib/breadcrumbs';
 import { useTrailParent } from '@/components/layout/BreadcrumbTrail';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ApplicationDetailPage() {
   const { id } = useParams();
@@ -26,8 +27,8 @@ export default function ApplicationDetailPage() {
     },
   });
 
-  const handleDeleteDraft = () => {
-    if (window.confirm('Are you sure you want to permanently delete this draft application? This cannot be undone.')) {
+  const handleDeleteDraft = async () => {
+    if (await askConfirm('Are you sure you want to permanently delete this draft application? This cannot be undone.')) {
       deleteMutation.mutate();
     }
   };

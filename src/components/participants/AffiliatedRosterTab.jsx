@@ -23,6 +23,7 @@ import {
   downloadAssociationExcelTemplate,
   downloadAssociationBlankPdf,
 } from '@/lib/exportTemplates';
+import { notify } from '@/components/common/AppDialog';
 
 export default function AffiliatedRosterTab({
   participant,
@@ -40,7 +41,7 @@ export default function AffiliatedRosterTab({
       setIsDownloadingExcel(true);
       await downloadAssociationExcelTemplate();
     } catch (err) {
-      alert('Failed to download template: ' + (err.message || 'Error'));
+      notify('Failed to download template: ' + (err.message || 'Error'));
     } finally {
       setIsDownloadingExcel(false);
     }
@@ -51,7 +52,7 @@ export default function AffiliatedRosterTab({
       setIsDownloadingPdf(true);
       downloadAssociationBlankPdf(participant);
     } catch (err) {
-      alert('Failed to download PDF: ' + (err.message || 'Error'));
+      notify('Failed to download PDF: ' + (err.message || 'Error'));
     } finally {
       setIsDownloadingPdf(false);
     }

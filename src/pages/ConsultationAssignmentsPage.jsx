@@ -19,6 +19,7 @@ import ConsultationAssignmentForm from '@/components/consultation/ConsultationAs
 import ConsultationAssignmentDetailModal from '@/components/consultation/ConsultationAssignmentDetailModal';
 import { useConsultationAssignments, useDeleteConsultationAssignment } from '@/hooks/useConsultationAssignments';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ConsultationAssignmentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -67,8 +68,8 @@ export default function ConsultationAssignmentsPage() {
     return { ...totals, avgRating };
   }, [assignments]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this consultation assignment? All diagnostic logs and follow-up matrix records will be deleted.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to delete this consultation assignment? All diagnostic logs and follow-up matrix records will be deleted.')) {
       deleteMutation.mutate(id);
     }
   };

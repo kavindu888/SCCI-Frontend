@@ -11,6 +11,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useAddRepresentative, useDeleteRepresentative } from '@/hooks/useParticipants';
 import { humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
+import { askConfirm } from '@/components/common/AppDialog';
 
 // Step 3 (skippable): representatives and wing enrolments, as many as needed, all inline. Each form remounts after a
 // save so "Add another representative" is just filling the (now blank) form again, with no navigation or reload.
@@ -235,8 +236,8 @@ export default function StepRepresentatives({ participant, onNext, onBack }) {
                           variant="ghost"
                           size="sm"
                           disabled={deleteRepMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Are you sure you want to remove representative "${r.name}"?`)) {
+                          onClick={async () => {
+                            if (await askConfirm(`Are you sure you want to remove representative "${r.name}"?`)) {
                               deleteRepMutation.mutate(r.id);
                             }
                           }}

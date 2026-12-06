@@ -59,6 +59,7 @@ import { useChamber } from '@/hooks/useChamber';
 import { useSettingsHistory } from '@/hooks/useSettings';
 import { useQueryClient } from '@tanstack/react-query';
 import { Chip } from '@/components/common/Chip';
+import { askConfirm } from '@/components/common/AppDialog';
 
 // P6-5: the same fee schedule year range as the API (FeeYears in SCCI-Backend/Services/FeeService.cs).
 const FEE_YEAR_MIN = 2020;
@@ -377,8 +378,8 @@ export default function AdminSettingsPage() {
   };
 
   // Delete Schedule
-  const handleDeleteSchedule = (category, year) => {
-    if (window.confirm(`Are you sure you want to permanently delete the fee schedule for ${category} (${year})?`)) {
+  const handleDeleteSchedule = async (category, year) => {
+    if (await askConfirm(`Are you sure you want to permanently delete the fee schedule for ${category} (${year})?`)) {
       deleteFeeScheduleMutation.mutate(
         { category, year },
         {

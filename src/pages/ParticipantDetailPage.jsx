@@ -22,6 +22,7 @@ import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
 import { useSettings } from '@/hooks/useSettings';
 import { activationRequest } from '@/lib/lifecycle';
+import { askDialog } from '@/components/common/AppDialog';
 import OfficialDataSheetModal from '@/components/participants/OfficialDataSheetModal';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
@@ -69,6 +70,7 @@ import { isApprovalActionable } from '@/lib/quickActions';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 import { Chip } from '@/components/common/Chip';
+import { askConfirm, notify } from '@/components/common/AppDialog';
 
 
 /** P4c-3: label of a stored option value. */
@@ -503,8 +505,8 @@ export default function ParticipantDetailPage() {
     onSuccess: () => refetch(),
   });
 
-  const handleDeleteDraftApp = (appId) => {
-    if (window.confirm('Are you sure you want to permanently delete this draft application?')) {
+  const handleDeleteDraftApp = async (appId) => {
+    if (await askConfirm('Are you sure you want to permanently delete this draft application?')) {
       deleteDraftAppMutation.mutate(appId);
     }
   };
@@ -522,7 +524,7 @@ export default function ParticipantDetailPage() {
       link.click();
       link.parentNode.removeChild(link);
     } catch (err) {
-      alert('Failed to export roster: ' + (err.message || 'Server error'));
+      notify('Failed to export roster: ' + (err.message || 'Server error'));
     } finally {
       setIsExportingRoster(false);
     }
@@ -621,11 +623,11 @@ export default function ParticipantDetailPage() {
               variant="outline"
               size="sm"
               className={cn("h-8 text-xs gap-1.5", participant.isActive !== false ? "text-amber-600 hover:text-amber-700 hover:bg-amber-50" : "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50")}
-              onClick={() => {
+              onClick={async () => {
                 const targetStatus = participant.isActive === false;
                 const request = targetStatus
-                  ? activationRequest(participant)
-                  : window.confirm(`Are you sure you want to deactivate participant "${participant.displayName}"?`) && { isActive: false };
+                  ? await activationRequest(participant)
+                  : (await askDialog({ title: 'Deactivate account', message: `Are you sure you want to deactivate participant "${participant.displayName}"?`, confirmLabel: 'Deactivate', destructive: true })) && { isActive: false };
                 if (request) toggleStatusMutation.mutate(request);
               }}
               disabled={toggleStatusMutation.isPending}
@@ -893,8 +895,8 @@ export default function ParticipantDetailPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-8 w-8 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                                  onClick={() => {
-                                    if (window.confirm(`Remove representative "${r.name}"?`)) {
+                                  onClick={async () => {
+                                    if (await askConfirm(`Remove representative "${r.name}"?`)) {
                                       deleteRepMutation.mutate(r.id);
                                     }
                                   }}

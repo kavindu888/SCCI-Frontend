@@ -44,7 +44,7 @@ async function addOther(page, label, file) {
 
 test('P5-0: Documents tab: BR slot, photo placeholder/replace/remove, 3 named documents then blocked, one toast, count = total', async ({ page }) => {
   const errors = await openAs(page, token);
-  page.on('dialog', (d) => d.accept()); // "Remove ...?" confirmations
+  await page.addLocatorHandler(page.getByTestId('app-dialog-confirm'), (b) => b.click()); // "Remove ...?" confirmations (P8-0d shared dialog)
   const name = `Pfive Docs ${stamp()}`;
   const p = await individual(name, { business: true });
   await openDocuments(page, p.id);

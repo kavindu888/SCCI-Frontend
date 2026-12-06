@@ -13,6 +13,7 @@ import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
 import { useChamber } from '@/hooks/useChamber';
 import { chamberHeading, chamberLegalLine, chamberShortName } from '@/lib/chamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
+import { notify } from '@/components/common/AppDialog';
 
 export default function MembershipCertificateModal({
   isOpen,
@@ -244,7 +245,7 @@ export default function MembershipCertificateModal({
 
       doc.save(`SCCI_Membership_Certificate_${membershipNo}.pdf`);
     } catch (err) {
-      alert('Failed to generate PDF: ' + (err.message || 'Error'));
+      notify('Failed to generate PDF: ' + (err.message || 'Error'));
     } finally {
       setIsExporting(false);
     }

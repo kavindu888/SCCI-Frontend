@@ -18,6 +18,7 @@ import TrainingProgrammeForm from '@/components/training/TrainingProgrammeForm';
 import TrainingProgrammeDetailModal from '@/components/training/TrainingProgrammeDetailModal';
 import { useTrainingProgrammes, useDeleteTrainingProgramme } from '@/hooks/useTrainingProgrammes';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function TrainingProgrammesPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -69,8 +70,8 @@ export default function TrainingProgrammesPage() {
     return { totalCourses, totalTrainees, avgCompletionRate, totalSurplus };
   }, [programmes]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this training programme master record?')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to delete this training programme master record?')) {
       deleteMutation.mutate(id);
     }
   };

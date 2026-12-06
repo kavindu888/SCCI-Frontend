@@ -15,6 +15,7 @@ import { categoryOptionsFor } from '@/lib/enums';
 import { humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { draftApplicationSchema } from '@/schemas/misc.schema';
+import { askConfirm } from '@/components/common/AppDialog';
 
 const P = PERMISSIONS.Application;
 
@@ -136,14 +137,14 @@ export default function StepApplication({
     });
   };
 
-  const handleCancelDraft = () => {
-    if (window.confirm('Are you sure you want to change category? This will clear current draft criteria so you can choose anew.')) {
+  const handleCancelDraft = async () => {
+    if (await askConfirm('Are you sure you want to change category? This will clear current draft criteria so you can choose anew.')) {
       deleteMutation.mutate();
     }
   };
 
-  const handleDeleteDraft = () => {
-    if (window.confirm('Are you sure you want to permanently delete this draft application?')) {
+  const handleDeleteDraft = async () => {
+    if (await askConfirm('Are you sure you want to permanently delete this draft application?')) {
       deleteMutation.mutate();
     }
   };

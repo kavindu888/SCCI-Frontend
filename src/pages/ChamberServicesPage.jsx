@@ -18,6 +18,7 @@ import ChamberServiceForm from '@/components/chamberServices/ChamberServiceForm'
 import ChamberServiceDetailModal from '@/components/chamberServices/ChamberServiceDetailModal';
 import { useChamberServices, useDeleteChamberService } from '@/hooks/useChamberServices';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ChamberServicesPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -61,8 +62,8 @@ export default function ChamberServicesPage() {
     );
   }, [services]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this chamber service record?')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to delete this chamber service record?')) {
       deleteMutation.mutate(id);
     }
   };

@@ -18,6 +18,7 @@ import { useApplication, useDeleteDraftApplication } from '@/hooks/useMembership
 import { useParticipant, useDeleteParticipant } from '@/hooks/useParticipants';
 import { humanize } from '@/lib/formatters';
 import { rememberApplication } from '@/lib/recentApplications';
+import { askConfirm } from '@/components/common/AppDialog';
 
 // ONE route for taking a new applicant from registration to a submitted application. Nothing here navigates: each
 // step is a section of this page, and the ids the user produced (participant, application) live in this component's
@@ -104,14 +105,14 @@ export default function IntakeWizardPage() {
       confirmPrompt = 'Are you sure you want to discard this intake session? The draft application will be permanently deleted from the database.';
     }
 
-    if (!window.confirm(confirmPrompt)) return;
+    if (!await askConfirm(confirmPrompt)) return;
 
     try {
       if (applicationId) {
         await deleteDraftApp.mutateAsync();
       }
       if (summary?.id) {
-        const deletePart = window.confirm(
+        const deletePart = await askConfirm(
           `Do you also want to remove the applicant "${summary.displayName}" (${summary.identifier}) completely from the participant directory?`
         );
         if (deletePart) {

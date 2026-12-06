@@ -24,6 +24,7 @@ import { useChamber } from '@/hooks/useChamber';
 import { chamberHeading, chamberShortName } from '@/lib/chamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { registrationLabel, registrationValue } from '@/lib/codes';
+import { notify } from '@/components/common/AppDialog';
 
 const formatChamberRoles = (roles) => {
   if (!roles) return '';
@@ -693,7 +694,7 @@ export default function OfficialDataSheetModal({
 
       doc.save(`SCCI_Full_Dossier_${participant.identifier}.pdf`);
     } catch (err) {
-      alert('Failed to generate PDF: ' + (err.message || 'Error'));
+      notify('Failed to generate PDF: ' + (err.message || 'Error'));
     } finally {
       setIsExporting(false);
     }

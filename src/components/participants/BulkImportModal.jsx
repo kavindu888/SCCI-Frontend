@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useBulkImportParticipants } from '@/hooks/useParticipants';
 import { downloadAssociationExcelTemplate } from '@/lib/exportTemplates';
 import { cn } from '@/lib/utils';
+import { notify } from '@/components/common/AppDialog';
 
 export default function BulkImportModal({
   isOpen,
@@ -57,7 +58,7 @@ export default function BulkImportModal({
         setFile(droppedFile);
         setImportResult(null);
       } else {
-        alert('Please upload a valid Excel spreadsheet (.xlsx)');
+        notify('Please upload a valid Excel spreadsheet (.xlsx)');
       }
     }
   };
@@ -74,7 +75,7 @@ export default function BulkImportModal({
       setIsDownloadingExcel(true);
       await downloadAssociationExcelTemplate();
     } catch (err) {
-      alert('Failed to download Excel template: ' + (err.message || 'Server error'));
+      notify('Failed to download Excel template: ' + (err.message || 'Server error'));
     } finally {
       setIsDownloadingExcel(false);
     }

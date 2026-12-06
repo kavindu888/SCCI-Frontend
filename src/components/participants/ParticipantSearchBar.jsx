@@ -163,8 +163,8 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
             variant="outline"
             className="text-xs h-7 gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 cursor-pointer"
             disabled={toggleStatus.isPending}
-            onClick={() => {
-              const request = activationRequest(p);
+            onClick={async () => {
+              const request = await activationRequest(p);
               if (request) toggleStatus.mutate(request);
             }}
           >

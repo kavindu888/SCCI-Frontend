@@ -11,6 +11,7 @@ import { useDeleteWingEnrollment, useEnrollInWing } from '@/hooks/useParticipant
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/hooks/useSettings';
+import { askConfirm } from '@/components/common/AppDialog';
 
 const WING_DEFINITIONS = [
   {
@@ -254,8 +255,8 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                           size="sm"
                           variant="outline"
                           disabled={deleteWingMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Are you sure you want to remove enrolment in "${wing.name}"?`)) {
+                          onClick={async () => {
+                            if (await askConfirm(`Are you sure you want to remove enrolment in "${wing.name}"?`)) {
                               deleteWingMutation.mutate(wing.id);
                             }
                           }}

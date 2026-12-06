@@ -17,6 +17,7 @@ import { PERMISSIONS } from '@/lib/permissions';
 import BankAccountForm from './BankAccountForm';
 import StatutoryComplianceForm from './StatutoryComplianceForm';
 import { registrationValue } from '@/lib/codes';
+import { askConfirm } from '@/components/common/AppDialog';
 
 function EditBusinessDialog({ participantId, profile }) {
   const [open, setOpen] = useState(false);
@@ -629,8 +630,8 @@ export default function BusinessProfileList({ participantId, profiles }) {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                  onClick={() => {
-                    if (window.confirm(`Delete business profile "${p.businessName || p.businessRegistrationNo || 'Selected business'}"?`)) {
+                  onClick={async () => {
+                    if (await askConfirm(`Delete business profile "${p.businessName || p.businessRegistrationNo || 'Selected business'}"?`)) {
                       deleteMutation.mutate(p.id);
                     }
                   }}

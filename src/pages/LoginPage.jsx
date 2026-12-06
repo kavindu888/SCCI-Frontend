@@ -8,6 +8,7 @@ import { apiErrorMessage } from '@/api/client';
 import { useQuery } from '@tanstack/react-query';
 import { getPublicChamber } from '@/api/settings.api';
 import { chamberName, chamberShortName } from '@/lib/chamber';
+import { notify } from '@/components/common/AppDialog';
 
 // Only show the developer token section when explicitly enabled via VITE_ENABLE_TOKEN_LOGIN=true.
 // Never shown in normal dev or production unless the env var is set.
@@ -536,7 +537,7 @@ export default function LoginPage({ onLogin, setToken }) {
                 </label>
                 <span
                   title="Contact system administrator to reset credentials"
-                  onClick={() => alert('Please contact the SCCI System Administrator (admin@saborachamber.lk) to reset your account credentials.')}
+                  onClick={() => notify('Please contact the SCCI System Administrator (admin@saborachamber.lk) to reset your account credentials.')}
                   className={`cursor-pointer transition-colors font-semibold hover:underline ${isDark ? 'text-[#5fd0ec] hover:text-white' : 'text-[#2563EB] hover:text-[#1B3E9C]'}`}
                   style={softShadow}
                 >

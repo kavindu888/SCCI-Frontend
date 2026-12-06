@@ -19,6 +19,7 @@ import ForeignTourForm from '@/components/tours/ForeignTourForm';
 import ForeignTourDetailModal from '@/components/tours/ForeignTourDetailModal';
 import { useForeignTours, useDeleteForeignTour } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ForeignToursPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -68,8 +69,8 @@ export default function ForeignToursPage() {
     return Array.from(new Set(tours.map((t) => t.countryVisited).filter(Boolean)));
   }, [tours]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to remove this foreign tour record? All delegate passport entries will also be permanently deleted.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this foreign tour record? All delegate passport entries will also be permanently deleted.')) {
       deleteMutation.mutate(id);
     }
   };

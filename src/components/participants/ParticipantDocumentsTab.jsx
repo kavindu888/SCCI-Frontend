@@ -17,6 +17,7 @@ import {
   downloadDocument,
   readAsDataUrl,
 } from '@/lib/documentFiles';
+import { askConfirm } from '@/components/common/AppDialog';
 
 // P5-0: only the BR certificate is required (one per business; a proposed / future venture may add it later).
 // One optional member photo (placeholder avatar when none) and up to 3 optional other documents, each with a typed name.
@@ -280,8 +281,8 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
               {canManage && info && (
                 <RemoveButton
                   label={`Remove BR certificate for ${name}`}
-                  onClick={() =>
-                    window.confirm('Remove the BR certificate? It will show as missing until a new file is uploaded.') &&
+                  onClick={async () =>
+                    await askConfirm('Remove the BR certificate? It will show as missing until a new file is uploaded.') &&
                     run(
                       () => participantsApi.updateBusinessProfile(participant.id, b.id, { brDocumentUrl: null, brDocumentName: null }),
                       'BR certificate removed.',
@@ -323,8 +324,8 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
           {canManage && photoInfo && (
             <RemoveButton
               label="Remove photo"
-              onClick={() =>
-                window.confirm('Remove the photo? The placeholder avatar will be shown.') && run(() => participantsApi.removePhoto(participant.id), 'Photo removed.')
+              onClick={async () =>
+                await askConfirm('Remove the photo? The placeholder avatar will be shown.') && run(() => participantsApi.removePhoto(participant.id), 'Photo removed.')
               }
             />
           )}
@@ -376,7 +377,7 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
                         {canManage && (
                           <RemoveButton
                             label={`Remove ${d.label}`}
-                            onClick={() => window.confirm(`Remove "${d.label}"?`) && run(() => participantsApi.removeDocument(participant.id, d.id), `"${d.label}" removed.`)}
+                            onClick={async () => await askConfirm(`Remove "${d.label}"?`) && run(() => participantsApi.removeDocument(participant.id, d.id), `"${d.label}" removed.`)}
                           />
                         )}
                       </div>
