@@ -24,7 +24,7 @@ export function HistoricalEntryChip({ participant, className }) {
       data-testid="historical-entry-chip"
       title="Existing member entered from a paper file (no Committee or Board in the system)"
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-700 dark:border-stone-700 dark:bg-stone-900/60 dark:text-stone-300',
+        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold border-[#D9A021]/40 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]',
         className,
       )}
     >
@@ -63,7 +63,7 @@ export function ExistingMemberDetails({ participant, member }) {
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50/60 p-4 dark:border-stone-800 dark:bg-stone-900/30" data-testid="existing-member-details">
+    <div className="glass space-y-3 rounded-2xl p-4 shadow-[inset_4px_0_0_#D9A021]" data-testid="existing-member-details">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <HistoricalEntryChip participant={participant} />
@@ -80,14 +80,14 @@ export function ExistingMemberDetails({ participant, member }) {
         <div><dt className="text-xs text-slate-500">Paper file reference</dt><dd className="font-semibold">{member.paperFileReference || '—'}</dd></div>
       </dl>
       {editing && (
-        <form onSubmit={save} className="grid gap-3 border-t border-stone-200 pt-3 sm:grid-cols-2 dark:border-stone-800" data-testid="existing-member-edit">
+        <form onSubmit={save} className="grid gap-3 rounded-xl border border-[#2563EB]/25 bg-white/60 p-3 sm:grid-cols-2 dark:bg-white/[0.03]" data-testid="existing-member-edit">
           <div className="space-y-1"><Label htmlFor="em-since">Member since</Label>
             <Input id="em-since" type="date" max={todayDateOnly()} value={form.memberSince} onChange={set('memberSince')} /></div>
           <div className="space-y-1"><Label htmlFor="em-valid">Valid until</Label>
             <Input id="em-valid" type="date" value={form.validUntil} onChange={set('validUntil')} /></div>
           <div className="space-y-1"><Label htmlFor="em-category">Membership category</Label>
             <select id="em-category" value={form.category} onChange={set('category')}
-              className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950">
+              className="h-10 w-full rounded-xl border border-[color:var(--glass-border)] bg-white px-3 text-sm dark:bg-[#151a28] dark:text-white">
               {categoryOptionsFor(participant.type).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select></div>
           <div className="space-y-1"><Label htmlFor="em-old">Old number</Label>
@@ -118,9 +118,9 @@ export function ChangeHistory({ participantId }) {
       <h4 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
         <History className="h-4 w-4" /> Change history
       </h4>
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-xs dark:divide-slate-800 dark:border-slate-800">
+      <ul className="glass divide-y divide-[color:var(--glass-border)] rounded-xl text-xs overflow-hidden">
         {data.map((h) => (
-          <li key={h.id} className="flex flex-wrap items-start justify-between gap-2 p-2.5">
+          <li key={h.id} className="flex flex-wrap items-start justify-between gap-2 p-2.5 pl-4 shadow-[inset_3px_0_0_#1BA3C6]">
             <div className="min-w-0">
               <p className="font-semibold text-slate-900 dark:text-white">
                 {ACTION_LABELS[h.action] ?? h.action}{h.field ? `: ${h.field}` : ''}
@@ -171,7 +171,7 @@ export function HistoricalPaymentForm({ member, participantId, onDone }) {
   };
   return (
     <form onSubmit={submit} data-testid="historical-payment-form"
-      className="grid gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-4 sm:grid-cols-5 dark:border-stone-800 dark:bg-stone-900/30">
+      className="glass grid gap-3 rounded-2xl p-4 sm:grid-cols-5 shadow-[inset_4px_0_0_#D9A021]">
       <p className="text-xs text-slate-600 sm:col-span-5 dark:text-slate-400">
         A past payment from the paper file. Marked <strong>Historical</strong>; it does not raise an invoice and does not change Valid until or the status.
       </p>

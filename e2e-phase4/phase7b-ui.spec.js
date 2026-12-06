@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
 
 // Phase 7b (visual rebuild, part 2): content and console errors, light and dark. Screenshots only on failure.
 
@@ -86,6 +86,43 @@ test('P7b-2: participant detail: header numbers, tabs and actions kept, timeline
       await expect(page.getByTestId('header-number')).toContainText(`Member No. ${m.member.membershipNo}`);
       await expect(page.getByTestId('header-number')).toContainText('SCCI-M');
     }
+  }
+  expectNoConsoleErrors(errors);
+});
+
+test('P7b-2b: Phase 6b screens: membership details + edit with reason, change history, historical payment and marks', async ({
+  page,
+}) => {
+  const name = `P7b Paper ${Date.now().toString().slice(-6)}`;
+  const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567' });
+  const future = new Date(Date.now() + 100 * 86400000).toISOString().slice(0, 10);
+  const saved = await api.post(`/participants/${p.id}/existing-member`, {
+    memberSince: '2006-06-06', category: 'IndividualNormal', validUntil: future, oldMembershipNo: 'P7B-OLD',
+  });
+  await api.post(`/members/${saved.memberId}/payments/historical`, {
+    paidDate: '2015-01-10', amount: 1500, year: 2015, purpose: 'Annual fee', receiptNo: 'R-7B',
+  });
+  const errors = await openAs(page, token);
+  for (const theme of ['dark', 'light']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto(`/participants/${p.id}`);
+    await expect(page.getByTestId('header-number')).toContainText(`Member No. ${saved.membershipNo}`);
+    await expect(page.getByTestId('header-old-number')).toContainText('P7B-OLD');
+    await expect(page.getByTestId('historical-entry-chip').first()).toBeVisible();
+
+    const details = page.getByTestId('existing-member-details');
+    await expect(details.getByTestId('old-member-no')).toHaveText('P7B-OLD');
+    await details.getByRole('button', { name: 'Edit membership details' }).click();
+    const form = page.getByTestId('existing-member-edit');
+    await expect(form.getByLabel(/Reason/)).toBeVisible();
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByTestId('change-history')).toContainText('Historical entry');
+
+    await page.getByRole('tab', { name: /Billing/ }).click();
+    await page.getByTestId('add-historical-payment').click();
+    await expect(page.getByLabel('Payment date')).toBeVisible();
+    await expect(page.getByLabel('Receipt / reference')).toBeVisible();
+    await expect(page.getByTestId('historical-payment-chip').first()).toHaveText('Historical');
   }
   expectNoConsoleErrors(errors);
 });

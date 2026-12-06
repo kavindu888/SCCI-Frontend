@@ -573,7 +573,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                 variant="outline"
                 onClick={() => setShowHistorical((v) => !v)}
                 data-testid="add-historical-payment"
-                className="rounded-xl text-xs font-semibold border-stone-300 text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 flex items-center gap-1.5 cursor-pointer"
+                className="rounded-xl text-xs font-semibold border-[#D9A021]/50 text-[#8a6410] dark:text-[#f0c766] hover:bg-[#D9A021]/10 flex items-center gap-1.5 cursor-pointer"
               >
                 <History className="h-3.5 w-3.5" /> + Historical payment
               </Button>
@@ -593,7 +593,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                 <Button
                   type="button"
                   onClick={() => openUnifiedPaymentModal('upcoming')}
-                  className="rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" /> + Issue New Fee / Bill
                 </Button>
@@ -695,7 +695,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                               </span>
                             )}
                             {p.isHistorical && (
-                              <span data-testid="historical-payment-chip" className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-stone-100 text-stone-700 dark:bg-stone-900 dark:text-stone-300 border border-stone-300 dark:border-stone-700">
+                              <span data-testid="historical-payment-chip" className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#D9A021]/15 text-[#8a6410] dark:text-[#f0c766] border border-[#D9A021]/40">
                                 Historical
                               </span>
                             )}
