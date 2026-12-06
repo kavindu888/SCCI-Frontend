@@ -205,15 +205,9 @@ export default function LoginPage({ onLogin, setToken }) {
   return (
     <div className={`relative min-h-screen w-full flex items-center justify-center overflow-hidden select-none font-sans ${isDark ? 'bg-[#0F121B]' : 'bg-[#EEF3FB]'}`} data-theme-login={isDark ? 'dark' : 'light'}>
 
-      {/* 1. Full-Resolution Video Background (Unobstructed Sri Lanka Map) */}
-      {!isDark && (
-        <div className="pointer-events-none absolute inset-0 z-0" data-testid="login-bg-light">
-          <div className="absolute inset-0 bg-cover bg-right" style={{ backgroundImage: 'url(/brand/hero-light.jpg)' }} />
-          <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/55 to-white/20" />
-        </div>
-      )}
-      {isDark && (
-      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+      {/* 1. Video (bottom layer, z-0), both themes: the globe plays behind the card and keeps playing during the
+             success animation. Layers: video, scrim (dark only), card (z-10), success overlay (z-50). */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" data-testid="login-video-layer">
         <video
           ref={videoRef}
           src="/bg-video.mp4?v=c9bc4565"
@@ -226,21 +220,24 @@ export default function LoginPage({ onLogin, setToken }) {
           onSeeked={handleVideoTimeUpdate}
           className="absolute inset-0 w-full h-full object-cover z-0 opacity-100 pointer-events-none"
           style={{
-            filter: isVideoDimmed ? 'brightness(0.68) contrast(1.06)' : 'brightness(1) contrast(1)',
+            filter: isDark && isVideoDimmed ? 'brightness(0.68) contrast(1.06)' : 'brightness(1) contrast(1)',
             transition: 'filter 1000ms ease-in-out',
           }}
         >
           <source src="/bg-video.mp4?v=c9bc4565" type="video/mp4" />
         </video>
-        {/* Dynamic dimming overlay that smoothly fades in during high-brightness flare (6s until video loops) */}
-        <div
-          className="absolute inset-0 pointer-events-none bg-black/25 transition-opacity duration-1000 ease-in-out z-[1]"
-          style={{ opacity: isVideoDimmed ? 1 : 0 }}
-        />
-        {/* Subtle screen edge vignette */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/25 pointer-events-none z-[2]" />
+        {/* Scrim: dark theme only */}
+        {isDark && (
+          <>
+            <div
+              data-testid="login-scrim"
+              className="absolute inset-0 pointer-events-none bg-black/25 transition-opacity duration-1000 ease-in-out z-[1]"
+              style={{ opacity: isVideoDimmed ? 1 : 0 }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/25 pointer-events-none z-[2]" />
+          </>
+        )}
       </div>
-      )}
 
       {/* 2. Interactive 3D Stage (Dead Center) */}
       <div

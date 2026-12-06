@@ -212,7 +212,15 @@ test('P7b-5: login page, dialogs, toasts, empty + error states in the brand styl
     await expect(page.getByLabel('Username')).toBeVisible();
     await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-    await expect(page.getByTestId('login-bg-light')).toHaveCount(theme === 'light' ? 1 : 0);
+    // The globe video plays behind the card in both themes; the scrim exists in dark only.
+    await expect(page.getByTestId('login-video-layer').locator('video')).toHaveCount(1);
+    await expect(page.getByTestId('login-video-layer').locator('video source')).toHaveAttribute('src', /bg-video\.mp4/);
+    await expect(page.getByTestId('login-scrim')).toHaveCount(theme === 'dark' ? 1 : 0);
+    const z = await page.evaluate(() => ({
+      video: getComputedStyle(document.querySelector('[data-testid="login-video-layer"]')).zIndex,
+      card: getComputedStyle(document.querySelector('[data-testid="login-card"]').closest('.relative.z-10')).zIndex,
+    }));
+    expect(Number(z.card)).toBeGreaterThan(Number(z.video));
     // Validation messages still work.
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('Username is required')).toBeVisible();
