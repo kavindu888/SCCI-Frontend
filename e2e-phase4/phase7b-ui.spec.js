@@ -54,3 +54,38 @@ test('P7b-1: Applications: header from the sidebar, quick registration, toolbar,
   }
   expectNoConsoleErrors(errors);
 });
+
+test('P7b-2: participant detail: header numbers, tabs and actions kept, timeline + eligibility in light and dark', async ({ page }) => {
+  const draft = await draftApplication(api, { complete: false });
+  const applicant = await api.get(`/participants/${draft.participantId}`);
+  const members = await api.get('/participants?page=1&pageSize=1&memberStatus=Member');
+  const errors = await openAs(page, token);
+  for (const theme of ['dark', 'light']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto(`/participants/${draft.participantId}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(applicant.displayName);
+    await expect(page.getByTestId('header-number')).toContainText(`Request No. ${applicant.scciCode}`);
+    for (const t of ['Profile', 'Businesses', 'Representatives', 'Wings', 'Applications']) {
+      await expect(page.getByRole('tab', { name: t, exact: true })).toBeVisible();
+    }
+    for (const b of [/Download Data Sheet/, /^Deactivate$/, /^Delete$/]) {
+      await expect(page.getByRole('button', { name: b }).first()).toBeVisible();
+    }
+    await page.getByRole('tab', { name: 'Applications', exact: true }).click();
+    await expect(page.getByRole('tab', { name: 'Applications', exact: true })).toHaveAttribute('data-state', 'active');
+    await expect(page.getByRole('columnheader', { name: 'Eligibility Decision' })).toBeVisible();
+    await expect(page.locator(`a[href="/applications/${draft.appId}"]`).first()).toBeVisible();
+    // The application page has the approval timeline (Committee then Board) in the new style.
+    await page.locator(`a[href="/applications/${draft.appId}"]`).first().click();
+    await expect(page.getByTestId('status-timeline').first()).toContainText('Committee approved');
+    await expect(page.getByTestId('status-timeline').first()).toContainText('Board approved');
+
+    if (members.items.length) {
+      const m = await api.get(`/participants/${members.items[0].id}`);
+      await page.goto(`/participants/${m.id}`);
+      await expect(page.getByTestId('header-number')).toContainText(`Member No. ${m.member.membershipNo}`);
+      await expect(page.getByTestId('header-number')).toContainText('SCCI-M');
+    }
+  }
+  expectNoConsoleErrors(errors);
+});

@@ -160,6 +160,14 @@ html.dark body.shell-canvas :is(.dark\:bg-\[\#0f1423\], .dark\:bg-\[\#121520\], 
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border-color: var(--glass-border);
 }
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900:not(button):not(input):not(select),
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/60,
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/80 {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: var(--glass-border);
+}
 html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(button):not(input) {
   background-color: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
@@ -452,61 +460,36 @@ html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(bu
     outline: none !important;
   }
 
-  /* ── Radix Tabs in Shell (Dark) ── */
-  html.dark body.shell-canvas [role="tablist"] {
-    background-color: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  /* ── Radix Tabs in Shell (P7b-2: glassy, brand blue active tab, light + dark) ── */
+  body.shell-canvas [role="tablist"] {
+    background-color: var(--glass-bg) !important;
+    border: 1px solid var(--glass-border) !important;
     padding: 4px !important;
-    border-radius: 0.875rem !important;
-    backdrop-filter: blur(12px) !important;
+    border-radius: 0.95rem !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    height: auto !important;
+    flex-wrap: wrap;
+    gap: 2px;
   }
-
-  html.dark body.shell-canvas [role="tab"] {
-    color: #94a3b8 !important;
-    border-radius: 0.625rem !important;
-    font-weight: 500 !important;
+  body.shell-canvas [role="tab"] {
+    color: var(--text-muted) !important;
+    border-radius: 0.7rem !important;
+    font-weight: 600 !important;
+    border: 1px solid transparent !important;
     transition: all 0.2s ease-in-out !important;
   }
-
-  html.dark body.shell-canvas [role="tab"]:hover {
-    color: #e2e8f0 !important;
+  body.shell-canvas [role="tab"]:hover {
+    color: var(--text-strong) !important;
+    background-color: rgba(37, 99, 235, 0.06) !important;
   }
-
-  html.dark body.shell-canvas [role="tab"][data-state="active"] {
-    background-color: rgba(27, 163, 198, 0.15) !important;
-    color: #1BA3C6 !important;
-    border: 1px solid rgba(27, 163, 198, 0.35) !important;
-    box-shadow: 0 0 14px rgba(27, 163, 198, 0.25) !important;
+  body.shell-canvas [role="tab"][data-state="active"] {
+    background: linear-gradient(135deg, #2563EB, #1B3E9C) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.75) !important;
   }
-
-  /* ── Radix Tabs in Shell (Light) ── */
-  html:not(.dark) body.shell-canvas [role="tablist"],
-  html.light body.shell-canvas [role="tablist"] {
-    background-color: #f1f5f9 !important;
-    border: 1px solid #e2e8f0 !important;
-    padding: 4px !important;
-    border-radius: 0.875rem !important;
-  }
-
-  html:not(.dark) body.shell-canvas [role="tab"],
-  html.light body.shell-canvas [role="tab"] {
-    color: #64748b !important;
-    border-radius: 0.625rem !important;
-    font-weight: 500 !important;
-    transition: all 0.2s ease-in-out !important;
-  }
-
-  html:not(.dark) body.shell-canvas [role="tab"]:hover,
-  html.light body.shell-canvas [role="tab"]:hover {
-    color: #0f172a !important;
-  }
-
-  html:not(.dark) body.shell-canvas [role="tab"][data-state="active"],
-  html.light body.shell-canvas [role="tab"][data-state="active"] {
-    background-color: #ffffff !important;
-    color: #0284c7 !important;
-    border: 1px solid #cbd5e1 !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  body.shell-canvas [role="tab"][data-state="active"] svg {
+    color: #ffffff !important;
   }
 
   /* ── Form Labels in Shell ── */

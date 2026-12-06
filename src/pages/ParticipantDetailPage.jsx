@@ -360,7 +360,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                   type="button"
                   size="sm"
                   onClick={onOpenUpgrade}
-                  className="gap-1.5 text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-xs rounded-xl"
+                  className="gap-1.5 text-xs font-bold bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white cursor-pointer shadow-xs rounded-xl"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Apply for Chamber Membership</span>
@@ -547,7 +547,28 @@ export default function ParticipantDetailPage() {
             <HistoricalEntryChip participant={participant} />
           </span>
         }
-        description={`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {/* P7b-2: request number (SCCI-A) until Board approval, member number (SCCI-M) after; old paper number if any */}
+            {participant.member?.membershipNo ? (
+              <span data-testid="header-number" className="inline-flex items-center gap-1 rounded-full border border-[#2F9E44]/35 bg-[#2F9E44]/10 px-2.5 py-0.5 text-xs font-semibold text-[#22753a] dark:text-[#7ddc95]">
+                Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span>
+              </span>
+            ) : (
+              <span data-testid="header-number" className="inline-flex items-center gap-1 rounded-full border border-[#1BA3C6]/35 bg-[#1BA3C6]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0e7490] dark:text-[#7dd3e8]">
+                Request No. <span className="font-mono font-bold">{participant.scciCode || '—'}</span>
+              </span>
+            )}
+            {participant.member?.oldMembershipNo && (
+              <span data-testid="header-old-number" className="inline-flex items-center gap-1 rounded-full border border-[color:var(--glass-border)] bg-white/50 dark:bg-white/[0.05] px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Old number <span className="font-mono">{participant.member.oldMembershipNo}</span>
+              </span>
+            )}
+            <span>
+              {`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
+            </span>
+          </span>
+        }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Club Affiliate Direct Upgrade Button (ONLY shown for club affiliates) */}
@@ -556,7 +577,7 @@ export default function ParticipantDetailPage() {
                 type="button"
                 size="sm"
                 onClick={() => setIsUpgradeModalOpen(true)}
-                className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs rounded-xl cursor-pointer"
+                className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white shadow-xs rounded-xl cursor-pointer"
                 title="Start a Chamber membership application for this club affiliate"
               >
                 <Sparkles className="h-3.5 w-3.5" />
@@ -637,9 +658,9 @@ export default function ParticipantDetailPage() {
 
       {/* Affiliate Member Intake Banner */}
       {isClubAffiliate && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-purple-500/10 border border-blue-200 dark:border-blue-800/60 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+        <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#2563EB] flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1B3E9C] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
@@ -658,7 +679,7 @@ export default function ParticipantDetailPage() {
             type="button"
             size="sm"
             onClick={() => setIsUpgradeModalOpen(true)}
-            className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs rounded-xl cursor-pointer"
+            className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white shadow-xs rounded-xl cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>Apply for Chamber Membership</span>
@@ -668,19 +689,19 @@ export default function ParticipantDetailPage() {
 
       {/* Renewal Overdue Alert Banner */}
       {standing.key === 'renewal_overdue' && participant.isActive !== false && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 border border-amber-300 dark:border-amber-800 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+        <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#D9A021] flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-[#D9A021] text-white flex items-center justify-center shrink-0 shadow-xs">
               <AlertCircle className="h-5 w-5" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Chamber Membership Renewal Overdue</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300">
                   Subscription / Validity Lapsed
                 </span>
               </h4>
-              <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                 This member has an outstanding annual subscription or their membership validity tenure has expired. Please check the <strong>Billing &amp; Ledger</strong> tab to record subscription settlement or issue renewal.
               </p>
             </div>
@@ -690,9 +711,9 @@ export default function ParticipantDetailPage() {
 
       {/* Application In Progress Notice */}
       {standing.key === 'application_pending' && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-yellow-500/10 via-amber-500/10 to-sky-500/10 border border-yellow-300 dark:border-yellow-800 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+        <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#1BA3C6] flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-yellow-500 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-[#1BA3C6] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Clock className="h-5 w-5" />
             </div>
             <div>

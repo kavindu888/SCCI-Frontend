@@ -64,16 +64,16 @@ export function StatusTimeline({ application }) {
               <span
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
-                  done && 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300',
-                  current && !offTrack && 'border-blue-300 bg-blue-50 text-blue-800 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-300',
-                  current && offTrack && 'border-slate-300 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300',
-                  !done && !current && 'border-slate-200 bg-white text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500',
+                  done && 'border-[#2F9E44]/40 bg-[#2F9E44]/10 text-[#22753a] dark:text-[#7ddc95]',
+                  current && !offTrack && 'border-transparent bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]',
+                  current && offTrack && 'border-[color:var(--glass-border)] bg-white/60 text-slate-700 dark:bg-white/[0.05] dark:text-slate-300',
+                  !done && !current && 'border-[color:var(--glass-border)] bg-white/40 text-slate-400 dark:bg-white/[0.02] dark:text-slate-500',
                 )}
               >
                 {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
                 {t.label}
               </span>
-              {i < TRACK.length - 1 && <span className="h-px w-4 bg-slate-300 dark:bg-slate-700" aria-hidden />}
+              {i < TRACK.length - 1 && <span className="h-px w-5 border-t border-dashed border-slate-400/70 dark:border-slate-600" aria-hidden />}
             </li>
           );
         })}
