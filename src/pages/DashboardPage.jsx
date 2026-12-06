@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
-  FilePlus2,
   FileText,
-  Search,
-  UserPlus,
   Calendar,
   Building2,
   FileSpreadsheet,
@@ -12,7 +9,6 @@ import {
   Factory,
   Users,
   AlertTriangle,
-  ArrowRight,
   RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -35,41 +31,6 @@ import { useChamber } from '@/hooks/useChamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { QueryBoundary } from '@/components/dashboard/DashboardStates';
 import FolderTabs from '@/components/dashboard/FolderTabs';
-
-// ─── Primary Operations Hub (Clean Flat Cards) ───────────────────────
-function OperationTile({ to, icon: Icon, title, description, badgeText }) {
-  return (
-    <Link
-      to={to}
-      className={cn(
-        'glass group flex flex-col justify-between p-5 rounded-2xl',
-        'hover:-translate-y-0.5 hover:border-[#2563EB]/40 transition-all duration-200'
-      )}
-    >
-      <div>
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_8px_18px_-8px_#2563EB] group-hover:scale-105 transition-transform duration-200">
-            <Icon className="h-5 w-5" />
-          </div>
-          <span className="text-[11px] font-bold text-slate-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors uppercase font-roboto tracking-wider">
-            {badgeText}
-          </span>
-        </div>
-        <h3 className="text-sm font-bold font-roboto text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors">
-          {title}
-        </h3>
-        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 font-roboto leading-relaxed">
-          {description}
-        </p>
-      </div>
-
-      <div className="mt-4 pt-3 flex items-center justify-between text-xs font-bold text-[#2563EB] dark:text-[#7aa7ff] group-hover:translate-x-0.5 transition-transform border-t border-[color:var(--glass-border)]">
-        <span>Proceed to Operation</span>
-        <ArrowRight className="h-3.5 w-3.5" />
-      </div>
-    </Link>
-  );
-}
 
 // ─── Main Dashboard Page ───────────────────────────────────────────────────────
 export default function DashboardPage() {
@@ -199,53 +160,6 @@ export default function DashboardPage() {
           <QueryBoundary query={analyticsQuery} rows={3}>
             {(a) => <ModernExecutiveChartsSection analytics={a} />}
           </QueryBoundary>
-
-          {/* Primary Operations Hub */}
-          <div>
-            <div className="flex items-center gap-2.5 mb-3.5 px-1">
-              <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#2563EB] to-[#1BA3C6]" />
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                  Primary Administrative Procedures
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Direct access to intake wizards, directory search, and application filings
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {can(PERMISSIONS.Participant.Register) && (
-                <OperationTile
-                  to="/intake/new"
-                  icon={UserPlus}
-                  title="New Intake Wizard"
-                  description="Register an individual or corporate applicant through the guided end-to-end intake workflow."
-                  badgeText="Registration"
-                />
-              )}
-
-              {can(PERMISSIONS.Participant.Search) && (
-                <OperationTile
-                  to="/participants"
-                  icon={Search}
-                  title="Search Directory"
-                  description="Search enterprise registry records by NIC number, business registration, or participant name."
-                  badgeText="Directory"
-                />
-              )}
-
-              {can(PERMISSIONS.Application.Create) && (
-                <OperationTile
-                  to="/applications/new"
-                  icon={FilePlus2}
-                  title="New Application"
-                  description="Draft, verify, and file a new membership category application for a verified participant."
-                  badgeText="Application"
-                />
-              )}
-            </div>
-          </div>
 
           {/* Applications waiting for the Committee or the Board (stage counts + the table), linked to the list */}
           {can(PERMISSIONS.Participant.Search) && <AwaitingDecisionCard />}
