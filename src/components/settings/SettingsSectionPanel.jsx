@@ -174,7 +174,8 @@ export function HistoryPanel({ section }) {
             Version {h.version} · {when(h.changedAt)} · {h.changedBy}
           </p>
           {h.reason && <p className="text-[11px] text-slate-600 dark:text-slate-400">Reason: {h.reason}</p>}
-          <ChangeList changes={h.changes} />
+          {h.effect && <p data-testid="settings-history-effect" className="text-[11px] text-slate-700 dark:text-slate-300">Effect: {h.effect}</p>}
+          {h.changes?.length > 0 && <ChangeList changes={h.changes} />}
         </li>
       ))}
     </ol>

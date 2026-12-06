@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { optionalDate, optionalNumber, optionalText } from './common';
 
 // Mirrors registerBusinessProfileSchema on the backend.
-// sizeCategory is computed on the backend (classifySize).
+// sizeCategory is computed on the backend from the Enterprise Scale settings; it is only sent with a manual override.
 export const businessProfileSchema = z.object({
   businessName: z.string().trim().min(1, 'Business name is required').max(200),
   tradingName: optionalText(200),
@@ -18,6 +18,7 @@ export const businessProfileSchema = z.object({
   employeeCount: optionalNumber(z.number().int('Whole number').min(0, 'Cannot be negative')),
   sizeCategory: optionalText(50),
   isManualScaleOverride: z.boolean().optional(),
+  scaleOverrideReason: optionalText(500),
   isPrimary: z.boolean().optional(),
   isFuture: z.boolean().optional(),
   isFamilyBusiness: z.boolean().optional(),
