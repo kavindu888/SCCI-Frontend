@@ -1,0 +1,191 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { ArrowLeft, ArrowRight, CheckCircle2, FileArchive, Info, User, UserPlus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Section } from '@/components/applications/DecisionSections';
+import { LoadingButton } from '@/components/common/LoadingButton';
+import { useSaveExistingMember } from '@/hooks/useParticipants';
+import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
+import { formatDate, todayDateOnly } from '@/lib/formatters';
+
+// P6b-1: steps 4 and 5 of New Intake in "Existing member" mode. A member from a paper file is saved directly as a
+// member: no Committee, no Board, no fee invoice. The member number SCCI-M-YYYY-NNNN (year = member since) is
+// generated at save; the paper number is kept only as "Old number".
+
+export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '' };
+
+/** Null when the details can be saved, else the message. */
+export function existingDetailsError(d) {
+  if (!d.memberSince) return 'Enter the member since date.';
+  if (d.memberSince > todayDateOnly()) return 'Member since cannot be in the future.';
+  if (!d.category) return 'Choose the membership category.';
+  if (!d.validUntil) return 'Enter the valid until date.';
+  if (d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
+  return null;
+}
+
+const field = (id, label, input, hint) => (
+  <div className="space-y-1.5">
+    <Label htmlFor={id}>{label}</Label>
+    {input}
+    {hint && <p className="text-[11px] text-slate-500 dark:text-slate-400">{hint}</p>}
+  </div>
+);
+
+// Step 4: only the membership details from the paper file.
+export function StepExistingMembership({ participant, value, onChange, onNext, onBack }) {
+  const [error, setError] = useState('');
+  const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
+  const options = categoryOptionsFor(participant?.type);
+
+  const next = () => {
+    const problem = existingDetailsError(value);
+    setError(problem ?? '');
+    if (!problem) onNext();
+  };
+
+  return (
+    <Section
+      title="Step 4: Membership from the paper file"
+      description="Enter the membership as recorded in the paper file. Past dates are allowed. No Committee, Board or fee invoice."
+    >
+      <div className="space-y-5" data-testid="existing-membership-step">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field('existing-since', 'Member since (required)',
+            <Input id="existing-since" type="date" max={todayDateOnly()} value={value.memberSince} onChange={set('memberSince')} />,
+            'The date on the paper file. Not in the future.')}
+          {field('existing-category', 'Membership category (required)',
+            <select
+              id="existing-category"
+              value={value.category}
+              onChange={set('category')}
+              className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+            >
+              <option value="">Select...</option>
+              {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>)}
+          {field('existing-valid', 'Valid until (required)',
+            <Input id="existing-valid" type="date" value={value.validUntil} onChange={set('validUntil')} />,
+            'Decides Active, Grace or Arrears. A past date is allowed.')}
+          {field('existing-old-no', 'Old paper member number (optional)',
+            <Input id="existing-old-no" autoCase={false} value={value.oldMembershipNo} onChange={set('oldMembershipNo')} placeholder="e.g. 1234/R" />,
+            'Kept as "Old number". The system gives a new SCCI-M number.')}
+          {field('existing-paper', 'Paper file reference (optional)',
+            <Input id="existing-paper" autoCase={false} value={value.paperFileReference} onChange={set('paperFileReference')} placeholder="e.g. Cabinet 3 / File 12" />)}
+        </div>
+        {error && <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>}
+        <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800/60">
+          <Button type="button" variant="outline" onClick={onBack} className="gap-2">
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+          <Button type="button" onClick={next} className="gap-2">
+            Continue to Save <ArrowRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function Information({ checks }) {
+  if (!checks?.length) return null;
+  const notMet = checks.filter((c) => !c.passed);
+  if (!notMet.length) return null;
+  return (
+    <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm dark:border-sky-500/30 dark:bg-sky-500/10" data-testid="existing-information">
+      <p className="flex items-center gap-2 font-semibold text-sky-900 dark:text-sky-200">
+        <Info className="h-4 w-4" /> For information only (does not block an existing member)
+      </p>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-700 dark:text-slate-300">
+        {notMet.map((c) => <li key={c.rule}>{c.title}: {c.detail}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+// Step 5: save as an existing member, or save and start the next one.
+export function StepExistingSave({ participant, details, onBack, onAddAnother, onSaved }) {
+  const [saved, setSaved] = useState(null);
+  const save = useSaveExistingMember(participant.id);
+  const problem = existingDetailsError(details);
+
+  const submit = (another) => {
+    const payload = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v === '' ? null : v]));
+    save.mutate(payload, {
+      onSuccess: (result) => {
+        toast.success(`Saved ${participant.displayName} ${result.membershipNo}`, { id: `saved-${result.memberId}` });
+        if (another) onAddAnother();
+        else {
+          setSaved(result);
+          onSaved?.(); // a reload now starts a fresh intake
+        }
+      },
+    });
+  };
+
+  if (saved) {
+    return (
+      <div className="space-y-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-6 text-center dark:border-emerald-500/40 dark:bg-emerald-500/10" data-testid="existing-saved">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600 dark:text-emerald-400" />
+        <div>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Existing member saved</h3>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            {participant.displayName}: member number <strong data-testid="existing-member-no">{saved.membershipNo}</strong>, status{' '}
+            <strong data-testid="existing-member-status">{saved.status}</strong>.
+          </p>
+        </div>
+        <Information checks={saved.information} />
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button onClick={onAddAnother} className="gap-2"><UserPlus className="h-4 w-4" /> Enter next existing member</Button>
+          <Button variant="outline" asChild className="gap-2">
+            <Link to={`/participants/${participant.id}`}><User className="h-4 w-4" /> View participant</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const rows = [
+    ['Member', `${participant.displayName} (${participant.scciCode ?? participant.identifier})`],
+    ['Member since', formatDate(details.memberSince)],
+    ['Membership category', CATEGORY_LABELS[details.category] ?? details.category],
+    ['Valid until', formatDate(details.validUntil)],
+    ['Old paper member number', details.oldMembershipNo || '—'],
+    ['Paper file reference', details.paperFileReference || '—'],
+  ];
+
+  return (
+    <Section title="Step 5: Save existing member" description="Check the details. The member number is generated when you save.">
+      <div className="space-y-5">
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {rows.map(([k, v]) => (
+            <div key={k} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{k}</dt>
+              <dd className="text-sm font-semibold text-slate-900 dark:text-white">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+          <FileArchive className="h-4 w-4" /> Saved directly as a member with a "Historical entry" mark. No Committee, Board or fee invoice.
+        </p>
+        {problem && <p role="alert" className="text-sm font-medium text-rose-600">{problem} Go back to step 4.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800/60">
+          <Button type="button" variant="outline" onClick={onBack} className="gap-2">
+            <ArrowLeft className="h-4 w-4" /> Back to membership
+          </Button>
+          <div className="flex flex-wrap gap-2">
+            <LoadingButton type="button" variant="outline" loading={save.isPending} disabled={Boolean(problem)} onClick={() => submit(true)}>
+              Save and add another
+            </LoadingButton>
+            <LoadingButton type="button" loading={save.isPending} disabled={Boolean(problem)} onClick={() => submit(false)}>
+              Save as existing member
+            </LoadingButton>
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}

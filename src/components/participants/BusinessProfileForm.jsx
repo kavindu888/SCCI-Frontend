@@ -51,7 +51,7 @@ function formatBytes(bytes) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
-export default function BusinessProfileForm({ participantId, initialValues = null, onSuccess }) {
+export default function BusinessProfileForm({ participantId, initialValues = null, onSuccess, brOptional = false }) {
   const form = useZodForm(businessProfileSchema, { ...EMPTY, ...(initialValues || {}) });
   const mutation = useRegisterBusinessProfile(participantId, { onSuccess });
   const today = new Date().toISOString().split('T')[0];
@@ -239,7 +239,8 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
 
   const onSubmit = (values) => {
     // Every business needs its BR certificate; only a proposed / future venture may add it later (P4c-1).
-    if (!brFile && !values.isFuture) {
+    // P6b-1: optional for an existing (paper-file) member.
+    if (!brFile && !values.isFuture && !brOptional) {
       setBrFileError('Upload the BR certificate of this business (PDF, PNG or JPG, up to 10 MB), or mark it as a proposed / future business venture.');
       return;
     }

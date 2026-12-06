@@ -54,7 +54,7 @@ const PRESET_CHAMBER_ROLES = [
   'Dispute & Arbitration Committee',
 ];
 
-export default function IndividualParticipantForm({ onSuccess }) {
+export default function IndividualParticipantForm({ onSuccess, existingMember = false }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
   const mutation = useRegisterIndividual({ onSuccess });
   // P4c-3: multi-select answers, sent as profileDetails.
@@ -191,6 +191,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
       payload.childRole = childRole || 'Son';
       payload.parentRelationship = `${parentRole || 'Father'} -> ${childRole || 'Son'}`;
     }
+    if (existingMember) payload.existingMember = true; // P6b-1: paper-file member (Admin only)
     mutation.mutate(payload);
   };
 

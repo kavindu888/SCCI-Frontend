@@ -252,6 +252,7 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
               key={`${formKey}-${Boolean(prefilledData)}`}
               participantId={participantId}
               initialValues={prefilledData}
+              brOptional={participant?.entryMode === 'Historical'}
               onSuccess={() => {
                 setPrefilledData(null);
                 setFormKey((k) => k + 1);

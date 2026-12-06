@@ -9,6 +9,18 @@ export const registerIndividual = (payload) =>
 export const registerOrganisation = (payload) =>
   client.post('/participants/organisations', payload).then((r) => r.data);
 
+// P6b: existing (paper-file) members. Admin only.
+// { memberSince, category, validUntil, oldMembershipNo, paperFileReference } -> { memberId, membershipNo, status, information }
+export const saveExistingMember = (participantId, payload) =>
+  client.post(`/participants/${participantId}/existing-member`, payload).then((r) => r.data);
+
+// Sensitive fields (member since, valid until, category, old number) need { reason }.
+export const editExistingMember = (participantId, payload) =>
+  client.put(`/participants/${participantId}/existing-member`, payload).then((r) => r.data);
+
+export const getChangeHistory = (participantId) =>
+  client.get(`/participants/${participantId}/change-history`).then((r) => r.data);
+
 // GET /participants?page=&pageSize=&search=&type=&wing=&status=&serviceRegional= -> { items, total, page, pageSize }: browse everyone, alphabetically.
 export const listParticipants = ({
   page = 1,

@@ -55,7 +55,7 @@ const ORG_DISTRICTS = [...SRI_LANKA_DISTRICTS, 'Other'];
 
 const TRADE_CLASSIFICATIONS = [...SECTORS, 'Other'];
 
-export default function OrganisationParticipantForm({ onSuccess, entityType = 'Organisation' }) {
+export default function OrganisationParticipantForm({ onSuccess, entityType = 'Organisation', existingMember = false }) {
   const isAssociation = entityType === 'Association';
   const initialValues = {
     ...EMPTY,
@@ -139,6 +139,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
     const profileDetails = cleanDetails(isAssociation ? { ...details, majorMarkets: undefined, exportCountries: undefined } : details);
     if (profileDetails) payload.profileDetails = profileDetails;
 
+    if (existingMember) payload.existingMember = true; // P6b-1: paper-file member (Admin only)
     mutation.mutate(payload, {
       onSuccess: async (createdOrg) => {
         if (rosterFile && createdOrg?.id) {

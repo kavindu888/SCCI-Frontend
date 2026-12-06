@@ -208,6 +208,10 @@ export default function WingEnrollmentForm({
     wingType === 'YouthBusinessClub' && extraData.isAlumniRecord && extraData.exitDate && enrolledDate &&
     extraData.exitDate < enrolledDate;
 
+  // P6b-1: for an existing (paper-file) member, age / years checks are information only (the API agrees).
+  const historical = participant?.entryMode === 'Historical';
+  const lifeMemberBlocked = !historical && wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement;
+
   const submit = (values) => {
     if (womensWingBlocked) {
       toast.error(WOMENS_WING_FEMALE_ONLY);
@@ -217,7 +221,7 @@ export default function WingEnrollmentForm({
       toast.error(EXIT_BEFORE_ENROLLED);
       return;
     }
-    if (wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement) {
+    if (lifeMemberBlocked) {
       toast.error(
         !lifeMemberDurationInfo.isMember
           ? 'Life Membership strictly requires active chamber membership.'
@@ -918,7 +922,7 @@ export default function WingEnrollmentForm({
           disabled={
             womensWingBlocked ||
             Boolean(exitBeforeEnrolled) ||
-            (wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement)
+            Boolean(lifeMemberBlocked)
           }
         >
           Enrol in Wing

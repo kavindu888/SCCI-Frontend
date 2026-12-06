@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as participantsApi from '@/api/participants.api';
 import { useApiMutation } from './useApiMutation';
+import { duplicateToast } from '@/lib/duplicateToast';
 
 // keepPreviousData: the current page stays on screen while the next one loads, so paging does not flash a skeleton.
 export const useParticipantList = (
@@ -106,6 +107,7 @@ export const useRegisterIndividual = ({ onSuccess } = {}) =>
     invalidate: () => [['participants']],
     success: 'Participant successfully registered!',
     onSuccess,
+    onError: duplicateToast, // P6b-4: link to the record that already has the NIC / BR number
   });
 
 export const useRegisterOrganisation = ({ onSuccess } = {}) =>
@@ -114,6 +116,7 @@ export const useRegisterOrganisation = ({ onSuccess } = {}) =>
     invalidate: () => [['participants']],
     success: 'Enterprise successfully registered!',
     onSuccess,
+    onError: duplicateToast, // P6b-4: link to the record that already has the NIC / BR number
   });
 
 export const useRegisterBusinessProfile = (participantId, { onSuccess } = {}) =>
@@ -255,5 +258,36 @@ export const useCertificateData = (participantId) =>
   useQuery({
     queryKey: ['participant', participantId, 'certificate-data'],
     queryFn: () => participantsApi.getCertificateData(participantId),
+    enabled: Boolean(participantId),
+  });
+
+// ── P6b: existing (paper-file) members ─────────────────────────────────────────────────────────────────────────
+const refreshExisting = (participantId) => () => [
+  ['participant', participantId],
+  ['participants'],
+  ['change-history', participantId],
+  ['dashboard', 'analytics'],
+  ['members'],
+];
+
+export const useSaveExistingMember = (participantId, { onSuccess } = {}) =>
+  useApiMutation({
+    mutationFn: (payload) => participantsApi.saveExistingMember(participantId, payload),
+    invalidate: refreshExisting(participantId),
+    onSuccess,
+  });
+
+export const useEditExistingMember = (participantId, { onSuccess } = {}) =>
+  useApiMutation({
+    mutationFn: (payload) => participantsApi.editExistingMember(participantId, payload),
+    invalidate: refreshExisting(participantId),
+    success: 'Membership details updated',
+    onSuccess,
+  });
+
+export const useChangeHistory = (participantId) =>
+  useQuery({
+    queryKey: ['change-history', participantId],
+    queryFn: () => participantsApi.getChangeHistory(participantId),
     enabled: Boolean(participantId),
   });
