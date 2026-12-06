@@ -456,10 +456,6 @@ export default function AdminSettingsPage() {
                 Institutional metadata, bank-grade credentials, membership fee schedules &amp; automated lifecycle rules.
               </p>
             </div>
-            <span className="glass-strong inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-full text-xs font-semibold text-[#22753a] dark:text-[#7ddc95]">
-              <span className="h-2 w-2 rounded-full bg-[#2F9E44] animate-pulse"></span>
-              System Active • {data?.chamberSettings?.systemVersion || 'v2.6 Enterprise'}
-            </span>
           </div>
           <FolderTabs
             tabs={navItems.map((t) => ({ ...t, badge: 0, testId: `admin-tab-${t.id}` }))}
