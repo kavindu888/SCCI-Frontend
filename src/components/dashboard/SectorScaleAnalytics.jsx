@@ -22,7 +22,7 @@ const cellLink = (sector, scale) => {
 function ScaleBands() {
   const { value: scale, isLoading, isError } = useSettings('Scale');
   if (isLoading) return <p className="text-xs text-slate-500">Loading the scale bands…</p>;
-  if (isError || !scale?.thresholds) return <p className="text-xs text-rose-600">The scale bands could not be loaded from the settings.</p>;
+  if (isError || !scale?.thresholds) return <p className="text-xs text-[#C2362F]">The scale bands could not be loaded from the settings.</p>;
   const groups = Object.keys(scale.thresholds);
   return (
     <div className="overflow-x-auto" data-testid="scale-bands">
@@ -87,11 +87,11 @@ export default function SectorScaleAnalytics({ analytics }) {
               key={s.label}
               to={cellLink(s.label, null)}
               data-testid={`sector-card-${s.label}`}
-              className="p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+              className="p-5 rounded-2xl glass transition-colors"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{s.label}</span>
-                <Icon className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+                <Icon className="h-4 w-4 text-[#2563EB] dark:text-[#1BA3C6]" />
               </div>
               <p className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white" data-testid="count">{s.count}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{s.percent}% of roll businesses</p>
@@ -144,7 +144,7 @@ export default function SectorScaleAnalytics({ analytics }) {
                         <Link
                           to={cellLink(r.sector, c)}
                           data-testid={`cell-${r.sector}-${c}`}
-                          className="font-bold text-blue-600 dark:text-sky-400 hover:underline"
+                          className="font-bold text-[#2563EB] dark:text-[#1BA3C6] hover:underline"
                           title={`Open the ${r.cells[i]} ${r.sector} / ${c} member(s)`}
                         >
                           {r.cells[i]}

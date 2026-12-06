@@ -11,17 +11,16 @@ import { DashCard, DashboardEmpty } from './DashboardStates';
 
 function AlertCard({ title, value, badge, subtitle, footer, icon: Icon, tone, testId, children }) {
   const tones = {
-    amber: ['border-t-amber-500', 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/80'],
-    rose: ['border-t-rose-600 dark:border-t-rose-500', 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800/80'],
-    blue: ['border-t-blue-600 dark:border-t-blue-500', 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800/80'],
+    amber: ['border-t-[#D9A021]', 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/80'],
+    rose: ['border-t-[#C2362F] dark:border-t-rose-500', 'bg-rose-50 dark:bg-rose-950/40 text-[#C2362F] dark:text-rose-400 border-rose-200 dark:border-rose-800/80'],
+    blue: ['border-t-[#2563EB] dark:border-t-blue-500', 'bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800/80'],
     slate: ['border-t-slate-600', 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'],
   }[tone];
   return (
     <div
       data-testid={testId}
       className={cn(
-        'p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 border-t-2 text-slate-900 dark:text-white shadow-sm dark:shadow-xl flex flex-col justify-between',
-        tones[0]
+        'p-5 rounded-2xl glass text-slate-900 dark:text-white flex flex-col justify-between'
       )}
     >
       <div>
@@ -71,7 +70,7 @@ export default function DashboardAlertsWidget({ analytics }) {
           badge={`${a.grace} Grace • ${a.arrears} Arrears`}
           subtitle="Members behind on dues (lifecycle engine)"
           footer={
-            <Link to="/arrears" className="font-bold text-blue-600 dark:text-sky-400 inline-flex items-center gap-1">
+            <Link to="/arrears" className="font-bold text-[#2563EB] dark:text-[#1BA3C6] inline-flex items-center gap-1">
               Open the arrears report <ArrowRight className="h-3 w-3" />
             </Link>
           }
@@ -87,7 +86,7 @@ export default function DashboardAlertsWidget({ analytics }) {
             <Link
               to="/participants"
               data-testid="pending-deactivation-link"
-              className="font-bold text-blue-600 dark:text-sky-400 inline-flex items-center gap-1"
+              className="font-bold text-[#2563EB] dark:text-[#1BA3C6] inline-flex items-center gap-1"
             >
               Open the confirmation list <ArrowRight className="h-3 w-3" />
             </Link>
@@ -131,7 +130,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                 {expiring.map((m) => (
                   <tr key={m.memberId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
-                      <Link to={`/participants/${m.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-blue-600">
+                      <Link to={`/participants/${m.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">
                         {m.displayName}
                       </Link>
                       <div className="font-mono text-[10px] text-slate-500">{m.membershipNo}</div>
@@ -139,7 +138,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                     <td className="py-2 px-3">{humanize(m.category)}</td>
                     <td className="py-2 px-3">{humanize(m.status)}</td>
                     <td className="py-2 px-3 font-mono">{formatDate(m.validUntil)}</td>
-                    <td className={cn('py-2 px-3 text-right font-bold tabular-nums', m.daysRemaining < 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white')}>
+                    <td className={cn('py-2 px-3 text-right font-bold tabular-nums', m.daysRemaining < 0 ? 'text-[#C2362F]' : 'text-slate-900 dark:text-white')}>
                       {m.daysRemaining < 0 ? `${-m.daysRemaining} overdue` : m.daysRemaining}
                     </td>
                     <td className="py-2 px-3 text-right">
@@ -180,7 +179,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                 {ageOut.map((y) => (
                   <tr key={y.participantId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
-                      <Link to={`/participants/${y.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-blue-600">
+                      <Link to={`/participants/${y.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">
                         {y.displayName}
                       </Link>
                       {y.scciCode && <div className="font-mono text-[10px] text-slate-500">{y.scciCode}</div>}
@@ -188,7 +187,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                     <td className="py-2 px-3 font-mono">{formatDate(y.dateOfBirth)}</td>
                     <td className="py-2 px-3 text-right tabular-nums">{y.currentAge}</td>
                     <td className="py-2 px-3 font-mono">{formatDate(y.ageOutDate)}</td>
-                    <td className={cn('py-2 px-3 text-right font-bold tabular-nums', y.hasAgedOut ? 'text-rose-600' : '')}>
+                    <td className={cn('py-2 px-3 text-right font-bold tabular-nums', y.hasAgedOut ? 'text-[#C2362F]' : '')}>
                       {y.hasAgedOut ? 'Aged out' : y.daysUntilAgeOut}
                     </td>
                   </tr>

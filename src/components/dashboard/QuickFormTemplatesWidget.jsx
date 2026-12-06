@@ -38,7 +38,7 @@ export default function QuickFormTemplatesWidget() {
       badge: 'Association Bulk Template',
       badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
       icon: Users,
-      iconColor: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+      iconColor: 'bg-emerald-50 text-[#2F9E44] dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
       description: 'Blank 9-column Excel roster: Full Name, NIC, Designation, Gender, Phone, Email, Address, DS Division and GN Division. The same columns the roster bulk import reads.',
       features: ['9 columns', 'Blank (header row only)', 'Bulk import column order'],
       fileName: 'SCCI_Association_Member_Roster_Template.xlsx',
@@ -52,7 +52,7 @@ export default function QuickFormTemplatesWidget() {
       badge: 'Corporate / Org Template',
       badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-sky-300 border-blue-300 dark:border-blue-800',
       icon: Building2,
-      iconColor: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-sky-400 border-blue-200 dark:border-blue-800',
+      iconColor: 'bg-blue-50 text-[#2563EB] dark:bg-blue-950/40 dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800',
       description: 'Blank 19-column Excel sheet with the Corporate & Organisation intake fields: registration, legal status, sector, address and divisions, contacts, the representative, employees and turnover.',
       features: ['19 intake fields', 'Blank (header row only)', 'Representative columns'],
       fileName: 'SCCI_Corporate_Organisation_Template.xlsx',
@@ -62,12 +62,12 @@ export default function QuickFormTemplatesWidget() {
   ];
 
   return (
-    <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f1423] shadow-sm dark:shadow-xl transition-colors">
+    <Card className="glass bg-[color:var(--glass-bg)] dark:bg-[color:var(--glass-bg)] rounded-2xl">
       <CardContent className="pt-6 pb-6 space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <span className="h-5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="h-5 w-1.5 rounded-full bg-[#2F9E44]" />
             <div>
               <h3 className="text-sm font-bold font-roboto text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                 Official Blank Excel Templates &amp; Quick Downloads
@@ -81,7 +81,7 @@ export default function QuickFormTemplatesWidget() {
             </div>
           </div>
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80 w-fit flex items-center gap-1.5">
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#2F9E44]" />
             2 Official Sheets
           </span>
         </div>
@@ -94,7 +94,7 @@ export default function QuickFormTemplatesWidget() {
             return (
               <div
                 key={t.key}
-                className="flex flex-col justify-between p-5 rounded-2xl border-2 border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 hover:border-emerald-500/40 dark:hover:border-emerald-500/40 hover:shadow-md transition-all group"
+                className="flex flex-col justify-between p-5 rounded-2xl border-2 border-slate-200/90 dark:border-slate-800 bg-white/50 dark:bg-white/[0.03] hover:border-[#2F9E44]/40 dark:hover:border-[#2F9E44]/40 hover:shadow-md transition-all group"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -106,7 +106,7 @@ export default function QuickFormTemplatesWidget() {
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                           {t.format}
                         </span>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2F9E44] dark:group-hover:text-emerald-400 transition-colors">
                           {t.title}
                         </h4>
                       </div>
@@ -126,7 +126,7 @@ export default function QuickFormTemplatesWidget() {
                         key={feat}
                         className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 px-2 py-0.5 rounded-md"
                       >
-                        <CheckCircle2 className="h-2.5 w-2.5 text-emerald-500" />
+                        <CheckCircle2 className="h-2.5 w-2.5 text-[#2F9E44]" />
                         {feat}
                       </span>
                     ))}
@@ -144,9 +144,9 @@ export default function QuickFormTemplatesWidget() {
                     className="w-full h-10 text-xs font-bold gap-2 cursor-pointer bg-white dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-xs transition-all"
                   >
                     {isLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#2F9E44]" />
                     ) : (
-                      <Download className="h-4 w-4 text-emerald-600" />
+                      <Download className="h-4 w-4 text-[#2F9E44]" />
                     )}
                     <span>{isLoading ? 'Generating Excel File...' : t.actionText}</span>
                   </Button>
@@ -156,7 +156,7 @@ export default function QuickFormTemplatesWidget() {
           })}
         </div>
         {error && (
-          <p role="alert" data-testid="template-error" className="mt-4 text-xs font-semibold text-rose-600">{error}</p>
+          <p role="alert" data-testid="template-error" className="mt-4 text-xs font-semibold text-[#C2362F]">{error}</p>
         )}
       </CardContent>
     </Card>

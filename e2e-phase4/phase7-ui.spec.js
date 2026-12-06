@@ -207,3 +207,36 @@ test('P7a-4: Overview: KPI cards, charts with tooltip / crosshair / click-to-fil
   await expect(purged.getByRole('button', { name: /delete/i })).toHaveCount(0);
   expectNoConsoleErrors(errors);
 });
+
+test('P7a-5: Dashboard tabs 2 to 5 render their sections in dark and light (content + console errors)', async ({ page }) => {
+  const errors = await openAs(page, token);
+  for (const theme of ['dark', 'light']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto('/?tab=sectors');
+    await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+
+    const sectors = page.getByTestId('sectors-tab');
+    await expect(sectors.getByTestId('sector-cards')).toBeVisible();
+    for (const id of ['trade-composition', 'scale-bars', 'scale-bands', 'cross-tab']) {
+      await expect(sectors.getByTestId(id)).toBeVisible();
+    }
+    await expect(sectors.getByTestId('cross-total')).toHaveText(/^\d+$/);
+
+    await page.getByTestId('dashboard-tab-wings').click();
+    await expect(page.locator('[data-testid^="club-card-"]')).toHaveCount(4);
+    await expect(page.locator('[data-testid^="roster-card-"]').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Register Club Affiliate/ })).toBeVisible();
+    await expect(page.getByText(/Male|Female/).first()).toBeVisible();
+
+    await page.getByTestId('dashboard-tab-alerts').click();
+    const alerts = page.getByTestId('alerts-tab');
+    for (const id of ['alert-renewal-horizon', 'alert-urgent', 'alert-age-out', 'validity-register']) {
+      await expect(alerts.getByTestId(id)).toBeVisible();
+    }
+
+    await page.getByTestId('dashboard-tab-templates').click();
+    await expect(page.getByTestId('download-assoc-xlsx')).toBeVisible();
+    await expect(page.getByTestId('download-corp-xlsx')).toBeVisible();
+  }
+  expectNoConsoleErrors(errors);
+});

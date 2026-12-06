@@ -115,29 +115,29 @@ export default function WingsGenderAnalytics({ analytics }) {
     YouthBusinessClub: {
       badge: `Under-${youthMaxAge} Age Rule`,
       badgeColor: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-sky-300 border-blue-200 dark:border-blue-800',
-      iconColor: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800',
-      topBorder: 'border-t-2 border-t-blue-600 dark:border-t-blue-500',
+      iconColor: 'bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800',
+      topBorder: 'border-t-2 border-t-[#2563EB] dark:border-t-blue-500',
       governance: `Open Wing • Auto-archiving at age ${youthMaxAge} to Chamber Alumni`,
     },
     WomensWing: {
       badge: 'Women Entrepreneurship',
       badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-      iconColor: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800',
-      topBorder: 'border-t-2 border-t-rose-600 dark:border-t-rose-500',
+      iconColor: 'bg-rose-50 dark:bg-rose-950/40 text-[#C2362F] dark:text-rose-400 border-rose-200 dark:border-rose-800',
+      topBorder: 'border-t-2 border-t-[#C2362F] dark:border-t-rose-500',
       governance: 'Open Wing • Non-members welcome for business coaching',
     },
     LifeMember: {
       badge: 'Senior Council Standing',
       badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
       iconColor: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
-      topBorder: 'border-t-2 border-t-amber-500',
+      topBorder: 'border-t-2 border-t-[#D9A021]',
       governance: 'Life members of the chamber',
     },
     DifferentlyAbledNetwork: {
       badge: 'Inclusive Enterprise',
       badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-      iconColor: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-      topBorder: 'border-t-2 border-t-emerald-500',
+      iconColor: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#2F9E44] dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+      topBorder: 'border-t-2 border-t-[#2F9E44]',
       governance: 'Accessible grants, training subsidies & assistive trade tools',
     },
   };
@@ -152,8 +152,8 @@ export default function WingsGenderAnalytics({ analytics }) {
       subtitle: `Ages ${youthSettings?.minAge ?? '…'} to ${youthMaxAge}`,
       footer: `Open Wing • Auto-archiving at age ${youthMaxAge} to Alumni`,
       icon: Sparkles,
-      iconStyle: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800',
-      topBorder: 'border-t-2 border-t-blue-600 dark:border-t-blue-500',
+      iconStyle: 'bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800',
+      topBorder: 'border-t-2 border-t-[#2563EB] dark:border-t-blue-500',
     },
     {
       wingCode: 'WomensWing',
@@ -164,8 +164,8 @@ export default function WingsGenderAnalytics({ analytics }) {
       subtitle: 'Female participants only',
       footer: 'Open Wing • Business coaching & trade access',
       icon: Award,
-      iconStyle: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800',
-      topBorder: 'border-t-2 border-t-rose-600 dark:border-t-rose-500',
+      iconStyle: 'bg-rose-50 dark:bg-rose-950/40 text-[#C2362F] dark:text-rose-400 border-rose-200 dark:border-rose-800',
+      topBorder: 'border-t-2 border-t-[#C2362F] dark:border-t-rose-500',
     },
     {
       wingCode: 'LifeMember',
@@ -177,7 +177,7 @@ export default function WingsGenderAnalytics({ analytics }) {
       footer: 'Current enrolments (exited members not counted)',
       icon: ShieldCheck,
       iconStyle: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
-      topBorder: 'border-t-2 border-t-amber-500',
+      topBorder: 'border-t-2 border-t-[#D9A021]',
     },
     {
       wingCode: 'DifferentlyAbledNetwork',
@@ -188,8 +188,8 @@ export default function WingsGenderAnalytics({ analytics }) {
       subtitle: 'Empowered Founders',
       footer: 'Open Wing • Assistive tech & grants subsidies',
       icon: Heart,
-      iconStyle: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-      topBorder: 'border-t-2 border-t-emerald-500',
+      iconStyle: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#2F9E44] dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+      topBorder: 'border-t-2 border-t-[#2F9E44]',
     },
   ];
 
@@ -198,7 +198,7 @@ export default function WingsGenderAnalytics({ analytics }) {
       {/* ── 0. CLUBS HEADER & AFFILIATE ACTION BAR ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-[#0f1423] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#1BA3C6]">
             <Sparkles className="h-4 w-4" /> Specialized Wings &amp; Forums (4 Core Clubs)
           </div>
           <h2 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
@@ -212,7 +212,7 @@ export default function WingsGenderAnalytics({ analytics }) {
         <Button
           type="button"
           onClick={() => setAffiliateModalOpen(true)}
-          className="rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 cursor-pointer shrink-0"
+          className="rounded-xl text-xs font-bold bg-[#2563EB] hover:bg-blue-700 text-white flex items-center gap-2 cursor-pointer shrink-0"
         >
           <UserPlus className="h-4 w-4" /> + Register Club Affiliate (Non-Member)
         </Button>
@@ -227,7 +227,7 @@ export default function WingsGenderAnalytics({ analytics }) {
               key={idx}
               data-testid={`club-card-${c.wingCode}`}
               className={cn(
-                'p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white',
+                'p-5 rounded-2xl glass text-slate-900 dark:text-white',
                 'shadow-sm dark:shadow-xl flex flex-col justify-between transition-all duration-200 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md',
                 c.topBorder
               )}
@@ -264,7 +264,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                 <button
                   type="button"
                   onClick={() => navigate(`/wings/${c.wingCode}`)}
-                  className="mt-3 w-full py-1.5 px-3 rounded-lg bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 text-blue-600 dark:text-sky-400 font-bold text-xs flex items-center justify-between border border-slate-200/80 dark:border-slate-700/80 transition-all cursor-pointer group/btn"
+                  className="mt-3 w-full py-1.5 px-3 rounded-lg bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 text-[#2563EB] dark:text-[#1BA3C6] font-bold text-xs flex items-center justify-between border border-slate-200/80 dark:border-slate-700/80 transition-all cursor-pointer group/btn"
                 >
                   <span>Explore Directory ({c.value})</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-1" />
@@ -279,10 +279,10 @@ export default function WingsGenderAnalytics({ analytics }) {
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5">
-            <span className="h-4 w-1 rounded-full bg-blue-600 dark:bg-sky-400" />
+            <span className="h-4 w-1 rounded-full bg-[#2563EB] dark:bg-[#1BA3C6]" />
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2 font-roboto">
-                <Users className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+                <Users className="h-4 w-4 text-[#2563EB] dark:text-[#1BA3C6]" />
                 Gender Representation Segregation (Key Wings)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -318,10 +318,10 @@ export default function WingsGenderAnalytics({ analytics }) {
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5">
-            <span className="h-4 w-1 rounded-full bg-blue-600 dark:bg-sky-400" />
+            <span className="h-4 w-1 rounded-full bg-[#2563EB] dark:bg-[#1BA3C6]" />
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2 font-roboto">
-                <Award className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+                <Award className="h-4 w-4 text-[#2563EB] dark:text-[#1BA3C6]" />
                 Club Rosters
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -352,7 +352,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                 key={wing.code}
                 data-testid={`roster-card-${wing.code}`}
                 className={cn(
-                  'p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl',
+                  'p-5 rounded-2xl glass',
                   'flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md transition-all group relative overflow-hidden',
                   theme.topBorder
                 )}
@@ -409,7 +409,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                           }
                           onMouseLeave={() => setHoveredWingGender(null)}
                           className={cn(
-                            'bg-blue-600 h-full transition-all duration-300',
+                            'bg-[#2563EB] h-full transition-all duration-300',
                             isHoveredMale ? 'brightness-110' : ''
                           )}
                           title={`Male: ${wing.male} (${wing.malePercent}%)`}
@@ -427,7 +427,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                           }
                           onMouseLeave={() => setHoveredWingGender(null)}
                           className={cn(
-                            'bg-rose-600 h-full transition-all duration-300',
+                            'bg-[#C2362F] h-full transition-all duration-300',
                             isHoveredFemale ? 'brightness-110' : ''
                           )}
                           title={`Female: ${wing.female} (${wing.femalePercent}%)`}
@@ -447,7 +447,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                           onMouseLeave={() => setHoveredWingGender(null)}
                           className={cn(
                             'cursor-pointer transition-colors',
-                            isHoveredMale ? 'text-blue-600 dark:text-sky-300 font-bold' : 'text-blue-600 dark:text-sky-400'
+                            isHoveredMale ? 'text-[#2563EB] dark:text-sky-300 font-bold' : 'text-[#2563EB] dark:text-[#1BA3C6]'
                           )}
                         >
                           ♂ {wing.male} ({wing.malePercent}%)
@@ -464,7 +464,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                           onMouseLeave={() => setHoveredWingGender(null)}
                           className={cn(
                             'cursor-pointer transition-colors',
-                            isHoveredFemale ? 'text-rose-600 dark:text-rose-300 font-bold' : 'text-rose-600 dark:text-rose-400'
+                            isHoveredFemale ? 'text-[#C2362F] dark:text-rose-300 font-bold' : 'text-[#C2362F] dark:text-rose-400'
                           )}
                         >
                           ♀ {wing.female} ({wing.femalePercent}%)
@@ -508,7 +508,7 @@ export default function WingsGenderAnalytics({ analytics }) {
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <UserPlus className="h-4 w-4 text-blue-600" />
+                  <UserPlus className="h-4 w-4 text-[#2563EB]" />
                   Register Specialized Club Affiliate (Non-Chamber Member)
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -652,7 +652,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                   type="submit"
                   loading={isSubmittingAffiliate}
                   size="sm"
-                  className="rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                  className="rounded-xl text-xs font-semibold bg-[#2563EB] hover:bg-blue-700 text-white cursor-pointer"
                 >
                   Register &amp; Enroll Affiliate
                 </LoadingButton>

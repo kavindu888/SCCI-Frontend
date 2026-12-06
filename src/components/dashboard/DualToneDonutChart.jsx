@@ -29,7 +29,7 @@ export default function DualToneDonutChart({
   const femaleStrokeOffset = -maleStrokeDash;
 
   return (
-    <div className="flex flex-col items-center justify-between p-5 rounded-2xl bg-white dark:bg-[#0f1423] border border-slate-200/90 dark:border-slate-800 shadow-xs dark:shadow-xl transition-colors relative">
+    <div className="flex flex-col items-center justify-between p-5 rounded-2xl glass transition-colors relative">
       {/* ── Interactive Floating Tooltip on Hover ── */}
       {hoveredGender && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-in fade-in duration-150">
@@ -114,7 +114,7 @@ export default function DualToneDonutChart({
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none p-1">
           {hoveredGender === 'male' ? (
             <>
-              <span className="text-xl font-bold text-blue-600 dark:text-sky-400 font-roboto animate-in zoom-in-95 duration-150">
+              <span className="text-xl font-bold text-[#2563EB] dark:text-[#1BA3C6] font-roboto animate-in zoom-in-95 duration-150">
                 {maleCount}
               </span>
               <span className="text-[10px] font-bold text-slate-500 uppercase">
@@ -123,7 +123,7 @@ export default function DualToneDonutChart({
             </>
           ) : hoveredGender === 'female' ? (
             <>
-              <span className="text-xl font-bold text-rose-600 dark:text-rose-400 font-roboto animate-in zoom-in-95 duration-150">
+              <span className="text-xl font-bold text-[#C2362F] dark:text-rose-400 font-roboto animate-in zoom-in-95 duration-150">
                 {femaleCount}
               </span>
               <span className="text-[10px] font-bold text-slate-500 uppercase">
@@ -155,7 +155,7 @@ export default function DualToneDonutChart({
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
           )}
         >
-          <span className="h-3 w-3 rounded-full border-2 border-blue-600 bg-transparent shrink-0 shadow-xs" />
+          <span className="h-3 w-3 rounded-full border-2 border-[#2563EB] bg-transparent shrink-0 shadow-xs" />
           <div>
             <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-none">
               Male ♂
@@ -176,7 +176,7 @@ export default function DualToneDonutChart({
               : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
           )}
         >
-          <span className="h-3 w-3 rounded-full border-2 border-rose-600 bg-transparent shrink-0 shadow-xs" />
+          <span className="h-3 w-3 rounded-full border-2 border-[#C2362F] bg-transparent shrink-0 shadow-xs" />
           <div>
             <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-none">
               Female ♀
