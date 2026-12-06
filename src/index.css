@@ -560,10 +560,12 @@ html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(bu
   /* ── Radix Dialog / Modal Content in Shell (Dark) ── */
   html.dark body.shell-canvas [data-radix-dialog-content],
   html.dark body.shell-canvas [role="dialog"] {
-    background-color: rgba(20, 25, 38, 0.97) !important;
-    border: 1px solid rgba(27, 163, 198, 0.25) !important;
+    /* P7b-5: brand glass dialog (dark) */
+    background: linear-gradient(160deg, rgba(27, 62, 156, 0.22), rgba(15, 18, 27, 0.96) 45%) , rgba(15, 18, 27, 0.96) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-top: 3px solid #2563EB !important;
     color: #f1f5f9 !important;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(27, 163, 198, 0.15) !important;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     backdrop-filter: blur(28px) !important;
     -webkit-backdrop-filter: blur(28px) !important;
   }
@@ -573,10 +575,12 @@ html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(bu
   html:not(.dark) body.shell-canvas [role="dialog"],
   html.light body.shell-canvas [data-radix-dialog-content],
   html.light body.shell-canvas [role="dialog"] {
-    background-color: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
+    /* P7b-5: brand glass dialog (light) */
+    background: linear-gradient(160deg, rgba(37, 99, 235, 0.07), rgba(255, 255, 255, 0.97) 45%), rgba(255, 255, 255, 0.97) !important;
+    border: 1px solid rgba(27, 62, 156, 0.14) !important;
+    border-top: 3px solid #2563EB !important;
     color: #0f172a !important;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.14) !important;
+    box-shadow: 0 25px 60px rgba(27, 62, 156, 0.18) !important;
     backdrop-filter: blur(28px) !important;
     -webkit-backdrop-filter: blur(28px) !important;
   }
@@ -844,3 +848,27 @@ input:-webkit-autofill:active {
   letter-spacing: 0.025em !important;
   transition: background-color 5000000s ease-in-out 0s;
 }
+
+/* P7b-5: toasts in the brand glass style (react-hot-toast), light + dark */
+.scci-toast {
+  background: var(--glass-bg-strong) !important;
+  color: var(--text-strong) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-radius: 14px !important;
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.scci-toast-success { box-shadow: inset 4px 0 0 #2F9E44, var(--glass-shadow) !important; }
+.scci-toast-error { box-shadow: inset 4px 0 0 #C2362F, var(--glass-shadow) !important; }
+
+/* P7b-5: loading skeleton shimmer in brand tints */
+.scci-skeleton {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08), rgba(27, 163, 198, 0.16), rgba(37, 99, 235, 0.08)) !important;
+  background-size: 200% 100% !important;
+  animation: scci-shimmer 1.6s ease-in-out infinite !important;
+}
+@keyframes scci-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .scci-skeleton { animation: none !important; } }

@@ -20,12 +20,13 @@ export function DashboardError({ message = 'The data could not be loaded.', onRe
     <div
       data-testid="dashboard-error"
       role="alert"
+      style={{ boxShadow: 'inset 4px 0 0 #C2362F' }}
       className={cn(
-        'rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 p-6 text-center',
+        'glass rounded-2xl p-6 text-center',
         className
       )}
     >
-      <AlertTriangle className="mx-auto h-6 w-6 text-rose-600 dark:text-rose-400" />
+      <AlertTriangle className="mx-auto h-6 w-6 text-[#C2362F] dark:text-[#f08a84]" />
       <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{message}</p>
       {onRetry && (
         <Button type="button" variant="outline" size="sm" className="mt-3 gap-1.5" onClick={() => onRetry()}>
@@ -40,7 +41,9 @@ export function DashboardError({ message = 'The data could not be loaded.', onRe
 export function DashboardEmpty({ title, hint, className, children }) {
   return (
     <div data-testid="dashboard-empty" className={cn('py-10 px-6 text-center', className)}>
-      <Inbox className="mx-auto h-6 w-6 text-slate-400" />
+      <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl text-white" style={{ background: 'linear-gradient(135deg,#2563EB,#1BA3C6)' }}>
+        <Inbox className="h-5 w-5" />
+      </span>
       <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
       {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">{hint}</p>}
       {children}

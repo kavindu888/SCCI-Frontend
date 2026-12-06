@@ -63,7 +63,14 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthBridge />
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              className: 'scci-toast',
+              success: { className: 'scci-toast scci-toast-success', iconTheme: { primary: '#2F9E44', secondary: '#fff' } },
+              error: { className: 'scci-toast scci-toast-error', iconTheme: { primary: '#C2362F', secondary: '#fff' } },
+            }}
+          />
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<ProtectedRoute />}>

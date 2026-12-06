@@ -196,3 +196,55 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
   }
   expectNoConsoleErrors(errors);
 });
+
+test('P7b-5: login page, dialogs, toasts, empty + error states in the brand style, light and dark', async ({ browser }) => {
+  for (const theme of ['dark', 'light']) {
+    // Logged-out context: the login page follows the saved theme.
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto('/login');
+    await expect(page.getByTestId('login-card')).toBeVisible();
+    await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+    await expect(page.getByLabel('Username')).toBeVisible();
+    await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByTestId('login-bg-light')).toHaveCount(theme === 'light' ? 1 : 0);
+    // Validation messages still work.
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByText('Username is required')).toBeVisible();
+    expect(errors.filter((e) => !/favicon|Failed to load resource/i.test(e))).toEqual([]);
+    await ctx.close();
+  }
+});
+
+test('P7b-5: shared dialog and toast styles in the app shell', async ({ page }) => {
+  const errors = await openAs(page, token);
+  for (const theme of ['dark', 'light']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto('/participants');
+    await expect(page.getByRole('heading', { name: 'Active Accounts' })).toBeVisible();
+    // Empty state on a search with no results.
+    await page.getByPlaceholder(/Search by Name, NIC/).fill(`zz-no-match-${Date.now()}`);
+    await expect(page.getByText('No active accounts match your search')).toBeVisible();
+    // Toast and dialog surfaces use the brand glass rules (computed styles).
+    const toastCss = await page.evaluate(() => {
+      const el = document.createElement('div');
+      el.className = 'scci-toast';
+      document.body.appendChild(el);
+      const cs = getComputedStyle(el);
+      const d = document.createElement('div');
+      d.setAttribute('role', 'dialog');
+      document.body.appendChild(d);
+      const r = { radius: cs.borderRadius, dialogTop: getComputedStyle(d).borderTopColor };
+      el.remove();
+      d.remove();
+      return r;
+    });
+    expect(toastCss.radius).toBe('14px');
+    expect(toastCss.dialogTop).toBe('rgb(37, 99, 235)');
+  }
+  expectNoConsoleErrors(errors);
+});

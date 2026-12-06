@@ -51,7 +51,8 @@ export function ErrorState({ message = 'Something went wrong loading this page.'
   return (
     <div
       role="alert"
-      className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-300 shadow-xs"
+      className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 glass rounded-xl p-4 text-sm font-medium text-[#C2362F] dark:text-[#f08a84]"
+      style={{ boxShadow: 'inset 4px 0 0 #C2362F' }}
     >
       <div className="flex items-center gap-2">
         <span>{message}</span>
@@ -60,7 +61,7 @@ export function ErrorState({ message = 'Something went wrong loading this page.'
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 rounded-lg border border-red-500/40 bg-white/60 dark:bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-200 hover:bg-red-500/20 transition-colors cursor-pointer"
+          className="shrink-0 rounded-lg border border-[#C2362F]/40 bg-[#C2362F]/10 px-3 py-1.5 text-xs font-semibold text-[#C2362F] dark:text-[#f08a84] hover:bg-[#C2362F]/20 transition-colors cursor-pointer"
         >
           Retry Connection
         </button>
