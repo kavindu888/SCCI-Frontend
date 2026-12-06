@@ -59,6 +59,7 @@ import {
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useParticipant, useToggleParticipantStatus, useDeleteRepresentative } from '@/hooks/useParticipants';
+import { ChangeHistory, ExistingMemberDetails, HistoricalEntryChip, categoryLabel, isHistoricalEntry } from '@/components/participants/ExistingMemberPanel';
 import { useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { formatDate, formatDateTime, humanize } from '@/lib/formatters';
 import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
@@ -382,6 +383,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               <InfoItem label="Applications Count">{participant.membershipApplications?.length ?? 0}</InfoItem>
               <InfoItem label="Registered Businesses">{participant.businessProfiles?.length ?? 0}</InfoItem>
             </dl>
+            <ChangeHistory participantId={participant.id} />
           </CardContent>
         </Card>
       </div>
@@ -413,7 +415,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
 
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <InfoItem label="Membership No.">{member.membershipNo}</InfoItem>
-            <InfoItem label="Category">{humanize(member.category)}</InfoItem>
+            <InfoItem label="Category">{categoryLabel(member.category)}</InfoItem>
             <InfoItem label="Role">{member.role || 'Member'}</InfoItem>
             <InfoItem label="Joined Date">{formatDate(member.joinDate)}</InfoItem>
             <InfoItem label="Status">{resolveAccountState(participant).text}</InfoItem>
@@ -441,7 +443,10 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
             </InfoItem>
           </dl>
 
+          {isHistoricalEntry(participant) && <ExistingMemberDetails key={member.updatedAt} participant={participant} member={member} />}
+
           <MemberStatusTimeline history={participant.statusHistory ?? []} />
+          <ChangeHistory participantId={participant.id} />
         </CardContent>
       </Card>
     </div>
@@ -539,6 +544,7 @@ export default function ParticipantDetailPage() {
           <span className="inline-flex items-center gap-3">
             <ParticipantAvatar participant={participant} size="lg" testId="header-avatar" />
             <span>{participant.displayName}</span>
+            <HistoricalEntryChip participant={participant} />
           </span>
         }
         description={`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
@@ -750,7 +756,7 @@ export default function ParticipantDetailPage() {
             action={
               can(PERMISSIONS.BusinessProfile.Register) && (
                 <FormDialog title="Add business" wide trigger={<Button>Add Business</Button>}>
-                  {(close) => <BusinessProfileForm participantId={participant.id} onSuccess={close} />}
+                  {(close) => <BusinessProfileForm participantId={participant.id} onSuccess={close} brOptional={isHistoricalEntry(participant)} />}
                 </FormDialog>
               )
             }
@@ -1302,6 +1308,20 @@ export default function ParticipantDetailPage() {
                   placeholder="e.g. Duplicate account entered by mistake / Formally requested revocation / Terminated by Chamber Council"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-500"
                 />
+                {/* P6b-5: quick reason */}
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {['Entered by mistake'].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      data-testid="quick-reason"
+                      onClick={() => setDeleteReason(q)}
+                      className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   A permanent audit record of this deletion (including this reason, administrator identity, and timestamp) will be retained on the Dashboard Overview for governance and audit verification.
                 </p>
