@@ -62,16 +62,16 @@ export function DashCard({ title, subtitle, actions, children, className, testId
     <section
       data-testid={testId}
       className={cn(
-        'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f1423] shadow-sm dark:shadow-xl p-5',
+        'glass rounded-2xl p-5',
         className
       )}
     >
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="h-4 w-1 rounded-full bg-blue-600 dark:bg-sky-400" />
+            <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#2563EB] to-[#1BA3C6]" />
             <div>
-              <h2 className="text-sm font-bold font-roboto uppercase tracking-wider text-slate-900 dark:text-white">{title}</h2>
+              <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">{title}</h2>
               {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
             </div>
           </div>

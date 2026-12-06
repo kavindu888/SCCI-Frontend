@@ -1,5 +1,5 @@
 import { DashCard, DashboardEmpty } from './DashboardStates';
-import { Bars, Donut, TwoLines } from './MiniCharts';
+import { Bars, Donut, TwoLines, Wave } from './MiniCharts';
 
 // P6-7: Overview charts. Every value is from GET /api/dashboard/analytics (the metrics service). The earlier version
 // drew sample months, fixed scale counts and decorative curves when data was missing; that is gone.
@@ -24,36 +24,36 @@ export default function ModernExecutiveChartsSection({ analytics }) {
         >
           <TwoLines points={velocity} aLabel="Submitted" bLabel="Board approved" />
         </DashCard>
-        <DashCard className="xl:col-span-2" testId="chart-retention" title="Retention and standing" subtitle="Members by lifecycle status">
-          <Bars
-            bars={[
+        <DashCard className="xl:col-span-2" testId="chart-retention" title="Retention wave" subtitle="Members by lifecycle status (Active to Deactivated)">
+          <Wave
+            buckets={[
               { label: 'Active', count: k.active },
               { label: 'Grace', count: k.grace },
               { label: 'Arrears', count: k.arrears },
               { label: 'Pending deact.', count: k.pendingDeactivation },
               { label: 'Deactivated', count: k.deactivated },
             ]}
-            height={130}
+            height={180}
           />
         </DashCard>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <DashCard testId="chart-active-lapsed" title="Active vs lapsed" subtitle="Chamber roll (Active + Grace) vs Arrears, pending deactivation and deactivated">
-          <Donut
-            centerLabel="Members"
-            segments={[
-              { label: 'On the roll', count: k.chamberRoll, color: '#2563eb' },
-              { label: 'Lapsed', count: k.lapsed, color: '#94a3b8' },
-            ]}
-          />
-        </DashCard>
         <DashCard testId="chart-sectors" title="Sector composition" subtitle="Primary business of each chamber-roll member">
           {businesses === 0 ? (
             <DashboardEmpty title="No chamber-roll business yet" />
           ) : (
             <Donut centerLabel="Businesses" segments={(analytics.sectors ?? []).map((s) => ({ label: s.label, count: s.count }))} />
           )}
+        </DashCard>
+        <DashCard testId="chart-active-lapsed" title="Active vs lapsed" subtitle="Chamber roll (Active + Grace) vs Arrears, pending deactivation and deactivated">
+          <Donut
+            centerLabel="Members"
+            segments={[
+              { label: 'On the roll', count: k.chamberRoll, color: '#2F9E44' },
+              { label: 'Lapsed', count: k.lapsed, color: '#C2362F' },
+            ]}
+          />
         </DashCard>
         <DashCard testId="chart-scales" title="Enterprise scale distribution" subtitle="Same businesses, by tier from the Scale settings">
           {businesses === 0 ? (

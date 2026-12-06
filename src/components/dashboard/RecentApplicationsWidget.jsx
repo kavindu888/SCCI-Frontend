@@ -34,17 +34,16 @@ export default function RecentApplicationsWidget() {
 
   return (
     <div
-      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f1423] shadow-sm dark:shadow-xl overflow-hidden transition-colors"
+      className="glass rounded-2xl overflow-hidden"
       data-testid="recent-applications"
     >
-      <div className="border-b border-slate-100 dark:border-slate-800/80 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="border-b border-[color:var(--glass-border)] px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="h-4 w-1 rounded-full bg-blue-600 dark:bg-sky-400" />
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border border-blue-100 dark:border-blue-900/50">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D9A021] text-white shadow-[0_8px_18px_-8px_#D9A021]">
             <FileText className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white font-roboto tracking-tight">
+            <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">
               Applications Awaiting Administrative Decision
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-roboto">

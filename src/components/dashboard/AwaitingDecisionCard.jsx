@@ -21,10 +21,10 @@ export default function AwaitingDecisionCard() {
     <section
       data-testid="awaiting-decision-card"
       aria-labelledby="awaiting-decision-title"
-      className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0f1423]"
+      className="glass rounded-2xl p-5"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="awaiting-decision-title" className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+        <h2 id="awaiting-decision-title" className="text-[15px] font-bold text-slate-900 dark:text-white">
           Awaiting decision
         </h2>
         <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -41,10 +41,10 @@ export default function AwaitingDecisionCard() {
                 to={`/participants?applicationStatus=${status}`}
                 data-testid={`awaiting-${status}`}
                 aria-label={`${label}: ${isLoading ? 'loading' : (data?.[key] ?? 0)}. Open the list`}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 transition-colors hover:border-blue-400 hover:bg-blue-50/50 dark:border-slate-800 dark:hover:border-sky-600 dark:hover:bg-sky-950/30"
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[color:var(--glass-border)] bg-white/50 dark:bg-white/[0.03] p-3 transition-colors hover:border-[#2563EB]/50 hover:bg-[#2563EB]/[0.06]"
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-sky-400">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2563EB]/10 text-[#2563EB] dark:bg-[#2563EB]/20 dark:text-[#7aa7ff]">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div>

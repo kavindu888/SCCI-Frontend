@@ -143,3 +143,67 @@ test('P7a-3: Dashboard shell: hero, header actions, folder tabs (colours, icon t
   await expect.poll(() => hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-light.jpg');
   expectNoConsoleErrors(errors);
 });
+
+test('P7a-4: Overview: KPI cards, charts with tooltip / crosshair / click-to-filter, procedures, awaiting table, purged trail', async ({
+  page,
+}) => {
+  const a = await api.get('/dashboard/analytics');
+  const errors = await openAs(page, token);
+  await page.goto('/');
+
+  for (const id of ['chamber-roll', 'intake-pipeline', 'youth', 'women']) {
+    const card = page.getByTestId(`kpi-${id}`);
+    await expect(card).toBeVisible();
+    // No coloured top border on KPI cards.
+    expect(await card.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+      await card.evaluate((el) => getComputedStyle(el).borderBottomColor)
+    );
+  }
+  await expect(page.getByTestId('kpi-chamber-roll').getByTestId('value')).toHaveText(String(a.kpis.chamberRoll));
+
+  // Order: velocity, retention wave, sectors, active vs lapsed, scales.
+  const order = await page
+    .locator('[data-testid^="chart-"]:is([data-testid="chart-velocity"],[data-testid="chart-retention"],[data-testid="chart-sectors"],[data-testid="chart-active-lapsed"],[data-testid="chart-scales"])')
+    .evaluateAll((els) => els.map((e) => e.dataset.testid));
+  expect(order).toEqual(['chart-velocity', 'chart-retention', 'chart-sectors', 'chart-active-lapsed', 'chart-scales']);
+
+  // Line chart: hover shows a tooltip and a dashed crosshair; a legend click filters to one series.
+  const velocity = page.getByTestId('chart-velocity');
+  await velocity.locator('svg').hover({ position: { x: 200, y: 60 } });
+  await expect(velocity.getByTestId('chart-tooltip')).toBeVisible();
+  await expect(velocity.getByTestId('chart-tooltip')).toContainText('Submitted');
+  await expect(velocity.getByTestId('chart-crosshair')).toHaveAttribute('stroke-dasharray', '4 4');
+  await velocity.getByTestId('series-toggle').first().click();
+  await expect(velocity.getByTestId('chart-filter')).toContainText('Submitted');
+  await velocity.getByTestId('chart-filter').click();
+  await expect(velocity.getByTestId('chart-filter')).toHaveCount(0);
+
+  // Retention wave has the five statuses.
+  const wave = page.getByTestId('chart-retention');
+  await wave.locator('svg').hover({ position: { x: 30, y: 60 } });
+  await expect(wave.getByTestId('chart-tooltip')).toContainText('Active');
+
+  // Donut: legend click filters; the centre shows the chosen segment.
+  const lapsed = page.getByTestId('chart-active-lapsed');
+  await lapsed.getByTestId('legend-item').first().getByRole('button').click();
+  await expect(lapsed.getByTestId('chart-filter')).toContainText('On the roll');
+  await expect(lapsed.locator('svg text').first()).toHaveText(String(a.kpis.chamberRoll));
+
+  // Bars: hover tooltip + crosshair, click filters.
+  const scales = page.getByTestId('chart-scales');
+  if ((a.kpis.rollBusinesses ?? 0) > 0) {
+    await scales.getByTestId('bar').first().hover();
+    await expect(scales.getByTestId('chart-tooltip')).toBeVisible();
+    await expect(scales.getByTestId('chart-crosshair')).toBeVisible();
+    await scales.getByTestId('bar').first().click();
+    await expect(scales.getByTestId('chart-filter')).toContainText('Micro');
+  }
+
+  await expect(page.getByRole('heading', { name: 'Primary Administrative Procedures' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Applications Awaiting Administrative Decision' })).toBeVisible();
+  const purged = page.getByTestId('purged-records');
+  await purged.scrollIntoViewIfNeeded();
+  await expect(purged).toContainText('Purged Accounts');
+  await expect(purged.getByRole('button', { name: /delete/i })).toHaveCount(0);
+  expectNoConsoleErrors(errors);
+});

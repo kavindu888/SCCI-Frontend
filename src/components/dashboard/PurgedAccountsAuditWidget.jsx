@@ -33,8 +33,8 @@ export default function PurgedAccountsAuditWidget() {
   const totalRecords = data?.total ?? 0;
 
   return (
-    <Card data-testid="purged-records" className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-      <CardHeader className="p-5 pb-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <Card data-testid="purged-records" className="glass bg-[color:var(--glass-bg)] dark:bg-[color:var(--glass-bg)] rounded-2xl overflow-hidden">
+      <CardHeader className="p-5 pb-4 border-b border-[color:var(--glass-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 shadow-xs">
             <Trash2 className="h-5 w-5" />

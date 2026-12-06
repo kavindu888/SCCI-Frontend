@@ -42,13 +42,13 @@ function OperationTile({ to, icon: Icon, title, description, badgeText }) {
     <Link
       to={to}
       className={cn(
-        'group flex flex-col justify-between p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0f1423]',
-        'hover:border-slate-300 dark:hover:border-slate-700 shadow-xs dark:shadow-xl hover:shadow-md transition-all duration-200'
+        'glass group flex flex-col justify-between p-5 rounded-2xl',
+        'hover:-translate-y-0.5 hover:border-[#2563EB]/40 transition-all duration-200'
       )}
     >
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50/80 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 group-hover:scale-105 transition-transform duration-200">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_8px_18px_-8px_#2563EB] group-hover:scale-105 transition-transform duration-200">
             <Icon className="h-5 w-5" />
           </div>
           <span className="text-[11px] font-bold text-slate-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors uppercase font-roboto tracking-wider">
@@ -63,7 +63,7 @@ function OperationTile({ to, icon: Icon, title, description, badgeText }) {
         </p>
       </div>
 
-      <div className="mt-4 pt-3 flex items-center justify-between text-xs font-bold text-blue-600 dark:text-sky-400 font-roboto group-hover:translate-x-0.5 transition-transform border-t border-slate-100 dark:border-slate-800/40">
+      <div className="mt-4 pt-3 flex items-center justify-between text-xs font-bold text-[#2563EB] dark:text-[#7aa7ff] group-hover:translate-x-0.5 transition-transform border-t border-[color:var(--glass-border)]">
         <span>Proceed to Operation</span>
         <ArrowRight className="h-3.5 w-3.5" />
       </div>
@@ -195,9 +195,6 @@ export default function DashboardPage() {
             {(a) => <DashboardKpiCards kpis={a.kpis} />}
           </QueryBoundary>
 
-          {/* Applications waiting for the Committee or the Board, linked to the Applications list */}
-          {can(PERMISSIONS.Participant.Search) && <AwaitingDecisionCard />}
-
           {/* Futuristic Executive Wave & Neon Donut Suite (matching reference visual style) */}
           <QueryBoundary query={analyticsQuery} rows={3}>
             {(a) => <ModernExecutiveChartsSection analytics={a} />}
@@ -206,9 +203,9 @@ export default function DashboardPage() {
           {/* Primary Operations Hub */}
           <div>
             <div className="flex items-center gap-2.5 mb-3.5 px-1">
-              <span className="h-4 w-1 rounded-full bg-blue-600 dark:bg-sky-400" />
+              <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#2563EB] to-[#1BA3C6]" />
               <div>
-                <h2 className="text-sm font-bold font-roboto text-slate-900 dark:text-white uppercase tracking-wider">
+                <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">
                   Primary Administrative Procedures
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -250,7 +247,8 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Actionable Applications Register */}
+          {/* Applications waiting for the Committee or the Board (stage counts + the table), linked to the list */}
+          {can(PERMISSIONS.Participant.Search) && <AwaitingDecisionCard />}
           <RecentApplicationsWidget />
 
           {/* Purged Participant Accounts & Deletion Audit Trail */}
