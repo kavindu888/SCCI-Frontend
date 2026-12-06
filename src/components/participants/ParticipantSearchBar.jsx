@@ -10,7 +10,6 @@ import {
   Power,
   RotateCcw,
   Search,
-  Sparkles,
   SlidersHorizontal,
   UserPlus,
   Users,
@@ -40,7 +39,7 @@ import { listParticipants } from '@/api/participants.api';
 import { humanize, formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
-import ParticipantAvatar from './ParticipantAvatar';
+import { Chip, DistrictChip, WingChip, StatusPill } from '@/components/common/Chip';
 import MembershipStandingBadge, { resolveMembershipStanding } from './MembershipStandingBadge';
 import UnifiedFilterDrawer, {
   INITIAL_FILTERS,
@@ -100,6 +99,15 @@ const mapParticipantToExcelRow = (p, idx) => {
   };
 };
 
+// P7d-1: the coloured type text on line 2 of a row (logo palette).
+const TYPE_TEXT = {
+  active_member: 'text-[#1f7a33] dark:text-[#6fd38a]',
+  renewal_overdue: 'text-[#8a6410] dark:text-[#f0c766]',
+  club_affiliate: 'text-[#0e7390] dark:text-[#5fd0ea]',
+  application_pending: 'text-[#8a6410] dark:text-[#f0c766]',
+  directory_contact: 'text-slate-600 dark:text-slate-300',
+};
+
 function ParticipantRow({ participant: p, onSelect, onActivated }) {
   const queryClient = useQueryClient();
   const wingCount = p.wingEnrollments?.length ?? 0;
@@ -119,39 +127,23 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
     <li
       data-type={p.type}
       style={{ boxShadow: `inset 4px 0 0 ${typeColor}` }}
-      className="flex items-center justify-between gap-3 p-3.5 pl-5 hover:bg-[#2563EB]/[0.04] dark:hover:bg-white/[0.03] transition-colors"
+      className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#2563EB]/[0.04] dark:hover:bg-white/[0.04] transition-colors"
     >
-      <ParticipantAvatar participant={p} size="sm" testId="row-avatar" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-semibold text-slate-900 dark:text-white truncate" style={{ fontFamily: 'var(--font-heading)' }}>
+          <p className="font-semibold text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-heading)' }}>
             {p.displayName}
           </p>
           {wingCount > 1 ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766] border border-[#D9A021]/35">
-              <Sparkles className="h-3 w-3" /> Multi-Wing ({wingCount})
-            </span>
+            <Chip tone="blue" icon="lifeMember">Multi-Wing ({wingCount})</Chip>
           ) : wingCount === 1 ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#1BA3C6]/12 text-[#0e7490] dark:text-[#7dd3e8] border border-[#1BA3C6]/35">
-              {humanize(p.wingEnrollments[0].wingType)}
-            </span>
+            <WingChip wing={p.wingEnrollments[0].wingType}>{humanize(p.wingEnrollments[0].wingType)}</WingChip>
           ) : null}
           <HistoricalEntryChip participant={p} />
-          {p.district && (
-            <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#2F9E44]/10 text-[#22753a] dark:text-[#7ddc95] border border-[#2F9E44]/30">
-              📍 {p.district}
-            </span>
-          )}
+          {p.district && <DistrictChip>{p.district}</DistrictChip>}
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          <span className={cn(
-            'font-semibold',
-            standing.key === 'active_member' && 'text-emerald-600 dark:text-emerald-400',
-            standing.key === 'renewal_overdue' && 'text-amber-600 dark:text-amber-400 font-bold',
-            standing.key === 'club_affiliate' && 'text-cyan-600 dark:text-cyan-400',
-            standing.key === 'application_pending' && 'text-yellow-600 dark:text-yellow-400 font-semibold',
-            standing.key === 'directory_contact' && 'text-slate-600 dark:text-slate-400'
-          )}>
+          <span className={cn('font-semibold', TYPE_TEXT[standing.key])}>
             {standing.subText}
           </span> &bull; {p.scciCode || '—'} &bull; {registrationValue(p.identifier)}
           {p.mobile ? ` • ${p.mobile}` : ''}
@@ -162,9 +154,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
         <MembershipStandingBadge participant={p} size="sm" />
 
         {p.isActive === false && (
-          <span className="text-xs px-2.5 py-0.5 rounded-full border font-semibold border-[#C2362F]/35 bg-[#C2362F]/10 text-[#C2362F] dark:text-[#f08a84]">
-            Deactivated
-          </span>
+          <StatusPill kind="deactivated">Deactivated</StatusPill>
         )}
 
         {p.isActive === false && (
@@ -188,7 +178,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
             Select
           </Button>
         ) : (
-          <Button size="sm" variant="outline" asChild>
+          <Button size="sm" variant="outline" asChild className="h-9 rounded-lg px-4 font-bold">
             <Link to={`/participants/${p.id}`}>Open</Link>
           </Button>
         )}
@@ -845,9 +835,9 @@ export default function ParticipantSearchBar({ onSelect }) {
           )}
         </EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="glass overflow-hidden rounded-2xl">
           <ul
-            className="glass divide-y divide-[color:var(--glass-border)] rounded-2xl overflow-hidden"
+            className="divide-y divide-[color:var(--glass-border)]"
             data-testid="participant-results-list"
           >
             {items.map((p) => (
@@ -861,13 +851,14 @@ export default function ParticipantSearchBar({ onSelect }) {
           </ul>
 
           {/* Pagination Controls */}
-          <div className="flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between border-t border-[color:var(--glass-border)] px-5 py-3 text-xs text-slate-500 dark:text-slate-400">
             <span>
-              Showing {Math.min((page - 1) * PAGE_SIZE + 1, total)}–
-              {Math.min(page * PAGE_SIZE, total)} of {total} participant(s)
+              {pages <= 1
+                ? `Showing ${total} of ${total}`
+                : `Showing ${Math.min((page - 1) * PAGE_SIZE + 1, total)}–${Math.min(page * PAGE_SIZE, total)} of ${total}`}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className={cn('flex items-center gap-2', pages <= 1 && 'hidden')}>
               <Button
                 variant="outline"
                 size="sm"

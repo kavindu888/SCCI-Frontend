@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FileArchive, History, Pencil } from 'lucide-react';
+import { Chip } from '@/components/common/Chip';
+import { History, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,16 +21,15 @@ export const isHistoricalEntry = (participant) => participant?.entryMode === 'Hi
 export function HistoricalEntryChip({ participant, className }) {
   if (!isHistoricalEntry(participant)) return null;
   return (
-    <span
+    <Chip
+      tone="amber"
+      icon="historical"
       data-testid="historical-entry-chip"
       title="Existing member entered from a paper file (no Committee or Board in the system)"
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold border-[#D9A021]/40 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]',
-        className,
-      )}
+      className={className}
     >
-      <FileArchive className="h-3 w-3" /> Historical entry
-    </span>
+      Historical entry
+    </Chip>
   );
 }
 

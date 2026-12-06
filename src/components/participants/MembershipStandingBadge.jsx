@@ -1,13 +1,13 @@
 import React from 'react';
-import { Award, AlertCircle, Sparkles, Clock, User, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { StatusPill } from '@/components/common/Chip';
 import { humanize } from '@/lib/formatters';
 
 /**
  * Resolves the precise membership standing of a participant.
  * Prevents club affiliates, applicants, and lapsed members from being lumped into a generic "Non-member".
  */
-export function resolveMembershipStanding(p) {
+function resolveBaseStanding(p) {
   if (!p) return { key: 'directory_contact', label: 'Directory Contact', color: 'slate' };
 
   // 1. Backend calculated key if available
@@ -139,55 +139,34 @@ export function resolveMembershipStanding(p) {
   };
 }
 
+// P7d-2: board text format ("Application · In review") and the shared pill kind for each standing.
+function pillFor(standing, p) {
+  const appStatus = p?.pendingApplication?.status || p?.membershipApplications?.find((a) => a.status !== 'Approved' && a.status !== 'Rejected')?.status;
+  switch (standing.key) {
+    case 'active_member': return { pillKind: 'member', pillText: standing.label };
+    case 'renewal_overdue': return { pillKind: 'overdue', pillText: `${standing.label} · Overdue` };
+    case 'club_affiliate': return { pillKind: 'affiliate', pillText: 'Club Affiliate' };
+    case 'application_pending':
+      if (standing.label === 'Application Not Submitted') return { pillKind: 'inReview', pillText: 'Application · Draft' };
+      if (appStatus === 'CommitteeApproved') return { pillKind: 'recommended', pillText: 'Application · Recommended' };
+      if (appStatus === 'NeedsMoreInformation') return { pillKind: 'pendingInfo', pillText: 'Application · Pending info' };
+      return { pillKind: 'inReview', pillText: 'Application · In review' };
+    default: return { pillKind: 'directory', pillText: 'Directory Contact' };
+  }
+}
+
+export function resolveMembershipStanding(p) {
+  const standing = resolveBaseStanding(p);
+  return { ...standing, ...pillFor(standing, p) };
+}
+
 export default function MembershipStandingBadge({ participant, size = 'sm', showSubtext = false, className }) {
   const standing = resolveMembershipStanding(participant);
-
-  const sizeClasses = size === 'lg' ? 'px-3 py-1 text-xs gap-1.5' : 'px-2.5 py-0.5 text-xs gap-1';
-
-  let colorClasses = '';
-  let Icon = User;
-
-  switch (standing.color) {
-    case 'emerald':
-      colorClasses = 'border-[#2F9E44]/45 bg-[#2F9E44]/10 text-[#1f7a33] dark:text-[#6fd38a]';
-      Icon = Award;
-      break;
-    case 'amber':
-      colorClasses = 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]';
-      Icon = AlertCircle;
-      break;
-    case 'cyan':
-      colorClasses = 'border-[#1BA3C6]/50 bg-[#1BA3C6]/10 text-[#0e7390] dark:text-[#5fd0ea]';
-      Icon = Sparkles;
-      break;
-    case 'yellow':
-      colorClasses = 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]';
-      Icon = Clock;
-      break;
-    default:
-      colorClasses = 'border-slate-300 dark:border-slate-600 bg-transparent text-slate-600 dark:text-slate-300';
-      Icon = User;
-      break;
-  }
-
   return (
     <div className={cn('inline-flex flex-col items-start gap-0.5', className)}>
-      <span
-        className={cn(
-          'inline-flex items-center rounded-full border font-semibold tracking-wide shrink-0 transition-colors',
-          sizeClasses,
-          colorClasses
-        )}
-        title={standing.subText}
-      >
-        {size === 'lg' && <Icon className="h-3.5 w-3.5 shrink-0" />}
-        <span>{standing.label}</span>
-        {standing.isOverdue && (
-          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#D9A021]/20 text-[#8a6410] dark:text-[#f0c766]">
-            Overdue
-          </span>
-        )}
-      </span>
+      <StatusPill kind={standing.pillKind} size={size === 'lg' ? 'lg' : 'md'} title={standing.subText} data-testid="standing-pill">
+        {standing.pillText}
+      </StatusPill>
       {showSubtext && (
         <span className="text-[10px] text-slate-500 dark:text-slate-400">
           {standing.subText}
@@ -236,31 +215,13 @@ export function resolveAccountState(p) {
   }
 }
 
-const ACCOUNT_COLORS = {
-  rose: 'border-[#C2362F]/45 bg-[#C2362F]/10 text-[#C2362F] dark:text-[#f08a84]',
-  emerald: 'border-[#2F9E44]/45 bg-[#2F9E44]/10 text-[#1f7a33] dark:text-[#6fd38a]',
-  amber: 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]',
-  cyan: 'border-[#1BA3C6]/50 bg-[#1BA3C6]/10 text-[#0e7390] dark:text-[#5fd0ea]',
-  yellow: 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]',
-  slate: 'border-slate-300 dark:border-slate-600 bg-transparent text-slate-600 dark:text-slate-300',
-};
+const ACCOUNT_PILL = { rose: 'deactivated', emerald: 'member', amber: 'overdue', cyan: 'affiliate', yellow: 'inReview', slate: 'directory' };
 
 export function AccountStateBadge({ participant, size = 'sm', testId = 'account-state', className }) {
   const state = resolveAccountState(participant);
-  const Icon = { rose: AlertCircle, emerald: Award, amber: AlertCircle, cyan: Sparkles, yellow: Clock }[state.color] || ShieldCheck;
   return (
-    <span
-      data-testid={testId}
-      title={state.detail}
-      className={cn(
-        'inline-flex items-center rounded-full border font-semibold tracking-wide shrink-0',
-        size === 'lg' ? 'px-3 py-1 text-xs gap-1.5' : 'px-2.5 py-0.5 text-xs gap-1',
-        ACCOUNT_COLORS[state.color],
-        className,
-      )}
-    >
-      {size === 'lg' && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-      <span>{state.text}</span>
-    </span>
+    <StatusPill kind={ACCOUNT_PILL[state.color] || 'directory'} size={size === 'lg' ? 'lg' : 'md'} data-testid={testId} title={state.detail} className={className}>
+      {state.text}
+    </StatusPill>
   );
 }

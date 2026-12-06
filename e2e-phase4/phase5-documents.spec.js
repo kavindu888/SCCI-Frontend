@@ -118,7 +118,7 @@ test('P5-0: Documents tab: BR slot, photo placeholder/replace/remove, 3 named do
   expectNoConsoleErrors(errors);
 });
 
-test('P5-0: the Applications list shows the photo or the placeholder avatar', async ({ page }) => {
+test('P5-0: the Applications list rows have no avatar (P7d-1); the photo stays on the participant page', async ({ page }) => {
   const errors = await openAs(page, token);
   const tag = `Pfive Avatar ${stamp()}`;
   const withPhoto = await individual(`${tag} Has`);
@@ -127,8 +127,11 @@ test('P5-0: the Applications list shows the photo or the placeholder avatar', as
   await page.goto('/participants');
   await page.getByPlaceholder(/Search by Name, NIC/).fill(tag);
   const rowOf = (n) => page.getByRole('listitem').filter({ hasText: n });
-  await expect(rowOf(`${tag} Has`).getByTestId('row-avatar')).toHaveAttribute('data-avatar', 'photo');
-  await expect(rowOf(`${tag} None`).getByTestId('row-avatar')).toHaveAttribute('data-avatar', 'placeholder');
+  await expect(rowOf(`${tag} Has`)).toBeVisible();
+  await expect(rowOf(`${tag} None`)).toBeVisible();
+  await expect(page.getByTestId('row-avatar')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Open' }).first().click();
+  await expect(page.getByTestId('header-avatar')).toBeVisible();
   expectNoConsoleErrors(errors);
 });
 
