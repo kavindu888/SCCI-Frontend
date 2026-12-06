@@ -37,7 +37,7 @@ export default function IntakeStepper({ current, maxReached, onGo }) {
                   'group relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 outline-none select-none',
                   // Active Step: Clear Solid Theme Color
                   isCurrent &&
-                    'bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.9)] font-semibold',
+                    'bg-[#2563EB] text-white shadow-sm font-semibold',
                   // Completed Step: Clean Emerald
                   isDone &&
                     'bg-[#2F9E44]/10 border border-[#2F9E44]/30 text-[#22753a] dark:text-[#7ddc95] hover:bg-[#2F9E44]/15 cursor-pointer',

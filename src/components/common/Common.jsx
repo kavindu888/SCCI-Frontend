@@ -36,7 +36,7 @@ export function EmptyState({ title, description, children, icon: Icon }) {
   return (
     <div className="glass rounded-2xl border-dashed p-8 text-center transition-all">
       {Icon && (
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#1BA3C6] text-white shadow-[0_10px_20px_-10px_#2563EB]">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">
           <Icon className="h-6 w-6" />
         </div>
       )}

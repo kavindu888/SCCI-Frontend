@@ -72,7 +72,7 @@ export function DashCard({ title, subtitle, actions, children, className, testId
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#2563EB] to-[#1BA3C6]" />
+            <span className="h-5 w-1 rounded-full bg-[#2563EB]" />
             <div>
               <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">{title}</h2>
               {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}

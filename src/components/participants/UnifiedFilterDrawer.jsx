@@ -123,7 +123,7 @@ export default function UnifiedFilterDrawer({
           {/* Header */}
           <div className="p-5 border-b border-[color:var(--glass-border)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1BA3C6] text-white">
+              <div className="p-2 rounded-xl bg-[#2563EB] text-white">
                 <SlidersHorizontal className="h-5 w-5" />
               </div>
               <div>

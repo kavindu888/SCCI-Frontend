@@ -121,38 +121,33 @@ const BOTTOM_NAV_ITEMS = [
 // Light: the coloured logo with no box, tightly cropped and centred.
 function SCCILogo({ isCollapsed }) {
   const { isDark } = useTheme();
+  // Transparent PNGs: used directly on the sidebar glass, no box.
   const src = isCollapsed
-    ? `/brand/scci-icon-${isDark ? 'dark' : 'light'}.jpg`
-    : `/brand/scci-logo-${isDark ? 'dark' : 'light'}.jpg`;
-  const img = (
-    <img
-      src={src}
-      alt={isCollapsed ? 'SCCI' : 'Sabaragamuwa Chamber of Commerce & Industry'}
-      data-testid={isCollapsed ? 'sidebar-icon' : 'sidebar-logo'}
-      className={cn(
-        'block object-contain select-none',
-        isCollapsed ? 'h-10 w-10 rounded-lg' : 'h-[72px] w-full max-w-[200px]',
-        !isDark && 'mix-blend-multiply'
-      )}
-      draggable={false}
-    />
-  );
-  if (!isDark) return <div className="flex w-full items-center justify-center">{img}</div>;
+    ? `/brand/scci-icon-${isDark ? 'dark' : 'light'}.png`
+    : `/brand/scci-logo-${isDark ? 'dark' : 'light'}.png`;
   return (
     <div className="flex w-full items-center justify-center">
-      <div className={cn('gradient-border overflow-hidden', isCollapsed ? 'p-1 rounded-xl' : 'px-3 py-2 w-full rounded-2xl')}>
-        {img}
-      </div>
+      <img
+        src={src}
+        alt={isCollapsed ? 'SCCI' : 'Sabaragamuwa Chamber of Commerce & Industry'}
+        data-testid={isCollapsed ? 'sidebar-icon' : 'sidebar-logo'}
+        className={cn('block object-contain select-none', isCollapsed ? 'h-11 w-auto' : 'h-[64px] w-auto max-w-[170px]')}
+        draggable={false}
+      />
     </div>
   );
 }
 
 const navBase =
-  'group relative flex items-center rounded-xl text-sm transition-all duration-200 select-none outline-none cursor-pointer';
+  'group relative flex items-center rounded-lg text-sm transition-all duration-200 select-none outline-none cursor-pointer';
 const navIdle =
   'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.05]';
 const navActive =
-  'text-[#1B3E9C] dark:text-white bg-gradient-to-r from-[#2563EB]/15 to-[#1BA3C6]/10 dark:from-[#2563EB]/30 dark:to-[#1BA3C6]/10 ring-1 ring-[#2563EB]/25 dark:ring-[#2563EB]/40 font-semibold';
+  'text-[#1B3E9C] dark:text-white bg-[#2563EB]/[0.09] dark:bg-[#2563EB]/[0.22] font-semibold';
+
+// Blue edge bar on the left of the active item (as on the design boards)
+const navEdge =
+  "before:content-[''] before:absolute before:-left-0 before:top-0 before:bottom-0 before:w-[3px] before:rounded-r before:bg-[#2563EB]";
 
 function CollapsedTooltip({ children }) {
   return (
@@ -168,8 +163,8 @@ function NavIcon({ icon: Icon, active }) {
       className={cn(
         'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors',
         active
-          ? 'bg-gradient-to-br from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]'
-          : 'bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-white'
+          ? 'bg-[#2563EB] text-white'
+          : 'text-slate-500 dark:text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-white'
       )}
     >
       <Icon className="h-[18px] w-[18px]" />
@@ -208,7 +203,7 @@ function SideNavItem({ to, label, icon, end, onClick, isCollapsed }) {
       end={end}
       onClick={onClick}
       aria-label={label}
-      className={cn(navBase, 'gap-3 mx-3 px-2 py-1.5 font-medium', isSelected ? navActive : navIdle)}
+      className={cn(navBase, 'gap-3 mr-3 pl-3 pr-2 py-1.5 font-medium', isSelected ? cn(navActive, navEdge) : navIdle)}
     >
       <NavIcon icon={icon} active={isSelected} />
       <span className="relative z-10 truncate">{label}</span>
@@ -216,15 +211,15 @@ function SideNavItem({ to, label, icon, end, onClick, isCollapsed }) {
   );
 }
 
-function CountBadge({ value, tone }) {
+function CountBadge({ value, selected }) {
   return (
     <span
       data-testid="nav-count"
       className={cn(
         'ml-auto min-w-[1.75rem] rounded-full px-2 py-0.5 text-center text-[11px] font-bold tabular-nums',
-        tone === 'green'
-          ? 'bg-[#2F9E44]/12 text-[#2F9E44] dark:bg-[#2F9E44]/20 dark:text-[#6fd38a]'
-          : 'bg-[#C2362F]/10 text-[#C2362F] dark:bg-[#C2362F]/20 dark:text-[#f08a84]'
+        selected
+          ? 'bg-[#1B3E9C] text-white dark:bg-[#2563EB]'
+          : 'bg-slate-900/[0.07] text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
       )}
     >
       {value ?? '–'}
@@ -267,14 +262,14 @@ function ApplicationsNavDropdown({ isCollapsed, onClose }) {
         cn(
           'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-all select-none',
           selected
-            ? 'bg-white/80 dark:bg-white/[0.08] text-slate-900 dark:text-white font-semibold shadow-xs'
+            ? 'bg-white/70 dark:bg-white/[0.05] ring-1 ring-[#2563EB]/40 text-[#1B3E9C] dark:text-white font-semibold'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/[0.04]'
         )
       }
     >
-      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', tone === 'green' ? 'bg-[#2F9E44]' : 'bg-[#C2362F]')} />
+      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', tone === 'green' ? 'bg-[#2F9E44]' : 'bg-slate-400 dark:bg-slate-500')} />
       <span className="truncate">{label}</span>
-      <CountBadge value={count} tone={tone} />
+      <CountBadge value={count} selected={selected} />
     </NavLink>
   );
 
@@ -312,11 +307,11 @@ function ApplicationsNavDropdown({ isCollapsed, onClose }) {
   }
 
   return (
-    <div className="mx-3 space-y-1">
+    <div className="mr-3 space-y-1">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(navBase, 'w-full gap-3 px-2 py-1.5 font-medium', isAnyChildActive ? navActive : navIdle)}
+        className={cn(navBase, 'w-full gap-3 pl-3 pr-2 py-1.5 font-medium', isAnyChildActive && !isOpen ? cn(navActive, navEdge) : navIdle)}
         aria-expanded={isOpen}
       >
         <NavIcon icon={FolderKanban} active={isAnyChildActive} />
@@ -326,7 +321,7 @@ function ApplicationsNavDropdown({ isCollapsed, onClose }) {
         />
       </button>
       {isOpen && (
-        <div className="ml-6 pl-3 border-l border-slate-300/60 dark:border-white/10 space-y-0.5 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="ml-7 pl-3 border-l border-[#2563EB]/35 dark:border-[#2563EB]/40 space-y-1 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
           {links}
         </div>
       )}
@@ -353,7 +348,7 @@ function ProfileCard({ user, isCollapsed }) {
         <div
           className={cn(
             size,
-            'rounded-xl bg-gradient-to-br from-[#1B3E9C] via-[#2563EB] to-[#1BA3C6] text-white font-bold text-xs tracking-wider flex items-center justify-center shadow-sm ring-1 ring-white/20'
+            'rounded-xl bg-[#1B3E9C] text-white font-bold text-xs tracking-wider flex items-center justify-center shadow-sm ring-1 ring-white/20'
           )}
         >
           {initials}
@@ -388,7 +383,7 @@ function ProfileCard({ user, isCollapsed }) {
   return (
     <div className="p-3">
       <div
-        className="flex items-center gap-3 rounded-2xl px-3 py-2.5 bg-white/60 dark:bg-white/[0.04] border border-[color:var(--glass-border)]"
+        className="flex items-center gap-3 rounded-xl px-3 py-2.5 bg-white/70 dark:bg-white/[0.04] border border-[color:var(--glass-border)]"
         title={`${user.name} (${displayRole})`}
       >
         {avatar('h-9 w-9')}
@@ -424,8 +419,8 @@ function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleC
       <aside
         className={cn(
           'glass-sidebar fixed z-40 flex flex-col transition-all duration-300 ease-in-out',
-          isCollapsed ? 'md:left-3 md:top-3 md:bottom-3 md:w-[76px]' : 'md:left-3 md:top-3 md:bottom-3 md:w-64',
-          'top-0 bottom-0 left-0 w-72 rounded-r-2xl md:rounded-2xl',
+          isCollapsed ? 'md:left-0 md:top-0 md:bottom-0 md:w-[84px]' : 'md:left-0 md:top-0 md:bottom-0 md:w-[250px]',
+          'top-0 bottom-0 left-0 w-72 md:rounded-none',
           visible ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}
         aria-label="Sidebar navigation"
@@ -438,14 +433,14 @@ function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleC
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={isCollapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
           data-testid="sidebar-toggle"
-          className="hidden md:flex absolute -right-3.5 top-9 z-50 h-7 w-7 items-center justify-center rounded-full bg-white dark:bg-[#1a2033] border border-[color:var(--glass-border)] text-slate-500 hover:text-[#2563EB] dark:text-slate-300 dark:hover:text-white shadow-md hover:scale-110 transition-all cursor-pointer"
+          className="hidden md:flex absolute -right-3.5 top-11 z-50 h-7 w-7 items-center justify-center rounded-full bg-white dark:bg-[#1a2033] border border-[color:var(--glass-border)] text-slate-500 hover:text-[#2563EB] dark:text-slate-300 dark:hover:text-white shadow-md hover:scale-110 transition-all cursor-pointer"
         >
           <ChevronLeft
             className={cn('h-4 w-4 transition-transform duration-300', isCollapsed && 'rotate-180')}
           />
         </button>
 
-        <div className={cn('relative', isCollapsed ? 'px-2 pt-4 pb-3' : 'px-4 pt-4 pb-3')}>
+        <div className={cn('relative', isCollapsed ? 'px-2 pt-5 pb-4' : 'px-5 pt-5 pb-4')}>
           <SCCILogo isCollapsed={isCollapsed} />
         </div>
 
@@ -458,7 +453,7 @@ function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleC
         </button>
 
         {/* Quick find (Ctrl+K) */}
-        <div className={cn('pb-2', isCollapsed ? 'flex justify-center' : 'px-3')}>
+        <div className={cn('pb-3', isCollapsed ? 'flex justify-center' : 'px-3')}>
           <button
             onClick={() => {
               setPaletteOpen(true);
@@ -467,7 +462,7 @@ function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleC
             aria-label="Quick find (Ctrl+K)"
             title="Quick find (Ctrl+K)"
             className={cn(
-              'group flex items-center rounded-xl border border-[color:var(--glass-border)] bg-white/55 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-[#2563EB]/40 transition-all cursor-pointer',
+              'group flex items-center rounded-lg border border-[color:var(--glass-border)] bg-white/70 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-[#2563EB]/40 transition-all cursor-pointer',
               isCollapsed ? 'h-11 w-11 justify-center' : 'w-full gap-2.5 px-3 py-2 text-[13px]'
             )}
           >
@@ -522,7 +517,7 @@ function TopHeaderBar({ onOpenSidebar, setPaletteOpen }) {
   };
 
   const pill =
-    'flex items-center gap-1.5 rounded-full px-3.5 h-9 text-xs font-semibold border border-[color:var(--glass-border)] bg-white/65 dark:bg-white/[0.05] backdrop-blur-md shadow-xs transition-all cursor-pointer';
+    'flex items-center gap-2 rounded-lg px-4 h-10 text-[13px] font-semibold border border-[color:var(--glass-border)] bg-white/65 dark:bg-white/[0.05] backdrop-blur-md shadow-xs transition-all cursor-pointer';
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between px-4 sm:px-6 md:px-8">
@@ -534,10 +529,17 @@ function TopHeaderBar({ onOpenSidebar, setPaletteOpen }) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <img src={`/brand/scci-icon-${isDark ? 'dark' : 'light'}.jpg`} alt="" className="h-7 w-7 rounded-md md:hidden" />
+        <img src={`/brand/scci-icon-${isDark ? 'dark' : 'light'}.png`} alt="" className="h-7 w-auto md:hidden" />
       </div>
 
       <div className="flex items-center gap-2">
+        <span
+          data-testid="system-online"
+          className="hidden sm:inline-flex items-center gap-1.5 mr-2 text-[11px] font-medium text-slate-500 dark:text-slate-400"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2F9E44]" />
+          System online
+        </span>
         <button
           onClick={() => setPaletteOpen(true)}
           className={cn(pill, 'md:hidden w-9 justify-center px-0 text-slate-600 dark:text-slate-300')}
@@ -555,7 +557,7 @@ function TopHeaderBar({ onOpenSidebar, setPaletteOpen }) {
           className={cn(pill, 'text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/40')}
         >
           {isDark ? <Sun className="h-4 w-4 text-[#D9A021] shrink-0" /> : <Moon className="h-4 w-4 text-[#1B3E9C] shrink-0" />}
-          <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
+          <span className="hidden sm:inline">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
         </button>
 
         <button
@@ -687,7 +689,7 @@ export default function AppShell() {
         <div
           className={cn(
             'flex min-w-0 flex-1 flex-col transition-all duration-300 ease-in-out',
-            isCollapsed ? 'md:pl-[96px]' : 'md:pl-[276px]'
+            isCollapsed ? 'md:pl-[84px]' : 'md:pl-[250px]'
           )}
         >
           {/* Universal Top Header Bar (Desktop & Mobile) */}

@@ -65,7 +65,7 @@ export function StatusTimeline({ application }) {
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
                   done && 'border-[#2F9E44]/40 bg-[#2F9E44]/10 text-[#22753a] dark:text-[#7ddc95]',
-                  current && !offTrack && 'border-transparent bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]',
+                  current && !offTrack && 'border-transparent bg-[#2563EB] text-white shadow-sm',
                   current && offTrack && 'border-[color:var(--glass-border)] bg-white/60 text-slate-700 dark:bg-white/[0.05] dark:text-slate-300',
                   !done && !current && 'border-[color:var(--glass-border)] bg-white/40 text-slate-400 dark:bg-white/[0.02] dark:text-slate-500',
                 )}

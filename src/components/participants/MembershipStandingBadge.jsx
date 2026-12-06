@@ -149,23 +149,23 @@ export default function MembershipStandingBadge({ participant, size = 'sm', show
 
   switch (standing.color) {
     case 'emerald':
-      colorClasses = 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 shadow-xs';
+      colorClasses = 'border-[#2F9E44]/45 bg-[#2F9E44]/10 text-[#1f7a33] dark:text-[#6fd38a]';
       Icon = Award;
       break;
     case 'amber':
-      colorClasses = 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 shadow-xs';
+      colorClasses = 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]';
       Icon = AlertCircle;
       break;
     case 'cyan':
-      colorClasses = 'border-cyan-300 dark:border-cyan-800 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300 shadow-xs';
+      colorClasses = 'border-[#1BA3C6]/50 bg-[#1BA3C6]/10 text-[#0e7390] dark:text-[#5fd0ea]';
       Icon = Sparkles;
       break;
     case 'yellow':
-      colorClasses = 'border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300 shadow-xs';
+      colorClasses = 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]';
       Icon = Clock;
       break;
     default:
-      colorClasses = 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400';
+      colorClasses = 'border-slate-300 dark:border-slate-600 bg-transparent text-slate-600 dark:text-slate-300';
       Icon = User;
       break;
   }
@@ -180,10 +180,10 @@ export default function MembershipStandingBadge({ participant, size = 'sm', show
         )}
         title={standing.subText}
       >
-        <Icon className={cn('shrink-0', size === 'lg' ? 'h-3.5 w-3.5' : 'h-3 w-3')} />
+        {size === 'lg' && <Icon className="h-3.5 w-3.5 shrink-0" />}
         <span>{standing.label}</span>
         {standing.isOverdue && (
-          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
+          <span className="ml-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#D9A021]/20 text-[#8a6410] dark:text-[#f0c766]">
             Overdue
           </span>
         )}
@@ -237,12 +237,12 @@ export function resolveAccountState(p) {
 }
 
 const ACCOUNT_COLORS = {
-  rose: 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
-  emerald: 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300',
-  amber: 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300',
-  cyan: 'border-cyan-300 dark:border-cyan-800 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-800 dark:text-cyan-300',
-  yellow: 'border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300',
-  slate: 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+  rose: 'border-[#C2362F]/45 bg-[#C2362F]/10 text-[#C2362F] dark:text-[#f08a84]',
+  emerald: 'border-[#2F9E44]/45 bg-[#2F9E44]/10 text-[#1f7a33] dark:text-[#6fd38a]',
+  amber: 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]',
+  cyan: 'border-[#1BA3C6]/50 bg-[#1BA3C6]/10 text-[#0e7390] dark:text-[#5fd0ea]',
+  yellow: 'border-[#D9A021]/50 bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766]',
+  slate: 'border-slate-300 dark:border-slate-600 bg-transparent text-slate-600 dark:text-slate-300',
 };
 
 export function AccountStateBadge({ participant, size = 'sm', testId = 'account-state', className }) {
@@ -259,7 +259,7 @@ export function AccountStateBadge({ participant, size = 'sm', testId = 'account-
         className,
       )}
     >
-      <Icon className={cn('shrink-0', size === 'lg' ? 'h-3.5 w-3.5' : 'h-3 w-3')} aria-hidden />
+      {size === 'lg' && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
       <span>{state.text}</span>
     </span>
   );

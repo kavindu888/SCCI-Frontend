@@ -39,7 +39,7 @@ export default function RecentApplicationsWidget() {
     >
       <div className="border-b border-[color:var(--glass-border)] px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D9A021] text-white shadow-[0_8px_18px_-8px_#D9A021]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D9A021] text-white shadow-sm">
             <FileText className="h-4 w-4" />
           </div>
           <div>

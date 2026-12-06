@@ -221,7 +221,7 @@ export default function IntakeWizardPage() {
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                     selected
-                      ? 'bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]'
+                      ? 'bg-[#2563EB] text-white shadow-sm'
                       : 'text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-white/[0.06]',
                   )}
                 >
@@ -246,7 +246,7 @@ export default function IntakeWizardPage() {
       {summary && (
         <div className="glass flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1BA3C6] flex items-center justify-center text-white font-bold text-sm shadow-[0_8px_18px_-8px_#2563EB]">
+            <div className="h-10 w-10 rounded-xl bg-[#2563EB] flex items-center justify-center text-white font-bold text-sm shadow-sm">
               {summary.displayName?.charAt(0)?.toUpperCase()}
             </div>
             <p className="text-sm font-roboto" data-testid="intake-applicant">
@@ -268,7 +268,7 @@ export default function IntakeWizardPage() {
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#2563EB]/10 text-[#1B3E9C] dark:text-[#93b4ff] border border-[#2563EB]/25">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
               Step {step + 1} of 5
             </span>
           </div>
