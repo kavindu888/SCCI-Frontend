@@ -94,3 +94,52 @@ test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, co
   await expect(sidebar.locator('.gradient-border')).toHaveCount(1);
   expectNoConsoleErrors(errors);
 });
+
+test('P7a-3: Dashboard shell: hero, header actions, folder tabs (colours, icon tiles, active joins the panel, edge arrows)', async ({
+  page,
+}) => {
+  const errors = await openAs(page, token);
+  await page.goto('/');
+  const hero = page.getByTestId('dashboard-hero');
+  await expect(hero).toBeVisible();
+  expect(await hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-dark.jpg');
+  await expect(hero.getByRole('heading', { level: 1 })).toContainText('Welcome');
+  await expect(page.getByTestId('dashboard-date')).toContainText('Public holidays');
+  await expect(page.getByRole('button', { name: /Date-Range Audit Report \(PDF \/ Word\)/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Refresh analytics data' })).toBeVisible();
+
+  // Holidays calendar opens from the date chip.
+  await page.getByTestId('dashboard-date').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const ids = ['overview', 'sectors', 'wings', 'alerts', 'templates'];
+  const colours = ['#2563EB', '#1BA3C6', '#2F9E44', '#D9A021', '#2563EB'];
+  for (const [i, id] of ids.entries()) {
+    const tab = page.getByTestId(`dashboard-tab-${id}`);
+    await expect(tab.locator('.folder-tab-icon svg')).toHaveCount(1);
+    expect(await tab.evaluate((el) => el.style.getPropertyValue('--tab-color'))).toBe(colours[i]);
+  }
+  await expect(page.getByTestId('dashboard-tab-overview')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('dashboard-tab-overview')).toHaveClass(/folder-tab-active/);
+  await expect(page.getByTestId('dashboard-tab-sectors')).toHaveClass(/folder-tab-idle/);
+  // Inactive tabs are solid (opaque) so they stay readable over the hero.
+  const idleBg = await page.getByTestId('dashboard-tab-sectors').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(idleBg).not.toMatch(/rgba\(.*, 0(\.\d+)?\)$/);
+  await page.getByTestId('dashboard-tab-wings').click();
+  await expect(page).toHaveURL(/tab=wings/);
+  await expect(page.getByTestId('dashboard-tab-wings')).toHaveAttribute('aria-current', 'page');
+
+  // Narrow window: the tabs overflow and the edge arrows scroll them.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.getByTestId('dashboard-tab-overview').click();
+  const right = page.getByTestId('tabs-arrow-right');
+  await expect(right).toBeVisible();
+  await right.click();
+  await expect(page.getByTestId('tabs-arrow-left')).toBeVisible();
+
+  // Light mode uses the light hero.
+  await page.getByTestId('theme-toggle').click();
+  await expect.poll(() => hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-light.jpg');
+  expectNoConsoleErrors(errors);
+});

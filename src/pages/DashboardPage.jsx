@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { useChamber } from '@/hooks/useChamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { QueryBoundary } from '@/components/dashboard/DashboardStates';
+import FolderTabs from '@/components/dashboard/FolderTabs';
 
 // ─── Primary Operations Hub (Clean Flat Cards) ───────────────────────
 function OperationTile({ to, icon: Icon, title, description, badgeText }) {
@@ -117,109 +118,73 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ChamberNotConfiguredNotice needSignatories className="print:hidden" />
-      {/* 1. Official Governance Header & Top Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1 print:hidden">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
-              <Building2 className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-              {chamberDisplayName}
-            </span>
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              Enterprise Dashboard Active
-            </span>
+      {/* P7a-3: hero banner behind the header and the folder tab strip; the tab content sits in the joined panel. */}
+      <div className="print:hidden">
+        <div className="dash-hero" data-testid="dashboard-hero">
+          <div className="relative flex flex-col lg:flex-row lg:items-start justify-between gap-5 px-5 sm:px-8 pt-6 sm:pt-8 pb-8 min-h-[180px]">
+            <div className="max-w-xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider glass-strong text-slate-700 dark:text-slate-200">
+                <Building2 className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#1BA3C6]" />
+                {chamberDisplayName}
+              </span>
+              <h1 className="mt-3 text-2xl md:text-[32px] leading-tight font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Welcome, <span className="text-brand-gradient">{user?.name ?? 'Administrative Officer'}</span>
+              </h1>
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+                Enterprise Membership &amp; Secretariat Governance Portal &bull; Role:{' '}
+                <strong className="font-semibold text-slate-800 dark:text-white">{user?.role ?? 'Executive Officer'}</strong>
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setCalendarOpen(true)}
+                data-testid="dashboard-date"
+                className="glass-strong flex items-center gap-2.5 px-3.5 h-11 rounded-xl text-left cursor-pointer hover:border-[#2563EB]/40 transition-colors"
+                title="Click to view Sri Lankan Statutory Holiday Calendar"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+                  <Calendar className="h-4 w-4" />
+                </span>
+                <span>
+                  <span className="block text-xs font-semibold text-slate-900 dark:text-white leading-tight">{currentDate}</span>
+                  <span className="block text-[10px] font-bold text-[#2563EB] dark:text-[#1BA3C6]">Public holidays</span>
+                </span>
+              </button>
+
+              <Button
+                type="button"
+                onClick={() => setExecutiveReportOpen(true)}
+                className="gap-1.5 h-11 px-4 rounded-xl text-xs font-semibold bg-primary text-white cursor-pointer"
+                title="Generate comprehensive date-range executive audit report across all 4 pillars (PDF & Word)"
+              >
+                <FileText className="h-4 w-4" />
+                <span>Date-Range Audit Report (PDF / Word)</span>
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                aria-label="Refresh analytics data"
+                className="glass-strong flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 dark:text-slate-200 hover:text-[#2563EB] cursor-pointer disabled:opacity-60"
+                title="Refresh analytics data"
+              >
+                <RefreshCw className={cn('h-4 w-4', isFetching ? 'animate-spin' : '')} />
+              </button>
+            </div>
           </div>
 
-          <h1 className="text-2xl md:text-3xl font-extrabold font-roboto tracking-tight text-slate-900 dark:text-white">
-            Welcome, <span className="text-blue-600 dark:text-sky-400">{user?.name ?? 'Administrative Officer'}</span>
-          </h1>
-          <p className="mt-1 text-xs md:text-sm text-slate-500 dark:text-slate-400 font-roboto">
-            Enterprise Membership &amp; Secretariat Governance Portal &bull; Role:{' '}
-            <strong className="font-semibold text-slate-700 dark:text-slate-200">
-              {user?.role ?? 'Executive Officer'}
-            </strong>
-          </p>
-        </div>
-
-        {/* Right side actions: Calendar & One-Click Executive Exports */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setCalendarOpen(true)}
-            className="flex items-center gap-2.5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-800 px-3 py-2 rounded-xl text-left cursor-pointer shadow-xs transition-colors"
-            title="Click to view Sri Lankan Statutory Holiday Calendar"
-          >
-            <Calendar className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-            <div className="text-left">
-              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-                {currentDate}
-              </p>
-              <span className="text-[10px] text-blue-600 dark:text-sky-400 font-bold block">
-                • Holidays
-              </span>
-            </div>
-          </button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setExecutiveReportOpen(true)}
-            className="gap-1.5 text-xs font-semibold h-9 bg-slate-900 hover:bg-slate-800 text-white dark:bg-blue-600 dark:hover:bg-blue-700 shadow-xs cursor-pointer border border-transparent transition-colors"
-            title="Generate comprehensive date-range executive audit report across all 4 pillars (PDF & Word)"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            <span>Date-Range Audit Report (PDF / Word)</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="h-9 w-9 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-            title="Refresh analytics data"
-          >
-            <RefreshCw className={cn('h-4 w-4', isFetching ? 'animate-spin' : '')} />
-          </Button>
+          <FolderTabs tabs={tabs} activeId={activeTab} onChange={handleTabChange} className="px-3 sm:px-6" />
         </div>
       </div>
 
       <SriLankanCalendarModal open={calendarOpen} onOpenChange={setCalendarOpen} />
 
-      {/* 2. Smart Tag-Based Navigation Bar */}
-      <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-800 overflow-x-auto print:hidden shadow-2xs">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              data-testid={`dashboard-tab-${tab.id}`}
-              onClick={() => handleTabChange(tab.id)}
-              className={cn(
-                'px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer flex items-center gap-2',
-                isActive
-                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-sky-400 shadow-sm border border-slate-300/80 dark:border-slate-700/80 font-bold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/40'
-              )}
-            >
-              <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-blue-600 dark:text-sky-400' : 'text-slate-400')} />
-              <span>{tab.label}</span>
-              {tab.badge > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-xs">
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
+      <div className="folder-panel p-4 sm:p-6 print:border-0 print:shadow-none print:bg-transparent">
       {/* 3. Tab Contents */}
 
       {/* TAB 1: 📌 Overview & KPIs */}
@@ -326,6 +291,8 @@ export default function DashboardPage() {
           <QuickFormTemplatesWidget />
         </div>
       )}
+
+      </div>
 
       {/* Official Comprehensive Executive Report Dialog (Word / Print / PDF) */}
       <ExecutiveReportDialog
