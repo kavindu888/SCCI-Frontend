@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Award,
@@ -13,8 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { upgradeToMember } from '@/api/participants.api';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions } from '@/lib/geographyData';
+import { GeoFields } from '@/components/common/GeoFields';
 import { humanize } from '@/lib/formatters';
 import { Chip } from '@/components/common/Chip';
 
@@ -57,8 +56,6 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const dsOptions = useMemo(() => getDsDivisions(formData.district), [formData.district]);
-
   useEffect(() => {
     if (participant && isOpen) {
       setFormData({
@@ -91,14 +88,6 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'district') {
-      setFormData((prev) => ({ ...prev, district: value, dsDivision: '', gnDivision: '' }));
-      return;
-    }
-    if (name === 'dsDivision') {
-      setFormData((prev) => ({ ...prev, dsDivision: value, gnDivision: '' }));
-      return;
-    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -264,42 +253,13 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Administrative District *
-                </label>
-                <select
-                  name="district"
-                  value={formData.district}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  {SRI_LANKA_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  DS Division
-                </label>
-                <select
-                  name="dsDivision"
-                  value={formData.dsDivision}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value="">Select Divisional Secretariat</option>
-                  {dsOptions.map((ds) => (
-                    <option key={ds} value={ds}>
-                      {ds}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <GeoFields
+                district={formData.district}
+                dsDivision={formData.dsDivision}
+                gnDivision={formData.gnDivision}
+                onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+                testPrefix="upgrade-geo"
+              />
             </div>
           </div>
 

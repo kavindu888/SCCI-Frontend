@@ -26,7 +26,7 @@ async function pick(page, combobox, option) {
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
-test('P4c-2/3: Individual: own details only, Ratnapura/Kegalle, age from DOB, categories; business employees and exact turnover', async ({ page }) => {
+test('P4c-2/3: Individual: own details only, all 25 districts, age from DOB, categories; business employees and exact turnover', async ({ page }) => {
   const errors = await openAs(page, token);
   const name = `P4c Individual ${stamp()}`;
   await page.goto('/intake/new');
@@ -36,7 +36,7 @@ test('P4c-2/3: Individual: own details only, Ratnapura/Kegalle, age from DOB, ca
   await expect(page.getByTestId('directors-table')).toHaveCount(0);
 
   await page.getByRole('combobox', { name: 'District' }).click();
-  await expect(page.getByRole('option')).toHaveText(['Ratnapura', 'Kegalle']);
+  await expect(page.getByRole('listbox', { name: 'District' }).getByRole('option')).toHaveCount(25); // P9b: was Ratnapura and Kegalle only
   await page.getByRole('option', { name: 'Kegalle' }).click();
 
   await page.getByLabel('Full name').fill(name);
@@ -107,7 +107,7 @@ test('P4c-2/3: Corporate: organisation details, ONE main contact, directors tabl
   await page.getByLabel('Official Mobile / Contact').fill('0451234567');
   await page.getByLabel('Telephone').fill('0452233445');
   await page.getByLabel('Official Email').fill(`p4cc${stamp()}@example.lk`);
-  await pick(page, 'District', 'Other');
+  await pick(page, 'District', 'Colombo'); // P9b: 'Other' is no longer offered
 
   // Directors / owners: more than 100 % is refused.
   const table = page.getByTestId('directors-table');
@@ -147,7 +147,7 @@ test('P4c-2/3: Corporate: organisation details, ONE main contact, directors tabl
 
   const p = await find(name);
   expect(p.type).toBe('Organisation');
-  expect(p.district).toBe('Other');
+  expect(p.district).toBe('Colombo');
   expect(p.individualProfile).toBeNull();
   expect(p.organisationProfile).toMatchObject({ organisationType: 'StateOwnedEnterprise', corporateForm: 'Institutional' });
   expect(p.telephone).toBe('0452233445');

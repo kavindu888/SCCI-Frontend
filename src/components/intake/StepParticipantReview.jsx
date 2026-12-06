@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { Section } from '@/components/applications/DecisionSections';
 import { useUpdateParticipant, useParticipantList } from '@/hooks/useParticipants';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
+import { GeoFields } from '@/components/common/GeoFields';
 import { humanize, formatDate } from '@/lib/formatters';
 import {
   restrictSriLankanNicInput,
@@ -71,6 +71,8 @@ export default function StepParticipantReview({
     email: participant?.email || '',
     address: participant?.address || '',
     district: participant?.district || '',
+    dsDivision: participant?.dsDivision || '',
+    gnDivision: participant?.gnDivision || '',
     tradingName: org?.tradingName || '',
     tradeClassification: org?.tradeClassification || '',
     parentParticipantId: participant?.parentParticipantId || '',
@@ -192,6 +194,8 @@ export default function StepParticipantReview({
       email: formData.email.trim() || null,
       address: formData.address.trim() || null,
       district: formData.district || null,
+      dsDivision: formData.dsDivision || null,
+      gnDivision: formData.gnDivision || null,
     };
 
     if (isIndividual) {
@@ -622,23 +626,13 @@ export default function StepParticipantReview({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    District
-                  </label>
-                  <select
-                    name="district"
-                    value={formData.district}
-                    onChange={handleChange}
-                    aria-label="District"
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                  >
-                    <option value="">Not recorded</option>
-                    {SRI_LANKA_DISTRICTS.map((d) => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                </div>
+                <GeoFields
+                  district={formData.district}
+                  dsDivision={formData.dsDivision}
+                  gnDivision={formData.gnDivision}
+                  onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+                  testPrefix="review-geo"
+                />
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">

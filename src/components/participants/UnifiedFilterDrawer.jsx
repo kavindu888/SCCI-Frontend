@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { GEOGRAPHY_DATA } from '@/lib/geographyData';
+import { useGeoTree } from '@/hooks/useGeo';
 import { cn } from '@/lib/utils';
 import { CATEGORY_LABELS } from '@/lib/enums';
 
@@ -22,7 +22,7 @@ export const INITIAL_FILTERS = {
   wing: 'All', // 'All' | 'WomensWing' | 'YouthBusinessClub' | 'DifferentlyAbledNetwork' | 'LifeMember' | 'multi'
   businessCategory: 'All', // 'All' | 'Manufacturing' | 'Service' | 'Trading'
   businessScale: 'All', // 'All' | 'Micro' | 'Small' | 'Medium' | 'Large' | 'Extra Large' | 'Not enough data'
-  district: 'All', // 'All' | 'Ratnapura' | 'Kegalle'
+  district: 'All', // 'All' | any of the 25 districts
   dsDivision: 'All',
   gnDivision: 'All',
   status: 'active', // 'active' | 'inactive' | 'All'
@@ -64,31 +64,18 @@ export default function UnifiedFilterDrawer({
     }
   }, [isOpen, appliedFilters]);
 
-  // Derived DS Divisions based on selected District
-  const availableDsDivisions =
-    draft.district && draft.district !== 'All' && GEOGRAPHY_DATA[draft.district]
-      ? Object.keys(GEOGRAPHY_DATA[draft.district].dsDivisions || {})
-      : [
-          ...Object.keys(GEOGRAPHY_DATA.Ratnapura?.dsDivisions || {}),
-          ...Object.keys(GEOGRAPHY_DATA.Kegalle?.dsDivisions || {}),
-        ];
-
-  // Derived GN Divisions based on selected DS Division
-  const availableGnDivisions = (() => {
-    if (!draft.dsDivision || draft.dsDivision === 'All') return [];
-    if (
-      draft.district &&
-      draft.district !== 'All' &&
-      GEOGRAPHY_DATA[draft.district]?.dsDivisions[draft.dsDivision]
-    ) {
-      return GEOGRAPHY_DATA[draft.district].dsDivisions[draft.dsDivision];
-    }
-    return (
-      GEOGRAPHY_DATA.Ratnapura?.dsDivisions[draft.dsDivision] ||
-      GEOGRAPHY_DATA.Kegalle?.dsDivisions[draft.dsDivision] ||
-      []
-    );
-  })();
+  // P9b: all 25 districts; DS and GN lists come from the master lists.
+  const geo = useGeoTree();
+  const districtChosen = draft.district && draft.district !== 'All';
+  const availableDsDivisions = districtChosen
+    ? geo.dsNames(draft.district)
+    : [...new Set(geo.districts.flatMap((d) => d.dsDivisions.map((x) => x.name)))].sort();
+  const availableGnDivisions =
+    !draft.dsDivision || draft.dsDivision === 'All'
+      ? []
+      : districtChosen
+        ? geo.gnNames(draft.district, draft.dsDivision)
+        : [...new Set(geo.districts.flatMap((d) => geo.gnNames(d.name, draft.dsDivision)))].sort();
 
   const handleChange = (field, value) => {
     setDraft((prev) => {
@@ -420,8 +407,11 @@ export default function UnifiedFilterDrawer({
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
                     <option value="All">All Districts</option>
-                    <option value="Ratnapura">Ratnapura District</option>
-                    <option value="Kegalle">Kegalle District</option>
+                    {geo.districtNames.map((d) => (
+                      <option key={d} value={d}>
+                        {d} District
+                      </option>
+                    ))}
                   </select>
                 </div>
 

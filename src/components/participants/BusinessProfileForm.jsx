@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
-import CustomizableSelectField from '@/components/common/CustomizableSelectField';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
@@ -20,7 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { classifyScale } from '@/api/scale.api';
 import { SECTOR_GROUPS } from '@/lib/enums';
 import { REGISTRATION_TYPES, SECTORS } from '@/lib/clientForm';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { BusinessGeoFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { businessProfileSchema } from '@/schemas/businessProfile.schema';
 import { DOCUMENT_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
@@ -139,16 +138,6 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
     }
   }, [calculatedScale]);
 
-  const gnOptions = useMemo(() => getGnDivisions(dsDivision), [dsDivision]);
-
-  useEffect(() => {
-    if (dsDivision && gnOptions.length > 0) {
-      const currentGn = form.getValues('gnDivision');
-      if (currentGn && !gnOptions.includes(currentGn)) {
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [dsDivision, gnOptions, form]);
 
   // Combined options: base sector groups + any custom sector groups, with 'Other / Custom' at the bottom
   const sectorOptions = useMemo(() => {
@@ -328,21 +317,12 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
               </button>
             }
           />
-          <SelectField
-            form={form}
-            name="dsDivision"
-            label="DS Division (Divisional Secretariat)"
-            options={getDsDivisions()}
-            placeholder="Select DS Division..."
-          />
-          <CustomizableSelectField
-            form={form}
-            name="gnDivision"
-            label="GN Division (Grama Niladhari Vasama)"
-            baseOptions={gnOptions}
-            storageKey={`scci_custom_gn_${dsDivision || 'general'}`}
-            itemNoun="GN Vasama"
-            placeholder="Select GN Division..."
+          <BusinessGeoFields
+            participantId={participantId}
+            dsDivision={dsDivision}
+            gnDivision={form.watch('gnDivision')}
+            errors={{ dsDivision: form.formState.errors.dsDivision?.message, gnDivision: form.formState.errors.gnDivision?.message }}
+            onChange={(patch) => Object.entries(patch).forEach(([k, v]) => form.setValue(k, v, { shouldValidate: true, shouldDirty: true }))}
           />
           <TextField form={form} name="applicantEquityPercent" label="Applicant equity / ownership (%)" type="number" step="0.01" min="0" max="100" placeholder="0 - 100" />
           <TextField form={form} name="annualTurnover" label="Annual turnover (exact amount, LKR)" type="number" step="0.01" min="0" placeholder="e.g. 12500000.00" />

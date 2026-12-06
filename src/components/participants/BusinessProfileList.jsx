@@ -14,7 +14,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDeleteBusinessProfile, useUpdateBusinessProfile } from '@/hooks/useParticipants';
 import { formatDateTime, humanize } from '@/lib/formatters';
 import { SECTOR_GROUPS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { BusinessGeoFields } from '@/components/common/GeoFields';
 import { PERMISSIONS } from '@/lib/permissions';
 import BankAccountForm from './BankAccountForm';
 import StatutoryComplianceForm from './StatutoryComplianceForm';
@@ -50,12 +50,6 @@ function EditBusinessDialog({ participantId, profile }) {
     scaleOverrideReason: profile.scaleOverrideReason || '',
   });
 
-  const [isCustomGn, setIsCustomGn] = useState(() => {
-    return !!(profile.gnDivision && !getGnDivisions(profile.dsDivision).includes(profile.gnDivision));
-  });
-
-  const gnOptions = getGnDivisions(formData.dsDivision);
-
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => {
@@ -63,9 +57,6 @@ function EditBusinessDialog({ participantId, profile }) {
         ...prev,
         [name]: type === 'checkbox' ? checked : value,
       };
-      if (name === 'dsDivision') {
-        next.gnDivision = '';
-      }
       return next;
     });
   };
@@ -259,73 +250,13 @@ function EditBusinessDialog({ participantId, profile }) {
               />
             </div>
 
-            <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Sabaragamuwa DS Division
-              </label>
-              <select
-                name="dsDivision"
-                value={formData.dsDivision}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="">Select DS Division...</option>
-                {getDsDivisions().map((ds) => (
-                  <option key={ds} value={ds}>
-                    {ds}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block font-semibold text-slate-700 dark:text-slate-300">
-                  GN Division (Grama Niladhari Vasama)
-                </label>
-                {gnOptions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsCustomGn(!isCustomGn)}
-                    className="text-[11px] font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
-                  >
-                    {isCustomGn ? 'Select from list' : '+ Add Custom GN'}
-                  </button>
-                )}
-              </div>
-              {!isCustomGn && gnOptions.length > 0 ? (
-                <select
-                  name="gnDivision"
-                  value={formData.gnDivision}
-                  onChange={(e) => {
-                    if (e.target.value === '__CUSTOM__') {
-                      setFormData((p) => ({ ...p, gnDivision: '' }));
-                      setIsCustomGn(true);
-                    } else {
-                      handleChange(e);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value="">Select GN Division...</option>
-                  {gnOptions.map((gn) => (
-                    <option key={gn} value={gn}>
-                      {gn}
-                    </option>
-                  ))}
-                  <option value="__CUSTOM__">+ Other / Enter Custom GN Vasama</option>
-                </select>
-              ) : (
-                <input
-                  type="text"
-                  name="gnDivision"
-                  value={formData.gnDivision}
-                  onChange={handleChange}
-                  placeholder={formData.dsDivision ? 'Enter GN Division name...' : 'Select DS Division first...'}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
-                />
-              )}
-            </div>
+            <BusinessGeoFields
+              participantId={participantId}
+              dsDivision={formData.dsDivision}
+              gnDivision={formData.gnDivision}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+              testPrefix="biz-edit-geo"
+            />
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">

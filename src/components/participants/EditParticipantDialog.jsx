@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateParticipant } from '@/hooks/useParticipants';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { GeoFields } from '@/components/common/GeoFields';
 import { restrictSriLankanPhoneInput, validateSriLankanPhone } from '@/lib/validation';
 import {
   BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
@@ -54,9 +53,6 @@ export default function EditParticipantDialog({ participant }) {
   const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
   const isAssociation = participant.type === 'Association';
 
-  const dsOptions = useMemo(() => getDsDivisions(formData.district), [formData.district]);
-  const gnOptions = useMemo(() => getGnDivisions(formData.dsDivision), [formData.dsDivision]);
-
   const [validationError, setValidationError] = useState('');
 
   const handleChange = (e) => {
@@ -66,14 +62,6 @@ export default function EditParticipantDialog({ participant }) {
       finalValue = restrictSriLankanPhoneInput(value);
     }
     if (validationError) setValidationError('');
-    if (name === 'district') {
-      setFormData((prev) => ({ ...prev, district: value, dsDivision: '', gnDivision: '' }));
-      return;
-    }
-    if (name === 'dsDivision') {
-      setFormData((prev) => ({ ...prev, dsDivision: value, gnDivision: '' }));
-      return;
-    }
     setFormData((prev) => ({ ...prev, [name]: finalValue }));
   };
 
@@ -184,63 +172,16 @@ export default function EditParticipantDialog({ participant }) {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                District
-              </label>
-              <select
-                name="district"
-                value={formData.district}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="">Select District</option>
-                {SRI_LANKA_DISTRICTS.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                DS Division
-              </label>
-              <select
-                name="dsDivision"
-                value={formData.dsDivision}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="">Select DS Division</option>
-                {dsOptions.map((ds) => (
-                  <option key={ds} value={ds}>
-                    {ds}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                GN Division (Grama Niladhari Vasama)
-              </label>
-              <input
-                type="text"
-                name="gnDivision"
-                list="edit-gn-division-options"
-                placeholder={formData.dsDivision ? 'Select or type GN Division...' : 'Select DS Division first...'}
-                value={formData.gnDivision}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              />
-              <datalist id="edit-gn-division-options">
-                {gnOptions.map((gn) => (
-                  <option key={gn} value={gn} />
-                ))}
-              </datalist>
-            </div>
+            <GeoFields
+              district={formData.district}
+              dsDivision={formData.dsDivision}
+              gnDivision={formData.gnDivision}
+              onChange={(patch) => {
+                if (validationError) setValidationError('');
+                setFormData((prev) => ({ ...prev, ...patch }));
+              }}
+              testPrefix="edit-geo"
+            />
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
