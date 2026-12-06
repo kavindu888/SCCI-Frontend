@@ -42,6 +42,14 @@ export function wingIconKey(wing) {
   return undefined;
 }
 
+// Board wording for the stored wing type.
+export function wingLabel(wing) {
+  const w = String(wing || '');
+  if (w === 'WomensWing') return "Women's Wing";
+  if (w === 'DifferentlyAbledNetwork') return 'Differently-Abled Network';
+  return w.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+}
+
 export function Chip({ tone = 'grey', icon, size = 'sm', className, children, ...rest }) {
   const Icon = icon ? ICONS[icon] : null;
   return (

@@ -39,7 +39,7 @@ import { listParticipants } from '@/api/participants.api';
 import { humanize, formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
-import { Chip, DistrictChip, WingChip, StatusPill } from '@/components/common/Chip';
+import { Chip, DistrictChip, WingChip, StatusPill, wingLabel } from '@/components/common/Chip';
 import MembershipStandingBadge, { resolveMembershipStanding } from './MembershipStandingBadge';
 import UnifiedFilterDrawer, {
   INITIAL_FILTERS,
@@ -131,13 +131,13 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-semibold text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-heading)' }}>
+          <p className="font-bold text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-heading)' }}>
             {p.displayName}
           </p>
           {wingCount > 1 ? (
             <Chip tone="blue" icon="lifeMember">Multi-Wing ({wingCount})</Chip>
           ) : wingCount === 1 ? (
-            <WingChip wing={p.wingEnrollments[0].wingType}>{humanize(p.wingEnrollments[0].wingType)}</WingChip>
+            <WingChip wing={p.wingEnrollments[0].wingType}>{wingLabel(p.wingEnrollments[0].wingType)}</WingChip>
           ) : null}
           <HistoricalEntryChip participant={p} />
           {p.district && <DistrictChip>{p.district}</DistrictChip>}
