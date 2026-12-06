@@ -40,6 +40,9 @@ export const listParticipants = ({
   applicationStatus, // Draft | UnderReview | CommitteeApproved | NeedsMoreInformation (dashboard "Awaiting decision")
   rollSector, // P6-8: a Dashboard sector x scale cell (chamber-roll businesses)
   rollScale,
+  category, // P8-2: membership category
+  registeredFrom, // P8-2: registration date range (yyyy-MM-dd)
+  registeredTo,
 } = {}) =>
   client
     .get('/participants', {
@@ -61,6 +64,9 @@ export const listParticipants = ({
         ...(applicationStatus ? { applicationStatus } : {}),
         ...(rollSector ? { rollSector } : {}),
         ...(rollScale ? { rollScale } : {}),
+        ...(category && category !== 'All' ? { category } : {}),
+        ...(registeredFrom ? { registeredFrom } : {}),
+        ...(registeredTo ? { registeredTo } : {}),
       },
     })
     .then((r) => r.data);

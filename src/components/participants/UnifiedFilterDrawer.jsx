@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { GEOGRAPHY_DATA } from '@/lib/geographyData';
 import { cn } from '@/lib/utils';
+import { CATEGORY_LABELS } from '@/lib/enums';
 
 export const INITIAL_FILTERS = {
   type: 'All', // 'All' | 'Individual' | 'Organisation' | 'Association'
@@ -26,6 +27,9 @@ export const INITIAL_FILTERS = {
   gnDivision: 'All',
   status: 'active', // 'active' | 'inactive' | 'All'
   memberStatus: 'All', // 'All' | 'Member' | 'NonMember'
+  category: 'All', // P8-2: membership category value
+  registeredFrom: '', // P8-2: registration date range
+  registeredTo: '',
 };
 
 export function countActiveFilters(filters) {
@@ -39,6 +43,9 @@ export function countActiveFilters(filters) {
   if (filters.dsDivision && filters.dsDivision !== 'All') count++;
   if (filters.gnDivision && filters.gnDivision !== 'All') count++;
   if (filters.memberStatus && filters.memberStatus !== 'All') count++;
+  if (filters.category && filters.category !== 'All') count++;
+  if (filters.registeredFrom) count++;
+  if (filters.registeredTo) count++;
   return count;
 }
 
@@ -349,6 +356,50 @@ export default function UnifiedFilterDrawer({
                     {g.label}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* P8-2: membership category and registration date range */}
+            <div className="space-y-2.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                Category &amp; Registration Date
+              </label>
+              <select
+                aria-label="Membership category"
+                data-testid="filter-category"
+                value={draft.category}
+                onChange={(e) => handleChange('category', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              >
+                <option value="All">All categories</option>
+                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-medium text-slate-500">
+                  From
+                  <input
+                    type="date"
+                    aria-label="Registered from"
+                    data-testid="filter-date-from"
+                    value={draft.registeredFrom}
+                    onChange={(e) => handleChange('registeredFrom', e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200"
+                  />
+                </label>
+                <label className="text-[11px] font-medium text-slate-500">
+                  To
+                  <input
+                    type="date"
+                    aria-label="Registered to"
+                    data-testid="filter-date-to"
+                    value={draft.registeredTo}
+                    onChange={(e) => handleChange('registeredTo', e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200"
+                  />
+                </label>
               </div>
             </div>
 

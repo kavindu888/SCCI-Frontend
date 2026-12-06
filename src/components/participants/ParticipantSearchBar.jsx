@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CATEGORY_LABELS } from '@/lib/enums';
 import { activationRequest } from '@/lib/lifecycle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -262,7 +263,7 @@ export default function ParticipantSearchBar({ onSelect }) {
   const handleRemoveFilter = (key) => {
     setFilters((prev) => ({
       ...prev,
-      [key]: key === 'status' ? pageStatus : 'All',
+      [key]: key === 'status' ? pageStatus : key === 'registeredFrom' || key === 'registeredTo' ? '' : 'All',
       ...(key === 'district' ? { dsDivision: 'All', gnDivision: 'All' } : {}),
       ...(key === 'dsDivision' ? { gnDivision: 'All' } : {}),
     }));
@@ -295,6 +296,9 @@ export default function ParticipantSearchBar({ onSelect }) {
       applicationStatus,
       rollSector,
       rollScale,
+      category: filters.category,
+      registeredFrom: filters.registeredFrom,
+      registeredTo: filters.registeredTo,
     },
     { enabled: allowed }
   );
@@ -341,6 +345,9 @@ export default function ParticipantSearchBar({ onSelect }) {
           applicationStatus,
           rollSector,
           rollScale,
+          category: filters.category,
+          registeredFrom: filters.registeredFrom,
+          registeredTo: filters.registeredTo,
         };
       }
 
@@ -680,6 +687,32 @@ export default function ParticipantSearchBar({ onSelect }) {
                 onClick={() => handleRemoveFilter('businessCategory')}
                 aria-label="Remove businessCategory filter"
                 className="hover:text-indigo-950 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Chip>
+          )}
+
+          {filters.category && filters.category !== 'All' && (
+            <Chip tone="cyan" size="md" data-testid="category-chip">
+              Category: {CATEGORY_LABELS[filters.category] ?? filters.category}
+              <button type="button" onClick={() => handleRemoveFilter('category')} aria-label="Remove category filter" className="cursor-pointer">
+                <X className="h-3 w-3" />
+              </button>
+            </Chip>
+          )}
+
+          {(filters.registeredFrom || filters.registeredTo) && (
+            <Chip tone="cyan" size="md" data-testid="date-chip">
+              Registered: {filters.registeredFrom || '…'} to {filters.registeredTo || '…'}
+              <button
+                type="button"
+                onClick={() => {
+                  handleRemoveFilter('registeredFrom');
+                  handleRemoveFilter('registeredTo');
+                }}
+                aria-label="Remove registration date filter"
+                className="cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>

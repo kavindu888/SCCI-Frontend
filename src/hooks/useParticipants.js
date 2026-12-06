@@ -23,6 +23,9 @@ export const useParticipantList = (
     applicationStatus,
     rollSector,
     rollScale,
+    category,
+    registeredFrom,
+    registeredTo,
   } = {},
   { enabled = true } = {}
 ) =>
@@ -47,6 +50,9 @@ export const useParticipantList = (
       applicationStatus,
       rollSector,
       rollScale,
+      category,
+      registeredFrom,
+      registeredTo,
     ],
     queryFn: () =>
       participantsApi.listParticipants({
