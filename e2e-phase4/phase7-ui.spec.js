@@ -300,3 +300,20 @@ test('P7a-6: New Intake: mode switch, 3 forms, 5 steps, right column (eligibilit
   await expect(rail.getByTestId('rail-fees')).toBeVisible();
   expectNoConsoleErrors(errors);
 });
+
+test('P7a-7: Dashboard and New Intake in light and dark (content + console errors)', async ({ page }) => {
+  const errors = await openAs(page, token);
+  for (const theme of ['light', 'dark']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+    await expect(page.getByTestId('dashboard-hero')).toContainText('Welcome');
+    await expect(page.getByTestId('kpi-chamber-roll').getByTestId('value')).toHaveText(/^\d+$/);
+    await expect(page.getByTestId('chart-velocity')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'New Intake' }).click();
+    await expect(page.getByRole('heading', { name: 'New intake' })).toBeVisible();
+    await expect(page.getByTestId('intake-rail')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Register General Member' })).toBeVisible();
+  }
+  expectNoConsoleErrors(errors);
+});
