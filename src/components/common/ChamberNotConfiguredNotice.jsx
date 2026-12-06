@@ -20,12 +20,12 @@ export default function ChamberNotConfiguredNotice({ needSignatories = false, cl
     <div
       role="alert"
       data-testid="chamber-not-configured"
-      className={`flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 ${className}`}
+      className={`flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:backdrop-blur-md ${className}`}
     >
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
       <span>
         Not configured: {missing.join(', ')}. Documents print &quot;not configured&quot; until you set them in{' '}
-        <Link to="/admin/settings" className="font-semibold underline">Admin Settings</Link>.
+        <Link to="/admin/settings" className="font-semibold text-[#2563EB] underline dark:text-[#7fb0ff]">Admin Settings</Link>.
       </span>
     </div>
   );
