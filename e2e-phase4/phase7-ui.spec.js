@@ -57,7 +57,7 @@ test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, co
 
   const sidebar = page.getByRole('complementary', { name: 'Sidebar navigation' });
   const main = sidebar.getByRole('navigation', { name: 'Main' });
-  await expect(sidebar.getByTestId('sidebar-logo')).toHaveAttribute('src', '/brand/scci-logo-dark.jpg');
+  await expect(sidebar.getByTestId('sidebar-logo')).toHaveAttribute('src', '/brand/scci-logo-dark.png');
   await expect(sidebar.getByRole('button', { name: 'Quick find (Ctrl+K)' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'Dashboard' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'New Intake' })).toBeVisible();
@@ -81,17 +81,17 @@ test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, co
   // Collapse: square icon, chevron rotates; expand again.
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
-  await expect(sidebar.getByTestId('sidebar-icon')).toHaveAttribute('src', '/brand/scci-icon-dark.jpg');
+  await expect(sidebar.getByTestId('sidebar-icon')).toHaveAttribute('src', '/brand/scci-icon-dark.png');
   await expect(page.getByTestId('sidebar-toggle').locator('svg')).toHaveClass(/rotate-180/);
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
   await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
 
   // Light mode: the light logo, no gradient box.
   await page.getByTestId('theme-toggle').click();
-  await expect(sidebar.getByTestId('sidebar-logo')).toHaveAttribute('src', '/brand/scci-logo-light.jpg');
+  await expect(sidebar.getByTestId('sidebar-logo')).toHaveAttribute('src', '/brand/scci-logo-light.png');
   await expect(sidebar.locator('.gradient-border')).toHaveCount(0);
   await page.getByTestId('theme-toggle').click();
-  await expect(sidebar.locator('.gradient-border')).toHaveCount(1);
+  await expect(sidebar.locator('.gradient-border')).toHaveCount(0); // P7c-2: no box in dark either
   expectNoConsoleErrors(errors);
 });
 
@@ -199,7 +199,7 @@ test('P7a-4: Overview: KPI cards, charts with tooltip / crosshair / click-to-fil
     await expect(scales.getByTestId('chart-filter')).toContainText('Micro');
   }
 
-  await expect(page.getByRole('heading', { name: 'Primary Administrative Procedures' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Primary Administrative Procedures' })).toHaveCount(0); // P7c-4: removed
   await expect(page.getByRole('heading', { name: 'Applications Awaiting Administrative Decision' })).toBeVisible();
   const purged = page.getByTestId('purged-records');
   await purged.scrollIntoViewIfNeeded();

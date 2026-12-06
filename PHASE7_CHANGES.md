@@ -150,7 +150,7 @@ All items P7a-1 to P7a-7 and P7b-1 to P7b-6 are done. Nothing remains in Phase 7
 
 ## Phase 7c: design fidelity pass (release/r1-phase7, tag `p7c-done`)
 
-Visual only. Compared with the owner boards in `design-refs/` (board10 to board15) at 1440 px, light and dark.
+Visual only. Full suite: 65 passed (63 first run + the 2 Phase 7a tests whose assertions were updated for the removed procedures section and the PNG, no-box logo). Compared with the owner boards in `design-refs/` (board10 to board15) at 1440 px, light and dark.
 
 | Item | Commit | What changed |
 |------|--------|--------------|
