@@ -147,3 +147,27 @@ All items P7a-1 to P7a-7 and P7b-1 to P7b-6 are done. Nothing remains in Phase 7
   sections. Change history is per settings section. Pills scroll; all sections stay on the page.
 - P7b-5: the login page has no theme toggle of its own; it uses the theme saved in the app (dark on a first visit).
 - Backdrop blur needs a browser with `backdrop-filter` (Edge / Chrome / Safari); others show the translucent colour.
+
+## Phase 7c: design fidelity pass (release/r1-phase7, tag `p7c-done`)
+
+Visual only. Compared with the owner boards in `design-refs/` (board10 to board15) at 1440 px, light and dark.
+
+| Item | Commit | What changed |
+|------|--------|--------------|
+| P7c-1 Sidebar | P7c-1/5/6 | Full-height flush panel with a right border (not floating), plain idle icons, blue active block with a left edge bar, Applications group with a blue guide line and Active / Deactivated sub-links (grey count pills, dark-blue pill when selected), Admin Settings and profile card at the bottom, round edge toggle. Header buttons are rounded rectangles "Dark Mode" / "Light Mode" and "Log out". |
+| P7c-2 Logos | P7c-2 | Transparent PNGs `scci-logo-{light,dark}.png` and `scci-icon-{light,dark}.png` in `public/brand/` (background removed from the originals with smooth edges). Used directly on the sidebar, no box, in both themes. Icon when collapsed. Originals untouched. |
+| P7c-3 | P7c-3 | "System Active / version" chip removed from Admin Settings. Header shows a quiet green dot + "System online". |
+| P7c-4 | P7c-4 | "Primary administrative procedures" (3 cards) removed from Dashboard Overview. |
+| P7c-5 Dark colours | P7c-1/5/6 | Deep navy (`--app-bg` #0A0E19), calm shadows, no glow, no gradient text (greeting is solid blue), solid blue instead of blue-to-cyan gradients on buttons and tiles. |
+| P7c-6 Chips | P7c-1/5/6 | Standing, account state and the other pastel Tailwind chip colours are remapped to small tinted pills in the logo colours (green, gold, cyan, blue, danger), light and dark (generated rules at the end of `index.css`). Pills have no icons at small size. |
+| P7c-7 New Intake | P7c-7/8 | Left column: "Intake steps" card (vertical, progress bar and %) with Eligibility checks, Fees on approval and Next after submit under it; form on the right. Mode switch kept at the top (Admin). |
+| P7c-8 Applications | P7c-7/8 | Plain board header (eyebrow, big title, subtitle), quick registration buttons under it. Rows keep the left type line and Open button. |
+
+### Design fidelity: remaining differences from the boards
+
+- Dashboard: data differs from the boards (real data). The boards' chart set is the same; chart labels and the donut legend show real values. KPI card wording follows the existing app text.
+- New Intake: the category tabs (Register General Member / Corporate / Association) sit inside the form card, not above the stepper as on the boards; the form fields are the existing step 1 form (title, NIC, etc.), not the board's reduced sample layout. The board's step-1 category chips are in step 4 in the app.
+- Applications: rows still show a small initials / photo avatar (a Phase 5 test depends on it); the board has none. The Pending-deactivation box and pager appear when data needs them.
+- Sidebar in a full-page screenshot ends at the viewport height (it is fixed); in the browser it is full height.
+- Chip colours elsewhere (forms, modals) are remapped by CSS, not restyled one by one.
+- The Admin Settings hero and tabs were not re-checked against a board (none supplied).
