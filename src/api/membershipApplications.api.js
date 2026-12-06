@@ -32,10 +32,6 @@ export const eligibilityCheck = (id) =>
 export const recordDecision = (id, payload) =>
   client.post(`/membership-applications/${id}/decision`, payload).then((r) => r.data);
 
-// Activates a record approved outside the system (legacy paper records). Needs { justification }.
-export const adminOverrideActivate = (id, payload = {}) =>
-  client.post(`/membership-applications/${id}/admin-override-activate`, payload).then((r) => r.data);
-
 export const updateDraft = (id, payload) =>
   client.put(`/membership-applications/${id}`, payload).then((r) => r.data);
 

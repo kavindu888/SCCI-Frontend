@@ -100,23 +100,6 @@ export const useRecordDecision = (id, { onSuccess, onError } = {}) =>
     onError,
   });
 
-export const useAdminOverrideActivate = (id, { onSuccess } = {}) =>
-  useApiMutation({
-    mutationFn: (payload) => applicationsApi.adminOverrideActivate(id, payload),
-    invalidate: () => [
-      ['application', id],
-      ['application'],
-      ['applications'],
-      ['participant'],
-      ['participants'],
-      ['recent-applications'],
-      ['dashboard', 'analytics'],
-      ['members'],
-    ],
-    success: (data) => `Activated as member ${data.membershipNo}.`,
-    onSuccess,
-  });
-
 export const useUpdateDraftApplication = (id, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: (payload) => applicationsApi.updateDraft(id, payload),

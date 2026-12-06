@@ -1,96 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, CircleX, ExternalLink, KeyRound, RefreshCw, User, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CircleX, ExternalLink, RefreshCw, User, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { ApplicationStatusBadge } from '@/components/common/Common';
 import { Section } from '@/components/applications/DecisionSections';
 import { ApprovalPanel, EligibilityChecklist, SubmitForReview } from '@/components/applications/ApplicationWorkflow';
-import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useAdminOverrideActivate } from '@/hooks/useMembershipApplications';
 import { normalizeStatus } from '@/lib/applicationStatus';
-import { applicationStatusLabel, formatDate, humanize, todayDateOnly } from '@/lib/formatters';
+import { applicationStatusLabel, formatDate, humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 
 const P = PERMISSIONS.Application;
-
-// Administrator activation of a member approved outside the system (legacy paper records). The Committee and Board
-// stages are skipped, so the reason is mandatory and logged.
-function LegacyActivation({ application }) {
-  const [open, setOpen] = useState(false);
-  const [membershipNo, setMembershipNo] = useState('');
-  const [reason, setReason] = useState('');
-  const [reference, setReference] = useState('');
-  const [date, setDate] = useState(todayDateOnly());
-  const activate = useAdminOverrideActivate(application.id);
-
-  return (
-    <div className="rounded-xl border border-purple-300 bg-purple-50/50 p-4 dark:border-purple-500/30 dark:bg-purple-950/20">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <KeyRound className="mt-0.5 h-5 w-5 text-purple-700 dark:text-purple-300" />
-          <div>
-            <h4 className="text-sm font-semibold text-purple-950 dark:text-purple-100">Activate an existing member (legacy record)</h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              For members approved on paper before this system. Skips the Committee and Board stages; the reason is logged.
-            </p>
-          </div>
-        </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setOpen((v) => !v)}>
-          {open ? 'Cancel' : 'Activate legacy member'}
-        </Button>
-      </div>
-      {open && (
-        <form
-          className="mt-4 grid gap-3 border-t border-purple-200 pt-4 dark:border-purple-900/60 sm:grid-cols-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!reason.trim()) return;
-            activate.mutate({
-              justification: reason.trim(),
-              membershipNo: membershipNo.trim() || null,
-              overrideReference: reference.trim() || null,
-              overrideDate: date || null,
-            });
-          }}
-        >
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="legacy-reason">Reason (required)</Label>
-            <Textarea
-              id="legacy-reason"
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Approved by the Board in 2019, minutes ref. BOD 04/2019"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="legacy-no">Existing membership number (optional)</Label>
-            <Input id="legacy-no" autoCase={false} value={membershipNo} onChange={(e) => setMembershipNo(e.target.value)} placeholder="Blank: next SCCI-M-YYYY-NNNN" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="legacy-ref">Approval reference (optional)</Label>
-            <Input id="legacy-ref" autoCase={false} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Minutes or file reference" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="legacy-date">Approval date</Label>
-            <Input id="legacy-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
-          <div className="flex items-end justify-end">
-            <LoadingButton type="submit" loading={activate.isPending} disabled={!reason.trim()} className="gap-2 bg-purple-600 text-white hover:bg-purple-700">
-              Activate as member
-            </LoadingButton>
-          </div>
-        </form>
-      )}
-    </div>
-  );
-}
 
 function Summary({ application, participant }) {
   const items = [
@@ -114,7 +36,7 @@ function Summary({ application, participant }) {
 // Step 5: submit. An administrator continues with the Committee and Board decisions right here (same components and
 // rules as the application page); everyone else ends with "what happens next" and a link to the application.
 export default function StepSubmit({ application, participant, onStartAnother, onBack }) {
-  const { can, isAdmin } = useCurrentUser();
+  const { can } = useCurrentUser();
   const queryClient = useQueryClient();
   // The eligibility checks come with the application. Re-read them on arrival, so a document added on an earlier
   // step (or in another tab) is never reported missing here (P4b-9).
@@ -134,7 +56,6 @@ export default function StepSubmit({ application, participant, onStartAnother, o
         <div className="space-y-6">
           <Summary application={application} participant={participant} />
           <EligibilityChecklist checks={application.eligibilityChecks} />
-          {isAdmin() && <LegacyActivation application={application} />}
           <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800/60">
             {onBack ? (
               <Button type="button" variant="outline" onClick={onBack} className="gap-2">
@@ -248,7 +169,6 @@ export default function StepSubmit({ application, participant, onStartAnother, o
         )}
       </Section>
       {canDecide && <ApprovalPanel application={application} />}
-      {isAdmin() && status !== 'Rejected' && <LegacyActivation application={application} />}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="outline" asChild className="gap-2">
           <Link to={`/participants/${application.participantId}`}>
