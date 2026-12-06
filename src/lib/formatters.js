@@ -91,42 +91,35 @@ export function omitEmpty(values) {
   );
 }
 
-// shadcn <Badge> variant classes per status. One map for every status enum in the app.
-const BADGE_COLORS = {
-  // Member.status
-  Active: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 dark:shadow-[0_0_8px_rgba(16,185,129,0.15)]',
-  Arrears: 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:shadow-[0_0_8px_rgba(245,158,11,0.15)]',
-  Closed: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25',
-  PendingActivation: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 dark:shadow-[0_0_8px_rgba(14,165,233,0.15)]',
-  Inactive: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25',
-  // Payment.status
-  Paid: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 dark:shadow-[0_0_8px_rgba(16,185,129,0.15)]',
-  Due: 'bg-cyan-50 text-cyan-800 border-cyan-300 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30 dark:shadow-[0_0_8px_rgba(0,245,212,0.15)]',
-  Overdue: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 dark:shadow-[0_0_8px_rgba(244,63,94,0.15)]',
-  // Application.status
-  Draft: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25',
-  Submitted: 'bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 dark:shadow-[0_0_8px_rgba(14,165,233,0.15)]',
-  UnderReview: 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:shadow-[0_0_8px_rgba(245,158,11,0.15)]',
-  CommitteePending: 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:shadow-[0_0_8px_rgba(245,158,11,0.15)]',
-  BoardPending: 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:shadow-[0_0_8px_rgba(245,158,11,0.15)]',
-  CommitteeApproved: 'bg-teal-50 text-teal-800 border-teal-300 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30 dark:shadow-[0_0_8px_rgba(20,184,166,0.15)]',
-  BoardApproved: 'bg-teal-50 text-teal-800 border-teal-300 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30 dark:shadow-[0_0_8px_rgba(20,184,166,0.15)]',
-  Approved: 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 dark:shadow-[0_0_8px_rgba(16,185,129,0.15)]',
-  Rejected: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 dark:shadow-[0_0_8px_rgba(244,63,94,0.15)]',
-  // Business size
-  Small: 'bg-sky-50 text-sky-800 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
-  Medium: 'bg-violet-50 text-violet-800 border-violet-300 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30',
-  Large: 'bg-indigo-50 text-indigo-800 border-indigo-300 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
-  'Extra Large': 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-300 dark:bg-fuchsia-500/15 dark:text-fuchsia-300 dark:border-fuchsia-500/30',
-  ExtraLarge: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-300 dark:bg-fuchsia-500/15 dark:text-fuchsia-300 dark:border-fuchsia-500/30',
-  Alumni: 'bg-purple-50 text-purple-800 border-purple-300 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30',
-  Expired: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
-  // Approval decisions / eligibility
-  Eligible: 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
-  NotEligible: 'bg-rose-50 text-rose-800 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
-  Pending: 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25',
-  NeedsMoreInformation: 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+// P7d-3: tone of the shared Chip per status enum (logo palette). Unlisted statuses are grey.
+const BADGE_TONES = {
+  Active: 'green',
+  Paid: 'green',
+  Eligible: 'green',
+  Approved: 'green',
+  Arrears: 'amber',
+  UnderReview: 'amber',
+  CommitteePending: 'amber',
+  BoardPending: 'amber',
+  NeedsMoreInformation: 'amber',
+  Due: 'cyan',
+  PendingActivation: 'cyan',
+  Submitted: 'cyan',
+  Small: 'blue',
+  Medium: 'blue',
+  Large: 'blue',
+  ExtraLarge: 'blue',
+  Alumni: 'blue',
+  CommitteeApproved: 'blue',
+  BoardApproved: 'blue',
+  Overdue: 'red',
+  Rejected: 'red',
+  Expired: 'red',
+  NotEligible: 'red',
+  'Extra Large': 'blue',
 };
+
+export const badgeTone = (status) => BADGE_TONES[status] ?? 'grey';
 
 // Application statuses as the chamber names them (Phase 4). Older stored values map onto the same labels.
 export const APPLICATION_STATUS_LABELS = {
@@ -144,7 +137,6 @@ export const APPLICATION_STATUS_LABELS = {
 
 export const applicationStatusLabel = (status) => APPLICATION_STATUS_LABELS[status] ?? humanize(status);
 
-export const badgeClass = (status) => BADGE_COLORS[status] ?? 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-400 dark:border-slate-500/25';
 
 /** P6: the request number of an application: the applicant's SCCI-A-YYYY-NNNN code, given at intake. */
 export const applicationRequestNo = (application) =>

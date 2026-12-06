@@ -16,6 +16,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDebounce } from '@/hooks/useDebounce';
 import { formatDateTime, humanize } from '@/lib/formatters';
 import { DashboardError, DashboardLoading } from './DashboardStates';
+import { Chip } from '@/components/common/Chip';
 
 // P6-7: the protected deletion audit trail (PurgedParticipantRecords). READ-ONLY: filter and refresh only; these
 // records can never be deleted (no endpoint does it and the database refuses it). Administrators only (the API
@@ -44,9 +45,9 @@ export default function PurgedAccountsAuditWidget() {
               <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
                 Purged Accounts &amp; Deletion Audit Trail
               </CardTitle>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+              <Chip tone="red" size="md">
                 {totalRecords} Record{totalRecords === 1 ? '' : 's'}
-              </span>
+              </Chip>
             </div>
             <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Governance ledger of permanently purged participant accounts &amp; administrative justifications

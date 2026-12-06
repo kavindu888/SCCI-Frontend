@@ -1,14 +1,14 @@
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { applicationStatusLabel, badgeClass, humanize } from '@/lib/formatters';
+import { applicationStatusLabel, badgeTone, humanize } from '@/lib/formatters';
+import { Chip } from '@/components/common/Chip';
 import { cn } from '@/lib/utils';
 
 export function StatusBadge({ status, className, label }) {
   if (!status) return null;
   return (
-    <Badge variant="outline" className={cn('font-medium', badgeClass(status), className)}>
+    <Chip tone={badgeTone(status)} size="md" className={className}>
       {label ?? humanize(status)}
-    </Badge>
+    </Chip>
   );
 }
 

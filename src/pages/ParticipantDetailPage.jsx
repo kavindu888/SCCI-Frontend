@@ -68,6 +68,7 @@ import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import { registrationLabel, registrationValue } from '@/lib/codes';
+import { Chip } from '@/components/common/Chip';
 
 
 /** P4c-3: label of a stored option value. */
@@ -75,34 +76,34 @@ const labelOf = (options) => (value) => options.find((o) => o.value === value)?.
 
 function EligibilityBadge({ status, notes }) {
   const norm = (status || 'Pending').toLowerCase().replace(/\s+/g, '');
-  let badgeClasses = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200 dark:border-amber-800/60';
+  let tone = 'amber';
   let label = 'Pending Screening';
   let Icon = Clock;
 
   if (norm === 'eligible') {
-    badgeClasses = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60';
+    tone = 'green';
     label = 'Eligible';
     Icon = CheckCircle2;
   } else if (norm === 'needsmoreinformation') {
-    badgeClasses = 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400 border-sky-200 dark:border-sky-800/60';
+    tone = 'cyan';
     label = 'Needs More Info';
     Icon = ShieldAlert;
   } else if (norm === 'override') {
-    badgeClasses = 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300 dark:border-amber-700/60';
+    tone = 'amber';
     label = 'Admin override';
     Icon = ShieldAlert;
   } else if (norm === 'noteligible' || norm === 'ineligible' || norm === 'rejected') {
-    badgeClasses = 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200 dark:border-rose-800/60';
+    tone = 'red';
     label = 'Not Eligible';
     Icon = XCircle;
   }
 
   return (
     <div className="space-y-1">
-      <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border', badgeClasses)}>
-        <Icon className="h-3 w-3 shrink-0" />
+      <Chip tone={tone} size="md">
+        <Icon className="h-3 w-3 shrink-0" strokeWidth={2} />
         <span>{label}</span>
-      </span>
+      </Chip>
       {notes && (
         <p className="text-[11px] text-slate-500 dark:text-slate-400 italic line-clamp-2 max-w-xs" title={notes}>
           "{notes}"
@@ -210,9 +211,9 @@ function ProfileTab({ participant: p }) {
                     <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
                       Linked Parent Member / {p.parentParticipant.parentRole || 'Sponsor'} (1st Generation Sponsor)
                     </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                    <Chip tone="amber">
                       1st Gen
-                    </span>
+                    </Chip>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Registered Chamber Member sponsoring this Next-Gen Youth Club profile
@@ -273,9 +274,9 @@ function ProfileTab({ participant: p }) {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
                     Second-Generation Affiliates / Youth Wing ({p.secondGenAffiliates.length})
                   </h4>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                  <Chip tone="blue">
                     2nd Gen
-                  </span>
+                  </Chip>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Next-generation family members registered in the Youth Business Club
@@ -291,15 +292,15 @@ function ProfileTab({ participant: p }) {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-900 dark:text-white">{child.displayName}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                      <Chip tone="amber">
                         2nd Gen
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
+                      </Chip>
+                      <Chip tone="blue">
                         {child.relationship || `${child.childRole || 'Affiliate'} (2nd Gen)`}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200">
+                      </Chip>
+                      <Chip tone="blue" icon="youth">
                         Youth Business Club
-                      </span>
+                      </Chip>
                     </div>
                     <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
                       {child.businessName && <span>Enterprise: {child.businessName}</span>}
@@ -551,18 +552,18 @@ export default function ParticipantDetailPage() {
           <span className="flex flex-wrap items-center gap-2">
             {/* P7b-2: request number (SCCI-A) until Board approval, member number (SCCI-M) after; old paper number if any */}
             {participant.member?.membershipNo ? (
-              <span data-testid="header-number" className="inline-flex items-center gap-1 rounded-full border border-[#2F9E44]/35 bg-[#2F9E44]/10 px-2.5 py-0.5 text-xs font-semibold text-[#22753a] dark:text-[#7ddc95]">
+              <Chip tone="green" icon="member" size="md" data-testid="header-number">
                 Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span>
-              </span>
+              </Chip>
             ) : (
-              <span data-testid="header-number" className="inline-flex items-center gap-1 rounded-full border border-[#1BA3C6]/35 bg-[#1BA3C6]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0e7490] dark:text-[#7dd3e8]">
+              <Chip tone="cyan" size="md" data-testid="header-number">
                 Request No. <span className="font-mono font-bold">{participant.scciCode || '—'}</span>
-              </span>
+              </Chip>
             )}
             {participant.member?.oldMembershipNo && (
-              <span data-testid="header-old-number" className="inline-flex items-center gap-1 rounded-full border border-[color:var(--glass-border)] bg-white/50 dark:bg-white/[0.05] px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <Chip tone="grey" size="md" data-testid="header-old-number">
                 Old number <span className="font-mono">{participant.member.oldMembershipNo}</span>
-              </span>
+              </Chip>
             )}
             <span>
               {`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
@@ -666,9 +667,9 @@ export default function ParticipantDetailPage() {
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Enrolled as Specialized Club Affiliate ({participant.wingEnrollments?.[0]?.wingType ? humanize(participant.wingEnrollments[0].wingType) : 'Affiliate'})</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+                <Chip tone="blue" icon="affiliate">
                   Affiliate Standing
-                </span>
+                </Chip>
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 This participant is registered via a specialized club forum. An operator can start a Chamber membership application from the club record. The member number is generated only at Board approval.
@@ -697,9 +698,9 @@ export default function ParticipantDetailPage() {
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Chamber Membership Renewal Overdue</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300">
+                <Chip tone="amber" icon="overdue">
                   Subscription / Validity Lapsed
-                </span>
+                </Chip>
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                 This member has an outstanding annual subscription or their membership validity tenure has expired. Please check the <strong>Billing &amp; Ledger</strong> tab to record subscription settlement or issue renewal.
@@ -719,9 +720,9 @@ export default function ParticipantDetailPage() {
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Chamber Membership Application Under Review</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 dark:bg-yellow-900/60 dark:text-yellow-200 border border-yellow-300">
+                <Chip tone="amber" icon="inReview">
                   Intake In Progress
-                </span>
+                </Chip>
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 This participant has an active Chamber application pending review or council decision. Visit the <strong>Applications</strong> tab to view progress and committee minutes.
@@ -937,13 +938,13 @@ export default function ParticipantDetailPage() {
                               <span className="font-bold text-sm text-slate-900 dark:text-white">
                                 {proposerInfo.name}
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
+                              <Chip tone="blue">
                                 <ShieldCheck className="h-3 w-3" />
                                 {proposerInfo.isNonMemberProposer ? 'Institutional Sponsor' : 'Chamber Proposer'}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                              </Chip>
+                              <Chip tone="green">
                                 Endorsement Recorded
-                              </span>
+                              </Chip>
                             </div>
 
                             <div className="flex items-center gap-4 mt-1.5 text-xs text-slate-600 dark:text-slate-400 flex-wrap">

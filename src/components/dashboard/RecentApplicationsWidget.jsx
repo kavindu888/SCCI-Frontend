@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, CheckCircle2, Clock, ArrowRight, ExternalLink } from 'lucide-react';
+import { FileText, CheckCircle2, ArrowRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -18,6 +18,7 @@ import { humanize, formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
 import { DashboardEmpty, DashboardError, DashboardLoading } from './DashboardStates';
+import { Chip } from '@/components/common/Chip';
 
 // P6-7: the "Awaiting decision" table. One row per open application (Draft, Under review, Pending further
 // information, Committee approved), from GET /api/dashboard/awaiting-decision, the same source as the counts above.
@@ -53,10 +54,9 @@ export default function RecentApplicationsWidget() {
         </div>
         <div className="flex items-center gap-2.5">
           {rows.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
-              <Clock className="h-3.5 w-3.5" />
+            <Chip tone="amber" icon="inReview" size="md">
               {rows.length} open
-            </span>
+            </Chip>
           )}
           <Button variant="ghost" size="sm" asChild className="text-xs font-semibold text-blue-600 dark:text-sky-400 gap-1 h-8 px-2.5">
             <Link to="/participants">

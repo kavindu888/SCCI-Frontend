@@ -58,6 +58,7 @@ import { formatCurrency, formatDate } from '@/lib/formatters';
 import { useChamber } from '@/hooks/useChamber';
 import { useSettingsHistory } from '@/hooks/useSettings';
 import { useQueryClient } from '@tanstack/react-query';
+import { Chip } from '@/components/common/Chip';
 
 // P6-5: the same fee schedule year range as the API (FeeYears in SCCI-Backend/Services/FeeService.cs).
 const FEE_YEAR_MIN = 2020;
@@ -510,9 +511,9 @@ export default function AdminSettingsPage() {
                     <div className="space-y-2 text-center sm:text-left flex-1">
                       <div className="flex items-center gap-2 justify-center sm:justify-start">
                         <h4 className="font-bold text-slate-900 dark:text-white text-sm">Administrator Portrait</h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 font-semibold">
+                        <Chip tone="blue">
                           Recommended: 500x500px
-                        </span>
+                        </Chip>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         Supports PNG, JPG, or WebP (max 2MB). Visible on Chamber executive sign-offs and reports.
