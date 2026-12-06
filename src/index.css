@@ -874,3 +874,17 @@ input:-webkit-autofill:active {
 }
 @keyframes scci-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .scci-skeleton { animation: none !important; } }
+
+/* Login page: typed text and browser autofill stay bright white on the dark glass (autofill otherwise paints black text). */
+[data-theme-login] input:not([type="checkbox"]),
+[data-theme-login] input:-webkit-autofill,
+[data-theme-login] input:-webkit-autofill:hover,
+[data-theme-login] input:-webkit-autofill:focus {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  transition: background-color 99999s ease-in-out 0s;
+}
+[data-theme-login] input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px rgba(15, 18, 27, 0.55) inset !important;
+}
