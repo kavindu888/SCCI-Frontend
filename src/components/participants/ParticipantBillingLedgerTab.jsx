@@ -27,11 +27,18 @@ import {
   initializeParticipantBilling,
 } from '@/api/members.api';
 import { useFeeSettings } from '@/hooks/useAdminSettings';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { HistoricalPaymentForm } from '@/components/participants/ExistingMemberPanel';
 import { findFee } from '@/lib/fees';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
   const rawPayments = member?.payments ?? [];
+  // P6b-3: Admin adds past payments from the paper file; no opening-balance invoice for an existing member.
+  const { isAdmin } = useCurrentUser();
+  const historical = participant?.entryMode === 'Historical';
+  const canAddHistorical = isAdmin() && member && member.role === 'Member';
+  const [showHistorical, setShowHistorical] = useState(false);
 
   // Always fetch fresh fee settings from Admin Settings
   const { data: feeSettingsData, refetch: refetchFees } = useFeeSettings({
@@ -560,6 +567,17 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
               </LoadingButton>
             )}
 
+            {canAddHistorical && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowHistorical((v) => !v)}
+                data-testid="add-historical-payment"
+                className="rounded-xl text-xs font-semibold border-stone-300 text-stone-800 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 flex items-center gap-1.5 cursor-pointer"
+              >
+                <History className="h-3.5 w-3.5" /> + Historical payment
+              </Button>
+            )}
             {member && (
               <>
                 {/* Unified Record Payment Button */}
@@ -585,6 +603,18 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
         </CardHeader>
 
         <CardContent className="pt-6">
+          {showHistorical && canAddHistorical && (
+            <div className="mb-4">
+              <HistoricalPaymentForm
+                member={member}
+                participantId={participant.id}
+                onDone={() => {
+                  setShowHistorical(false);
+                  onUpdated?.();
+                }}
+              />
+            </div>
+          )}
           {/* Table Toolbar & Sorting Control */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -610,7 +640,11 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
             )}
           </div>
 
-          {payments.length === 0 ? (
+          {payments.length === 0 && historical ? (
+            <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-6 text-xs text-slate-500 dark:text-slate-400" data-testid="historical-no-payments">
+              No payments recorded. An existing member from a paper file gets no opening invoice; add past payments with <strong>+ Historical payment</strong>.
+            </div>
+          ) : payments.length === 0 ? (
             <div className="text-center py-12 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8 space-y-3">
               <CreditCard className="h-10 w-10 text-slate-400 mx-auto" />
               <h3 className="font-bold text-slate-800 dark:text-slate-200 text-sm">
@@ -660,7 +694,12 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                                 1-Time Intake
                               </span>
                             )}
-                            {p.isLegacy && (
+                            {p.isHistorical && (
+                              <span data-testid="historical-payment-chip" className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-stone-100 text-stone-700 dark:bg-stone-900 dark:text-stone-300 border border-stone-300 dark:border-stone-700">
+                                Historical
+                              </span>
+                            )}
+                            {p.isLegacy && !p.isHistorical && (
                               <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                 Legacy Settled
                               </span>

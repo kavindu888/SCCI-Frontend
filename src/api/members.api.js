@@ -20,6 +20,10 @@ export const recordPayment = (memberId, paymentId, payload) =>
 export const addLegacyPayment = (memberId, payload) =>
   client.post(`/members/${memberId}/payments/legacy`, payload).then((r) => r.data);
 
+// P6b-3: a past payment from a paper file: { paidDate, amount, year, purpose, receiptNo }. No invoice, no status change.
+export const addHistoricalPayment = (memberId, payload) =>
+  client.post(`/members/${memberId}/payments/historical`, payload).then((r) => r.data);
+
 export const issuePayment = (memberId, payload) =>
   client.post(`/members/${memberId}/payments/issue`, payload).then((r) => r.data);
 

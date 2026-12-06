@@ -68,3 +68,12 @@ export const useRenewMember = (memberId, { onSuccess } = {}) =>
     onSuccess,
   });
 
+
+// P6b-3: a past payment from a paper file (no invoice, no status change).
+export const useAddHistoricalPayment = (memberId, participantId, { onSuccess } = {}) =>
+  useApiMutation({
+    mutationFn: (payload) => membersApi.addHistoricalPayment(memberId, payload),
+    invalidate: () => [['member', memberId], ['participant', participantId], ['change-history', participantId], ['members']],
+    success: 'Historical payment added',
+    onSuccess,
+  });
