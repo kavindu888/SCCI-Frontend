@@ -271,7 +271,13 @@ export default function AdminSettingsPage() {
       setCurrentVerified(true);
     } catch (err) {
       setCurrentVerified(false);
-      setVerifyError(err?.response?.data?.error?.message || 'Current password is not correct');
+      const status = err?.response?.status;
+      // 400 = the server checked and the password is wrong. Anything else (404 on an API that was not restarted, 5xx, no network) is not a wrong password.
+      setVerifyError(
+        status === 400
+          ? err?.response?.data?.error?.message || 'Current password is not correct'
+          : `The password could not be checked (${status ?? 'no response'}). Make sure the API is running the latest version, then try again.`
+      );
     } finally {
       setVerifying(false);
     }
