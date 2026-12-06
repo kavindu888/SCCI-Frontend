@@ -38,7 +38,7 @@ const FIELDS = [
 ];
 
 const inputClass =
-  'w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white';
+  'w-full rounded-lg border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white';
 
 function SectorMap({ draft, setDraft, errors }) {
   const [newSector, setNewSector] = useState('');
@@ -97,7 +97,7 @@ function Simulator() {
     }
   };
   return (
-    <div data-testid="scale-simulator" className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+    <div data-testid="scale-simulator" className="rounded-xl border border-[color:var(--glass-border)] p-3 space-y-2">
       <h4 className="text-xs font-bold text-slate-900 dark:text-white">Simulator (saved rules)</h4>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
         <input aria-label="Simulator sector" placeholder="Sector" value={input.sector} onChange={(e) => setInput({ ...input, sector: e.target.value })} className={inputClass} />

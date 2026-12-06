@@ -41,6 +41,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { PageHeader, TableSkeleton } from '@/components/common/Common';
 import FolderTabs from '@/components/dashboard/FolderTabs';
+import SectionPills from '@/components/settings/SectionPills';
 import {
   useAdminSettings,
   useUpdateAdminSettings,
@@ -96,10 +97,10 @@ function evaluatePasswordStrength(pwd) {
   if (/[0-9]/.test(pwd)) criteriaMet++;
   if (/[^A-Za-z0-9]/.test(pwd)) criteriaMet++;
 
-  if (criteriaMet <= 2) return { score: criteriaMet, label: 'Weak', color: 'bg-rose-500', text: 'text-rose-500', width: '25%' };
-  if (criteriaMet === 3) return { score: criteriaMet, label: 'Moderate', color: 'bg-amber-500', text: 'text-amber-500', width: '50%' };
-  if (criteriaMet === 4) return { score: criteriaMet, label: 'Strong', color: 'bg-blue-500', text: 'text-blue-500', width: '75%' };
-  return { score: criteriaMet, label: 'Enterprise Grade', color: 'bg-emerald-500', text: 'text-emerald-500', width: '100%' };
+  if (criteriaMet <= 2) return { score: criteriaMet, label: 'Weak', color: 'bg-[#C2362F]', text: 'text-[#C2362F]', width: '25%' };
+  if (criteriaMet === 3) return { score: criteriaMet, label: 'Moderate', color: 'bg-[#D9A021]', text: 'text-[#b8861a]', width: '50%' };
+  if (criteriaMet === 4) return { score: criteriaMet, label: 'Strong', color: 'bg-[#2563EB]', text: 'text-[#2563EB]', width: '75%' };
+  return { score: criteriaMet, label: 'Enterprise Grade', color: 'bg-gradient-to-r from-[#2F9E44] to-[#1BA3C6]', text: 'text-[#2F9E44]', width: '100%' };
 }
 
 export default function AdminSettingsPage() {
@@ -474,10 +475,10 @@ export default function AdminSettingsPage() {
           {activeTab === 'users' && <UserAccountsPanel />}
 
           {activeTab === 'profile' && (
-            <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+            <Card className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
               <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
                 <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                  <User className="h-5 w-5 text-blue-600 dark:text-sky-400" />
+                  <User className="h-5 w-5 text-[#2563EB] dark:text-[#1BA3C6]" />
                   Administrator Identity & Contact Profile
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
@@ -487,7 +488,7 @@ export default function AdminSettingsPage() {
               <CardContent className="pt-6">
                 <form onSubmit={handleProfileSubmit} className="space-y-6">
                   {/* Avatar Upload Area */}
-                  <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-2xl bg-white/50 dark:bg-white/[0.03] border border-[color:var(--glass-border)]">
                     <div className="relative group">
                       {profileForm.avatarUrl ? (
                         <img
@@ -563,7 +564,7 @@ export default function AdminSettingsPage() {
                         required
                         value={profileForm.displayName}
                         onChange={(e) => setProfileForm({ ...profileForm, displayName: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                         placeholder="e.g. Shaluka Dulanjana"
                       />
                     </div>
@@ -576,7 +577,7 @@ export default function AdminSettingsPage() {
                         required
                         value={profileForm.username}
                         onChange={(e) => setProfileForm({ ...profileForm, username: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                        className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB] font-mono"
                         placeholder="e.g. admin"
                       />
                     </div>
@@ -591,7 +592,7 @@ export default function AdminSettingsPage() {
                           required
                           value={profileForm.phone}
                           onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                           placeholder="+94 71 234 5678"
                         />
                       </div>
@@ -607,7 +608,7 @@ export default function AdminSettingsPage() {
                           required
                           value={profileForm.email}
                           onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
                           placeholder="admin@saborachamber.lk"
                         />
                       </div>
@@ -618,7 +619,7 @@ export default function AdminSettingsPage() {
                     <LoadingButton
                       type="submit"
                       loading={updateMutation.isPending}
-                      className="rounded-xl px-5 py-2.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                      className="rounded-xl px-5 py-2.5 text-xs font-semibold bg-primary text-white cursor-pointer"
                     >
                       <Save className="h-4 w-4 mr-1.5" /> Save Profile Changes
                     </LoadingButton>
@@ -632,10 +633,10 @@ export default function AdminSettingsPage() {
           {/* TAB 2: PASSWORD & SECURITY HUB */}
           {/* ========================================================================= */}
           {activeTab === 'security' && (
-            <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+            <Card className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
               <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
                 <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                  <KeyRound className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <KeyRound className="h-5 w-5 text-[#2F9E44] dark:text-[#7ddc95]" />
                   Enterprise Password & Security Hub
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
@@ -655,7 +656,7 @@ export default function AdminSettingsPage() {
                         required
                         value={securityForm.currentPassword}
                         onChange={(e) => setSecurityForm({ ...securityForm, currentPassword: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pr-10 pl-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                        className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 pr-10 pl-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB] font-mono"
                         placeholder="Enter your current password"
                       />
                       <button
@@ -679,7 +680,7 @@ export default function AdminSettingsPage() {
                         required
                         value={securityForm.newPassword}
                         onChange={(e) => setSecurityForm({ ...securityForm, newPassword: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pr-10 pl-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                        className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 pr-10 pl-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB] font-mono"
                         placeholder="Create strong new password"
                       />
                       <button
@@ -697,7 +698,7 @@ export default function AdminSettingsPage() {
                         <span className="text-slate-500 dark:text-slate-400 font-medium">Entropy Strength:</span>
                         <span className={`font-bold ${pwdEval.text}`}>{pwdEval.label}</span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-slate-200/70 dark:bg-white/[0.08] overflow-hidden">
                         <div
                           className={`h-full transition-all duration-300 ${pwdEval.color}`}
                           style={{ width: pwdEval.width }}
@@ -707,29 +708,29 @@ export default function AdminSettingsPage() {
                   </div>
 
                   {/* 5-Point Security Checklist */}
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 max-w-lg space-y-2">
+                  <div className="p-4 rounded-2xl bg-white/50 dark:bg-white/[0.03] border border-[color:var(--glass-border)] max-w-lg space-y-2">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       Security Policy Requirements Checklist
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      <div className={`flex items-center gap-1.5 ${securityForm.newPassword.length >= 8 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                        {securityForm.newPassword.length >= 8 ? <Check className="h-4 w-4 text-emerald-500" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
+                      <div className={`flex items-center gap-1.5 ${securityForm.newPassword.length >= 8 ? 'text-[#2F9E44] dark:text-[#7ddc95] font-semibold' : 'text-slate-400'}`}>
+                        {securityForm.newPassword.length >= 8 ? <Check className="h-4 w-4 text-[#2F9E44]" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
                         <span>At least 8 characters</span>
                       </div>
-                      <div className={`flex items-center gap-1.5 ${/[A-Z]/.test(securityForm.newPassword) ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                        {/[A-Z]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-emerald-500" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
+                      <div className={`flex items-center gap-1.5 ${/[A-Z]/.test(securityForm.newPassword) ? 'text-[#2F9E44] dark:text-[#7ddc95] font-semibold' : 'text-slate-400'}`}>
+                        {/[A-Z]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-[#2F9E44]" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
                         <span>One uppercase letter (A-Z)</span>
                       </div>
-                      <div className={`flex items-center gap-1.5 ${/[a-z]/.test(securityForm.newPassword) ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                        {/[a-z]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-emerald-500" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
+                      <div className={`flex items-center gap-1.5 ${/[a-z]/.test(securityForm.newPassword) ? 'text-[#2F9E44] dark:text-[#7ddc95] font-semibold' : 'text-slate-400'}`}>
+                        {/[a-z]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-[#2F9E44]" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
                         <span>One lowercase letter (a-z)</span>
                       </div>
-                      <div className={`flex items-center gap-1.5 ${/[0-9]/.test(securityForm.newPassword) ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                        {/[0-9]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-emerald-500" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
+                      <div className={`flex items-center gap-1.5 ${/[0-9]/.test(securityForm.newPassword) ? 'text-[#2F9E44] dark:text-[#7ddc95] font-semibold' : 'text-slate-400'}`}>
+                        {/[0-9]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-[#2F9E44]" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
                         <span>At least one number (0-9)</span>
                       </div>
-                      <div className={`flex items-center gap-1.5 col-span-1 sm:col-span-2 ${/[^A-Za-z0-9]/.test(securityForm.newPassword) ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                        {/[^A-Za-z0-9]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-emerald-500" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
+                      <div className={`flex items-center gap-1.5 col-span-1 sm:col-span-2 ${/[^A-Za-z0-9]/.test(securityForm.newPassword) ? 'text-[#2F9E44] dark:text-[#7ddc95] font-semibold' : 'text-slate-400'}`}>
+                        {/[^A-Za-z0-9]/.test(securityForm.newPassword) ? <Check className="h-4 w-4 text-[#2F9E44]" /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-300 ml-1.5 mr-1" />}
                         <span>Special character symbol (!@#$%^&*)</span>
                       </div>
                     </div>
@@ -751,7 +752,7 @@ export default function AdminSettingsPage() {
                             ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500'
                             : passwordsMismatch
                             ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500'
-                            : 'border-slate-200 dark:border-slate-800 focus:border-blue-500 focus:ring-blue-500'
+                            : 'border-[color:var(--glass-border)] focus:border-blue-500 focus:ring-blue-500'
                         }`}
                         placeholder="Re-enter new password to verify"
                       />
@@ -818,11 +819,11 @@ export default function AdminSettingsPage() {
 
           {activeTab === 'fees' && (
             <div className="space-y-6">
-              <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+              <Card className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
                 <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4 flex flex-row items-center justify-between">
                   <div>
                     <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                      <CreditCard className="h-5 w-5 text-blue-600 dark:text-sky-400" />
+                      <CreditCard className="h-5 w-5 text-[#2563EB] dark:text-[#1BA3C6]" />
                       Membership & Club Specialized Fee Matrix
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -837,7 +838,7 @@ export default function AdminSettingsPage() {
                   <Button
                     type="button"
                     onClick={() => openScheduleModal()}
-                    className="rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer"
+                    className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Fee Schedule
                   </Button>
@@ -858,9 +859,9 @@ export default function AdminSettingsPage() {
                         1. Chamber Membership Categories (3 Main Tiers)
                       </h4>
                     </div>
-                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 font-semibold">
+                        <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
                           <tr>
                             <th className="py-2.5 px-3">Category Name</th>
                             <th className="py-2.5 px-3">Year</th>
@@ -870,9 +871,9 @@ export default function AdminSettingsPage() {
                             <th className="py-2.5 px-3 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                        <tbody className="divide-y divide-[color:var(--glass-border)] text-slate-700 dark:text-slate-300">
                           {categorySchedules.map((item) => (
-                            <tr key={`${item.category}-${item.year}`} className={item.isActive === false ? 'opacity-50 bg-slate-50/50 dark:bg-slate-900/50' : ''}>
+                            <tr key={`${item.category}-${item.year}`} className={item.isActive === false ? 'opacity-50 bg-white/40 dark:bg-white/[0.02]' : ''}>
                               <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
                                 {CATEGORY_NAMES[item.category] || item.category}
                               </td>
@@ -881,7 +882,7 @@ export default function AdminSettingsPage() {
                                 {formatCurrency(item.entranceFee)}
                               </td>
                               <td className="py-3 px-3">
-                                <span className="font-semibold text-blue-600 dark:text-sky-400">{formatCurrency(item.annualFee)}</span>
+                                <span className="font-semibold text-[#2563EB] dark:text-[#1BA3C6]">{formatCurrency(item.annualFee)}</span>
                                 <span className="text-[10px] text-slate-400 ml-1">/ {item.billingTenure || 'Annual'}</span>
                               </td>
                               <td className="py-3 px-3 text-center">
@@ -934,9 +935,9 @@ export default function AdminSettingsPage() {
                         2. Specialized Clubs & Wings (4 Wings)
                       </h4>
                     </div>
-                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 font-semibold">
+                        <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
                           <tr>
                             <th className="py-2.5 px-3">Specialized Wing / Club</th>
                             <th className="py-2.5 px-3">Year</th>
@@ -946,9 +947,9 @@ export default function AdminSettingsPage() {
                             <th className="py-2.5 px-3 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                        <tbody className="divide-y divide-[color:var(--glass-border)] text-slate-700 dark:text-slate-300">
                           {clubSchedules.map((item) => (
-                            <tr key={`${item.category}-${item.year}`} className={item.isActive === false ? 'opacity-50 bg-slate-50/50 dark:bg-slate-900/50' : ''}>
+                            <tr key={`${item.category}-${item.year}`} className={item.isActive === false ? 'opacity-50 bg-white/40 dark:bg-white/[0.02]' : ''}>
                               <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
                                 {CATEGORY_NAMES[item.category] || item.category}
                               </td>
@@ -957,7 +958,7 @@ export default function AdminSettingsPage() {
                                 {formatCurrency(item.entranceFee)}
                               </td>
                               <td className="py-3 px-3">
-                                <span className="font-semibold text-blue-600 dark:text-sky-400">{formatCurrency(item.annualFee)}</span>
+                                <span className="font-semibold text-[#2563EB] dark:text-[#1BA3C6]">{formatCurrency(item.annualFee)}</span>
                                 <span className="text-[10px] text-slate-400 ml-1">/ {item.billingTenure || 'Annual'}</span>
                               </td>
                               <td className="py-3 px-3 text-center">
@@ -1016,18 +1017,37 @@ export default function AdminSettingsPage() {
           {/* ========================================================================= */}
           {activeTab === 'policy' && (
             <div className="space-y-6">
-              <LegacyBoardApprovedPanel />
-              <SettingsSectionPanel section="Membership" title="Membership" icon={Sliders} fields={MEMBERSHIP_FIELDS}
-                description="Validity of a new or renewed membership, and years before Life Membership." />
-              <SettingsSectionPanel section="Lifecycle" title="Membership lifecycle" icon={Sliders} fields={LIFECYCLE_FIELDS}
-                description="Active, Grace, Arrears, Deactivated, Deleted. Life Members never expire." />
-              <SettingsSectionPanel section="YouthClub" title="Youth Club" icon={Sliders} fields={YOUTH_FIELDS} countLabels={YOUTH_COUNT_LABELS}
-                description="Age range for enrolment and what happens when a member ages out." />
-              <SettingsSectionPanel section="Alerts" title="Dashboard alerts" icon={Sliders} fields={ALERT_FIELDS}
-                description="Which alerts the dashboard shows." />
-
+              <SectionPills
+                label="Policy sections"
+                items={[
+                  { id: 'policy-membership', label: 'Membership' },
+                  { id: 'policy-lifecycle', label: 'Membership lifecycle' },
+                  { id: 'policy-youth', label: 'Youth Club' },
+                  { id: 'policy-alerts', label: 'Dashboard alerts' },
+                  { id: 'policy-maintenance', label: 'Lifecycle run & maintenance' },
+                ]}
+              />
+              <div id="policy-membership" className="scroll-mt-28 space-y-6">
+                <LegacyBoardApprovedPanel />
+                <SettingsSectionPanel section="Membership" title="Membership" icon={Sliders} fields={MEMBERSHIP_FIELDS}
+                  description="Validity of a new or renewed membership, and years before Life Membership." />
+              </div>
+              <div id="policy-lifecycle" className="scroll-mt-28">
+                <SettingsSectionPanel section="Lifecycle" title="Membership lifecycle" icon={Sliders} fields={LIFECYCLE_FIELDS}
+                  description="Active, Grace, Arrears, Deactivated, Deleted. Life Members never expire." />
+              </div>
+              <div id="policy-youth" className="scroll-mt-28">
+                <SettingsSectionPanel section="YouthClub" title="Youth Club" icon={Sliders} fields={YOUTH_FIELDS} countLabels={YOUTH_COUNT_LABELS}
+                  description="Age range for enrolment and what happens when a member ages out." />
+              </div>
+              <div id="policy-alerts" className="scroll-mt-28">
+                <SettingsSectionPanel section="Alerts" title="Dashboard alerts" icon={Sliders} fields={ALERT_FIELDS}
+                  description="Which alerts the dashboard shows." />
+              </div>
               {/* P5-7: preview first, then run */}
-              <LifecycleRunPanel />
+              <div id="policy-maintenance" className="scroll-mt-28">
+                <LifecycleRunPanel />
+              </div>
             </div>
           )}
         </div>
@@ -1038,7 +1058,7 @@ export default function AdminSettingsPage() {
       {/* ========================================================================= */}
       {scheduleModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-[color:var(--glass-border)] shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <CreditCard className="h-4 w-4 text-blue-600" />
@@ -1068,7 +1088,7 @@ export default function AdminSettingsPage() {
                       feeGroup: sel?.group || 'Category',
                     });
                   }}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 >
                   <optgroup label="Chamber Membership Categories (3 Main Tiers)">
                     {CATEGORY_DEFINITIONS.filter((c) => c.group === 'Category').map((c) => (
@@ -1095,7 +1115,7 @@ export default function AdminSettingsPage() {
                     max={FEE_YEAR_MAX}
                     value={scheduleModal.year}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, year: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                   />
                 </div>
                 <div>
@@ -1105,7 +1125,7 @@ export default function AdminSettingsPage() {
                   <select
                     value={scheduleModal.billingTenure}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, billingTenure: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="Annual">Annual (Yearly)</option>
                     <option value="Monthly">Monthly</option>
@@ -1127,7 +1147,7 @@ export default function AdminSettingsPage() {
                     step="100"
                     value={scheduleModal.entranceFee}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, entranceFee: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                   />
                 </div>
                 <div>
@@ -1142,7 +1162,7 @@ export default function AdminSettingsPage() {
                     step="100"
                     value={scheduleModal.annualFee}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, annualFee: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                   />
                 </div>
               </div>
@@ -1156,7 +1176,7 @@ export default function AdminSettingsPage() {
                   type="date"
                   value={scheduleModal.effectiveFrom}
                   onChange={(e) => setScheduleModal({ ...scheduleModal, effectiveFrom: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                  className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                 />
                 <span className="text-[10px] text-slate-400 mt-0.5 block">
                   Empty: from 1 January of the schedule year. Bills before this date show "No fee set".
@@ -1186,7 +1206,7 @@ export default function AdminSettingsPage() {
                   maxLength={500}
                   value={scheduleModal.reason}
                   onChange={(e) => setScheduleModal({ ...scheduleModal, reason: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
                 />
                 <span data-testid="fee-impact" className="text-[10px] text-slate-400 mt-0.5 block">
                   Impact: the next bill for this category and year uses these amounts. Bills already issued do not change,
@@ -1212,7 +1232,7 @@ export default function AdminSettingsPage() {
                   type="submit"
                   loading={updateFeeMutation.isPending}
                   size="sm"
-                  className="rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                  className="rounded-xl text-xs font-semibold bg-primary text-white cursor-pointer"
                 >
                   Save Fee Schedule
                 </LoadingButton>

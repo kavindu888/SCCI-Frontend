@@ -22,7 +22,7 @@ export default function LegacyBoardApprovedPanel() {
   return (
     <section
       aria-labelledby="legacy-board-approved-title"
-      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3"
+      className="rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 p-4 space-y-3"
     >
       <div className="flex items-start gap-3">
         <ArchiveRestore className="h-5 w-5 text-blue-600 dark:text-cyan-400 shrink-0 mt-0.5" aria-hidden />

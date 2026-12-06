@@ -51,7 +51,7 @@ export default function LifecycleRunPanel() {
   const nothing = preview && preview.count === 0 && !preview.youthToAlumni;
 
   return (
-    <Card data-testid="lifecycle-run-panel" className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+    <Card data-testid="lifecycle-run-panel" className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
       <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
         <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
           <Clock className="h-5 w-5 text-amber-500" />
@@ -72,7 +72,7 @@ export default function LifecycleRunPanel() {
             loading={running}
             disabled={!preview || nothing}
             onClick={run}
-            className="rounded-xl text-xs font-semibold gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
+            className="rounded-xl text-xs font-semibold gap-1.5 bg-primary text-white"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Run lifecycle now
           </LoadingButton>
@@ -86,7 +86,7 @@ export default function LifecycleRunPanel() {
         {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 
         {preview && (
-          <div data-testid="lifecycle-preview" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4 space-y-2 text-xs">
+          <div data-testid="lifecycle-preview" className="rounded-xl border border-[color:var(--glass-border)] bg-white/50 dark:bg-white/[0.03] p-4 space-y-2 text-xs">
             <p data-testid="lifecycle-preview-count" className="font-semibold text-slate-900 dark:text-white">
               {preview.count} member(s) will change status
             </p>

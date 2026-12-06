@@ -13,7 +13,7 @@ import { formatDateTime } from '@/lib/formatters';
 // Change history, "last changed by / at", and the API's per-field errors shown under each field.
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
+  'w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
 
 /** "signatories[0].name" -> ['signatories', 0, 'name'] */
 const parts = (path) => path.split(/\.|\[(\d+)\]/).filter((p) => p !== undefined && p !== '').map((p) => (/^\d+$/.test(p) ? Number(p) : p));
@@ -169,7 +169,7 @@ export function HistoryPanel({ section }) {
   return (
     <ol data-testid={`settings-history-${section}`} className="space-y-2">
       {data.map((h) => (
-        <li key={h.id} className="rounded-lg border border-slate-200 dark:border-slate-800 p-2.5">
+        <li key={h.id} className="rounded-lg border border-[color:var(--glass-border)] p-2.5">
           <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
             Version {h.version} · {when(h.changedAt)} · {h.changedBy}
           </p>
@@ -247,10 +247,10 @@ export default function SettingsSectionPanel({ section, title, description, icon
   const generalError = errors[''];
 
   return (
-    <Card data-testid={`settings-panel-${section}`} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+    <Card data-testid={`settings-panel-${section}`} className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
       <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
         <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-          {Icon && <Icon className="h-5 w-5 text-blue-600 dark:text-sky-400" />}
+          {Icon && <Icon className="h-5 w-5 text-[#2563EB] dark:text-[#1BA3C6]" />}
           {title}
         </CardTitle>
         {description && <CardDescription className="text-xs text-slate-500 dark:text-slate-400">{description}</CardDescription>}
@@ -294,7 +294,7 @@ export default function SettingsSectionPanel({ section, title, description, icon
               </p>
             )}
             {previewResult && (
-              <div data-testid={`settings-preview-${section}`} className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2 text-xs">
+              <div data-testid={`settings-preview-${section}`} className="rounded-xl border border-[color:var(--glass-border)] p-3 space-y-2 text-xs">
                 <p className="font-bold">{previewResult.valid ? 'Preview: nothing is saved yet.' : 'Preview: some values need correcting.'}</p>
                 {previewResult.valid && <ChangeList changes={previewResult.changes} />}
                 {Object.entries(previewResult.counts || {}).map(([k, v]) => (

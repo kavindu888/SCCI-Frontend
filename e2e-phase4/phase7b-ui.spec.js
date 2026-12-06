@@ -161,3 +161,38 @@ test('P7b-3: Admin Settings shell: hero, 8 folder tabs (colours, icon tiles, edg
   await expect.poll(() => hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-light.jpg');
   expectNoConsoleErrors(errors);
 });
+
+test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, scale, policy pills, strength meter, users)', async ({
+  page,
+}) => {
+  const errors = await openAs(page, token);
+  const expectations = {
+    profile: /Save Profile Changes/,
+    security: /Security Policy Requirements Checklist/,
+    metadata: /Chamber details/,
+    signatories: /Signatories and seal/,
+    fees: /Entrance Fee/,
+    scale: /Enterprise Scale/,
+    policy: /Membership lifecycle/,
+    users: /User/,
+  };
+  for (const theme of ['dark', 'light']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto('/admin/settings');
+    for (const [id] of ADMIN_TABS) {
+      await page.getByTestId(`admin-tab-${id}`).click();
+      await expect(page.getByTestId('admin-panel')).toContainText(expectations[id]);
+    }
+    // Password strength meter reacts.
+    await page.getByTestId('admin-tab-security').click();
+    await expect(page.getByTestId('admin-panel')).toContainText('Entropy Strength');
+    // Policy pills: five, a click marks the section.
+    await page.getByTestId('admin-tab-policy').click();
+    const pills = page.getByTestId('section-pills');
+    await expect(pills.getByRole('link')).toHaveCount(5);
+    await pills.getByRole('link', { name: 'Youth Club' }).click();
+    await expect(pills.getByRole('link', { name: 'Youth Club' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('#policy-youth')).toBeInViewport();
+  }
+  expectNoConsoleErrors(errors);
+});
