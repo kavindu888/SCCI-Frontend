@@ -13,9 +13,9 @@ import { smartFormatCase, smartSentenceCase } from '@/lib/smartCase';
 
 export function Section({ title, description, children, className }) {
   return (
-    <Card className={cn('border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden', className)}>
-      <CardHeader className="border-b border-slate-200 dark:border-slate-800 pb-4">
-        <CardTitle className="text-lg font-bold text-slate-900 dark:text-white tracking-wide">{title}</CardTitle>
+    <Card className={cn('glass rounded-2xl bg-[color:var(--glass-bg)] dark:bg-[color:var(--glass-bg)] overflow-hidden', className)}>
+      <CardHeader className="border-b border-[color:var(--glass-border)] pb-4">
+        <CardTitle className="text-lg font-bold text-slate-900 dark:text-white">{title}</CardTitle>
         {description && <CardDescription className="text-slate-600 dark:text-slate-400 text-xs mt-1">{description}</CardDescription>}
       </CardHeader>
       <CardContent className="pt-6">{children}</CardContent>

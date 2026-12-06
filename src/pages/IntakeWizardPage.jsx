@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { DetailSkeleton, PageHeader } from '@/components/common/Common';
 import IntakeStepper from '@/components/intake/IntakeStepper';
+import IntakeSideRail from '@/components/intake/IntakeSideRail';
 import StepApplication from '@/components/intake/StepApplication';
 import StepBusiness from '@/components/intake/StepBusiness';
 import StepParticipant from '@/components/intake/StepParticipant';
@@ -191,7 +192,7 @@ export default function IntakeWizardPage() {
                 className="gap-1.5 text-xs border-slate-300 dark:border-slate-700 hover:border-blue-500"
                 title="Clear current progress and register a new applicant"
               >
-                <UserPlus className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
+                <UserPlus className="h-3.5 w-3.5 text-[#2563EB]" />
                 Register New Applicant
               </Button>
             </div>
@@ -201,8 +202,8 @@ export default function IntakeWizardPage() {
 
       {/* P6b-1: mode switch (Admin only). Existing mode uses the same forms and steps. */}
       {isAdmin() && (
-        <div className="flex flex-wrap items-center gap-3" data-testid="intake-mode">
-          <div role="radiogroup" aria-label="Intake mode" className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="glass rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3" data-testid="intake-mode">
+          <div role="radiogroup" aria-label="Intake mode" className="inline-flex rounded-xl border border-[color:var(--glass-border)] bg-white/60 p-1 dark:bg-white/[0.04]">
             {[
               ['new', 'New application', UserPlus],
               ['existing', 'Existing member', FileArchive],
@@ -218,8 +219,10 @@ export default function IntakeWizardPage() {
                   onClick={() => setMode(value)}
                   data-testid={`intake-mode-${value}`}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                    selected ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                    'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    selected
+                      ? 'bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.8)]'
+                      : 'text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-white/[0.06]',
                   )}
                 >
                   <Icon className="h-3.5 w-3.5" /> {label}
@@ -227,7 +230,7 @@ export default function IntakeWizardPage() {
               );
             })}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             {existingMode
               ? 'Existing member from a paper file: saved directly as a member. No Committee, Board or fee invoice.'
               : 'New applicant: Submit, then Committee and Board approval.'}
@@ -241,9 +244,9 @@ export default function IntakeWizardPage() {
 
       {/* Active Applicant Summary Glass Card */}
       {summary && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="glass flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-sky-400 font-bold text-sm shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1BA3C6] flex items-center justify-center text-white font-bold text-sm shadow-[0_8px_18px_-8px_#2563EB]">
               {summary.displayName?.charAt(0)?.toUpperCase()}
             </div>
             <p className="text-sm font-roboto" data-testid="intake-applicant">
@@ -255,14 +258,26 @@ export default function IntakeWizardPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 border border-blue-200/80 dark:border-blue-900/50">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-sky-400 animate-pulse" />
+            {summary.scciCode && !existingMode && (
+              <span
+                data-testid="request-number"
+                title="Request number (the applicant's SCCI-A code). The member number is given only at Board approval."
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#1BA3C6]/12 text-[#0e7490] dark:text-[#7dd3e8] border border-[#1BA3C6]/30"
+              >
+                Request No. <span className="font-mono font-bold">{summary.scciCode}</span>
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#2563EB]/10 text-[#1B3E9C] dark:text-[#93b4ff] border border-[#2563EB]/25">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
               Step {step + 1} of 5
             </span>
           </div>
         </div>
       )}
 
+      {/* P7a-6: steps on the left, Eligibility / Fees / Next on the right */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className="min-w-0 space-y-6">
       {/* Step 1: Participant */}
       {step === 0 &&
         (summary ? (
@@ -345,6 +360,11 @@ export default function IntakeWizardPage() {
           onBack={() => goTo(3)}
         />
       )}
+      </div>
+      <div className="xl:sticky xl:top-16">
+        <IntakeSideRail step={step} application={application} existingMode={existingMode} />
+      </div>
+      </div>
     </div>
   );
 }

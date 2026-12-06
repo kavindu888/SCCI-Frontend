@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApplicationStatusBadge } from '@/components/common/Common';
 import { Section } from '@/components/applications/DecisionSections';
-import { ApprovalPanel, EligibilityChecklist, SubmitForReview } from '@/components/applications/ApplicationWorkflow';
+import { ApprovalPanel } from '@/components/applications/ApplicationWorkflow';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import { applicationStatusLabel, formatDate, humanize } from '@/lib/formatters';
@@ -24,7 +24,7 @@ function Summary({ application, participant }) {
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
       {items.map(([k, v]) => (
-        <div key={k} className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div key={k} className="rounded-xl border border-[color:var(--glass-border)] bg-white/55 p-4 dark:bg-white/[0.03]">
           <dt className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">{k}</dt>
           <dd className="text-sm font-semibold text-slate-900 dark:text-white">{v}</dd>
         </div>
@@ -51,12 +51,12 @@ export default function StepSubmit({ application, participant, onStartAnother, o
   const canDecide = can(P.Approve);
 
   if (open) {
+    // P7a-6: the eligibility checks, the Admin override + reason and the Submit button are in the right column.
     return (
-      <Section title="Step 5: Submit" description="Check the details and the eligibility rules, then submit the application for review.">
+      <Section title="Step 5: Submit" description="Check the details here and the eligibility rules in the right column, then submit the application for review.">
         <div className="space-y-6">
           <Summary application={application} participant={participant} />
-          <EligibilityChecklist checks={application.eligibilityChecks} />
-          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800/60">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--glass-border)] pt-4">
             {onBack ? (
               <Button type="button" variant="outline" onClick={onBack} className="gap-2">
                 <ArrowLeft className="h-4 w-4" /> Back to application
@@ -65,9 +65,9 @@ export default function StepSubmit({ application, participant, onStartAnother, o
               <div />
             )}
             {can(P.Submit) ? (
-              <div className="w-full max-w-xl">
-                <SubmitForReview application={application} />
-              </div>
+              <p className="text-sm text-slate-600 dark:text-slate-300" data-testid="submit-in-rail">
+                Submit from <strong>Eligibility checks</strong> on the right.
+              </p>
             ) : (
               <p className="text-sm text-slate-500">You do not have permission to submit applications.</p>
             )}

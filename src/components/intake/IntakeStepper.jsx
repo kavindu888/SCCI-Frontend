@@ -11,7 +11,7 @@ export const INTAKE_STEPS = [
 
 export default function IntakeStepper({ current, maxReached, onGo }) {
   return (
-    <div className="relative rounded-xl bg-white dark:bg-[#0c0e15] border border-slate-200/80 dark:border-slate-800 shadow-xs p-2.5">
+    <div className="glass relative rounded-2xl p-2.5">
       <ol
         className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto"
         aria-label="Intake progress"
@@ -37,13 +37,13 @@ export default function IntakeStepper({ current, maxReached, onGo }) {
                   'group relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 outline-none select-none',
                   // Active Step: Clear Solid Theme Color
                   isCurrent &&
-                    'bg-blue-600 text-white shadow-xs font-semibold',
+                    'bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.9)] font-semibold',
                   // Completed Step: Clean Emerald
                   isDone &&
-                    'bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer',
+                    'bg-[#2F9E44]/10 border border-[#2F9E44]/30 text-[#22753a] dark:text-[#7ddc95] hover:bg-[#2F9E44]/15 cursor-pointer',
                   // Upcoming reachable step: Clean Neutral Outline
                   !isDone && !isCurrent && reachable &&
-                    'bg-white dark:bg-[#121520] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer shadow-xs',
+                    'bg-white/60 dark:bg-white/[0.04] border border-[color:var(--glass-border)] text-slate-700 dark:text-slate-300 hover:border-[#2563EB]/40 cursor-pointer',
                   // Upcoming unreachable step
                   !reachable &&
                     'bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/50 dark:border-slate-800/40 text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed',
@@ -53,8 +53,8 @@ export default function IntakeStepper({ current, maxReached, onGo }) {
                 <span
                   className={cn(
                     'flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold transition-all duration-200',
-                    isCurrent && 'bg-white text-blue-600 shadow-xs',
-                    isDone && 'bg-emerald-600 text-white',
+                    isCurrent && 'bg-white text-[#2563EB] shadow-xs',
+                    isDone && 'bg-[#2F9E44] text-white',
                     !isDone && !isCurrent && 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400',
                   )}
                 >

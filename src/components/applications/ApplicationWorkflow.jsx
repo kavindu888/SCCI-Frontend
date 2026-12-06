@@ -284,7 +284,7 @@ export function AuditLogGroups({ steps }) {
 
 // ---- Eligibility ------------------------------------------------------------------------------------------------
 
-export function EligibilityChecklist({ checks }) {
+export function EligibilityChecklist({ checks, compact = false }) {
   if (!checks?.length) return null;
   const failing = checks.filter((c) => !c.passed).length;
   return (
@@ -292,7 +292,7 @@ export function EligibilityChecklist({ checks }) {
       <p className={cn('text-sm font-medium', failing ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300')}>
         {failing ? `${failing} of ${checks.length} eligibility rules not met.` : 'All eligibility rules are met.'}
       </p>
-      <ul className="grid gap-2 md:grid-cols-2">
+      <ul className={cn('grid gap-2', !compact && 'md:grid-cols-2')}>
         {checks.map((c) => (
           <li
             key={c.rule}

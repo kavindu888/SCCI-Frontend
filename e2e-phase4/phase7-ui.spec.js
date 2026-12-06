@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs } from './helpers.js';
 
 // Phase 7a (visual rebuild): content and console errors only, in light and dark. No screenshots unless a test fails.
 
@@ -238,5 +238,65 @@ test('P7a-5: Dashboard tabs 2 to 5 render their sections in dark and light (cont
     await expect(page.getByTestId('download-assoc-xlsx')).toBeVisible();
     await expect(page.getByTestId('download-corp-xlsx')).toBeVisible();
   }
+  expectNoConsoleErrors(errors);
+});
+
+test('P7a-6: New Intake: mode switch, 3 forms, 5 steps, right column (eligibility + override, fees, next), request number', async ({
+  page,
+}) => {
+  const errors = await openAs(page, token);
+  await page.goto('/intake/new');
+
+  const mode = page.getByRole('radiogroup', { name: 'Intake mode' });
+  await expect(mode.getByRole('radio', { name: 'New application' })).toHaveAttribute('aria-checked', 'true');
+  await expect(mode.getByRole('radio', { name: 'Existing member' })).toBeVisible();
+  for (const t of ['Register General Member', 'Register Corporate / Corporation', 'Register Association']) {
+    await expect(page.getByRole('tab', { name: t })).toBeVisible();
+  }
+  await expect(page.getByRole('list', { name: 'Intake progress' }).getByRole('listitem')).toHaveCount(5);
+  const rail = page.getByTestId('intake-rail');
+  await expect(rail.getByTestId('rail-eligibility')).toContainText('override');
+  await expect(rail.getByTestId('rail-fees')).toContainText('Choose the membership category');
+  await expect(rail.getByTestId('rail-next')).toContainText('Board');
+
+  // Existing mode: same forms, the rail explains the direct save. Back to new.
+  await mode.getByRole('radio', { name: 'Existing member' }).click();
+  await expect(rail.getByTestId('rail-next')).toContainText('Next after save');
+  await mode.getByRole('radio', { name: 'New application' }).click();
+
+  // A drafted application on step 4: checks + fee box; step 5: Submit sits in the right column.
+  const draft = await draftApplication(api, { complete: false });
+  const p = await api.get(`/participants/${draft.participantId}`);
+  await page.evaluate(
+    ({ p, appId }) =>
+      sessionStorage.setItem(
+        'scci_intake_wizard',
+        JSON.stringify({
+          participant: { id: p.id, displayName: p.displayName, type: p.type, identifier: p.identifier, scciCode: p.scciCode },
+          applicationId: appId,
+          step: 3,
+          maxReached: 4,
+          mode: 'new',
+        })
+      ),
+    { p, appId: draft.appId }
+  );
+  await page.reload();
+  await expect(page.getByTestId('request-number')).toContainText(/SCCI-A/);
+  await expect(page.getByTestId('request-number')).toContainText(p.scciCode);
+  await expect(rail.getByTestId('eligibility-checks')).toBeVisible();
+  await expect(rail.getByTestId('fee-entrance').or(rail.getByTestId('fee-not-configured'))).toBeVisible();
+
+  await page.getByRole('list', { name: 'Intake progress' }).getByRole('button', { name: /Submit/ }).click();
+  await expect(page.getByText('Step 5 of 5')).toBeVisible();
+  await expect(page.getByTestId('submit-in-rail')).toBeVisible();
+  await expect(rail.getByRole('button', { name: /Submit for review/ })).toBeVisible();
+  // Not every rule is met (incomplete draft): the Admin override reason field is in the rail.
+  await expect(rail.getByText('Administrator override reason')).toBeVisible();
+
+  // Light mode renders the same content.
+  await page.getByTestId('theme-toggle').click();
+  await expect(page.locator('html')).toHaveClass(/light/);
+  await expect(rail.getByTestId('rail-fees')).toBeVisible();
   expectNoConsoleErrors(errors);
 });
