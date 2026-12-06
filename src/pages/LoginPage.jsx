@@ -23,6 +23,12 @@ export default function LoginPage({ onLogin, setToken }) {
 
   const videoRef = useRef(null);
 
+  // The app shell's light-theme rules (labels, inputs) are scoped to body.shell-canvas, which stays on <body> after a sign-out.
+  // The login page is always dark, so it must not inherit them: drop the class here (the shell adds it again when it mounts).
+  useEffect(() => {
+    document.body.classList.remove('shell-canvas');
+  }, []);
+
   // Guarantee smooth video autoplay across all modern browsers (Chrome/Edge/Safari)
   useEffect(() => {
     const vid = videoRef.current;
