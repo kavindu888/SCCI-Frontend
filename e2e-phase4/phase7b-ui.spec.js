@@ -248,3 +248,33 @@ test('P7b-5: shared dialog and toast styles in the app shell', async ({ page }) 
   }
   expectNoConsoleErrors(errors);
 });
+
+test('P7b-6: walkthrough in light and dark: Dashboard, New Intake, Applications, participant detail, Admin Settings', async ({
+  page,
+}) => {
+  const draft = await draftApplication(api, { complete: false });
+  const errors = await openAs(page, token);
+  for (const theme of ['dark', 'light']) {
+    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+    await expect(page.getByTestId('dashboard-hero')).toContainText('Welcome');
+    await expect(page.getByTestId('folder-tabs')).toBeVisible();
+
+    await page.goto('/intake/new');
+    await expect(page.getByTestId('intake-rail')).toBeVisible();
+
+    await page.goto('/participants');
+    await expect(page.getByRole('heading', { name: 'Active Accounts' })).toBeVisible();
+    await expect(page.getByTestId('participant-results-list')).toBeVisible();
+
+    await page.goto(`/participants/${draft.participantId}`);
+    await expect(page.getByTestId('header-number')).toContainText('Request No.');
+    await expect(page.getByRole('tab', { name: 'Profile', exact: true })).toBeVisible();
+
+    await page.goto('/admin/settings');
+    await expect(page.getByTestId('admin-hero')).toContainText('System Governance');
+    await expect(page.getByTestId('admin-panel')).toBeVisible();
+  }
+  expectNoConsoleErrors(errors);
+});

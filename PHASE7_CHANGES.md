@@ -1,13 +1,13 @@
-# Phase 7a: final UI, visual rebuild only (release/r1-phase7)
+# Phase 7 (7a + 7b): final UI, visual rebuild only (release/r1-phase7)
 
 Branch `release/r1-phase7` in SCCI-Frontend, created from `release/r1-phase6b` (tag `p6b-done`). Commits are named
-`P7a-<n>`. Visual only: no route, permission, API call, business rule or data change. Every existing button, field,
+`P7a-<n>` and `P7b-<n>`. Tags: `p7a-done` (part 1), `p7-done` (part 2, end of Phase 7). Visual only: no route, permission, API call, business rule or data change. Every existing button, field,
 switch and function works as before (including the Phase 6b "Existing member" switch, "Save and add another" and the
 "Historical entry" chip). The same file is kept in SCCI-Backend (its branch `release/r1-phase7` holds only this file).
 
 ## Progress / Remaining
 
-All items P7a-1 to P7a-7 are done. Phase 7b is not started.
+All items P7a-1 to P7a-7 and P7b-1 to P7b-6 are done. Nothing remains in Phase 7.
 
 | Item | Commit | State |
 |------|--------|-------|
@@ -18,6 +18,13 @@ All items P7a-1 to P7a-7 are done. Phase 7b is not started.
 | P7a-5 Dashboard tabs 2 to 5 | P7a-5 | Done (build + browser test) |
 | P7a-6 New Intake | P7a-6 | Done (build + browser test) |
 | P7a-7 Full browser suite, light + dark check | P7a-7 | Done (see Tests) |
+| P7b-1 Applications list | P7b-1 | Done (build + browser test) |
+| P7b-2 Participant detail | P7b-2 | Done (build + browser test) |
+| P7b-2b Phase 6b screens (membership details, change history, billing & ledger) | P7b-2b | Done (build + browser test) |
+| P7b-3 Admin Settings shell | P7b-3 | Done (build + browser test) |
+| P7b-4 Admin Settings tab contents | P7b-4 | Done (build + browser test) |
+| P7b-5 Login, dialogs, toasts, empty / error / loading states | P7b-5 | Done (build + browser test) |
+| P7b-6 Full check, light + dark walkthrough | P7b-6 | Done (see Tests) |
 
 ## Done
 
@@ -69,6 +76,44 @@ All items P7a-1 to P7a-7 are done. Phase 7b is not started.
 - The applicant bar shows the request number (the SCCI-A code); the member number comes only at Board approval.
 - Draft autosave (sessionStorage) and the derived, read-only values (for example age) are unchanged.
 
+### P7b-1 Applications
+- Header "Active Accounts" / "Deactivated Accounts" (switched from the sidebar sub-links) as a glass banner.
+- Quick registration buttons (Register General Member / Corporate / Association) in the Active view only.
+- Glass toolbar: search, Standing filter, Filters panel (glass drawer), Print, green Export Excel split button.
+- Rows: coloured type line on the left edge (Individual blue, Association green, others cyan), district / wing
+  chips, SCCI-A or SCCI-M code / NIC / phone / email, status pill, "Historical entry" chip, Open.
+
+### P7b-2 Participant detail
+- Same tabs and actions (Individual and Organisation sets). Header shows "Request No. SCCI-A…" until Board approval,
+  "Member No. SCCI-M…" after, plus "Old number" when set. Banners are glass with a coloured edge.
+- Approval timeline (Committee then Board, on the application page) in brand colours; eligibility checks, billing,
+  decision and lifecycle actions unchanged. Radix tabs are glassy with a brand-gradient active tab.
+
+### P7b-2b Phase 6b screens
+- Membership details panel, edit form (with reason) and Change history list in glass with gold / cyan accents.
+- Billing & Ledger: gold "+ Historical payment" button and "Historical" marks; glass historical payment form.
+
+### P7b-3 Admin Settings shell
+- Dashboard-style hero banner ("System Governance") and 8 glassy folder tabs (blue, cyan, green, gold cycle, icon
+  tile per tab, edge arrows), content in the joined folder panel. The left sub-navigation was replaced by the tabs.
+
+### P7b-4 Admin Settings contents
+- Brand buttons, glass surfaces and borders on all 8 tabs (profile, security with the existing strength meter and
+  checklist, chamber info, signatures and seal, fee matrix, scale thresholds, policies, users).
+- Policies: sticky pill navigation (Membership, Membership lifecycle, Youth Club, Dashboard alerts, Lifecycle run &
+  maintenance) that scrolls to each existing section.
+
+### P7b-5 Login and shared states
+- Login follows the saved light / dark theme (before, it forced dark). Dark: the video background with a dark glass
+  card; light: the light hero image with a light glass card. Brand blue / cyan instead of neon cyan; the same fields,
+  labels, validation, sign-in transition and developer token form.
+- Dialogs: brand glass with a blue top edge (light + dark). Toasts: glass with green (success) / red (error) edge.
+  Skeletons: brand shimmer (reduced motion respected). Error and empty states: glass with a red edge / brand icon tile.
+
+### P7b-6 Full check
+- Build, the full browser suite, and a walkthrough test (Dashboard, New Intake, Applications, participant detail,
+  Admin Settings) in light and dark: content + no console errors.
+
 ## Tests
 
 - New: `e2e-phase4/phase7-ui.spec.js` (7 tests: P7a-1 to P7a-7): content and console errors in light and dark;
@@ -77,6 +122,8 @@ All items P7a-1 to P7a-7 are done. Phase 7b is not started.
 - Full suite on a fresh throwaway database: **57 passed** (`scci_p7_full_e2e`, 7.6 min; 50 earlier tests + 7 Phase 7 tests).
   Run: `E2E_DB_CONNECTION=<throwaway db> PW_CHANNEL=msedge npx playwright test`
 - Build: `npm run build` passes (lint + vite).
+- Phase 7b: `e2e-phase4/phase7b-ui.spec.js` (P7b-1 to P7b-6, 8 tests), light and dark, content + console errors.
+  Full suite on a fresh throwaway database (`scci_p7b_full_e2e`): **65 passed** (7.2 min; 57 earlier tests + 8 Phase 7b tests).
 
 ## Known limits
 
@@ -89,6 +136,14 @@ All items P7a-1 to P7a-7 are done. Phase 7b is not started.
   their existing link to the filtered Applications list.
 - The Fees-on-approval box reads the fee schedule only for an Admin (the settings endpoint is Admin only); other
   users see a text note. The year shown is the current year.
-- Pages outside Release 1's Dashboard / New Intake / Applications get the new tokens, fonts and glass surfaces
-  through the shared CSS, but were not redesigned one by one (Phase 7b).
+- Pages outside the Release 1 screens covered here get the new tokens, fonts and glass surfaces through the shared
+  CSS, but were not redesigned one by one.
+- P7b-1: the Filters panel has no "category" or "date range" field (it has Entity Classification, Membership & Account
+  Status, Wings & Clubs, Sector & Scale, Gender, Geography). None were added (that would be a new function).
+- P7b-2: the participant detail Applications tab is a table; the approval timeline is on the application page.
+  "Edit membership details" and the historical payment form stay inline forms, not dialogs.
+- P7b-4: the fee matrix lists the configured schedules, not 11 fixed category rows with "Not configured". The Policies
+  tab has no "Eligibility & documents" or "Master lists" section and no DB backup area; the pills cover the existing
+  sections. Change history is per settings section. Pills scroll; all sections stay on the page.
+- P7b-5: the login page has no theme toggle of its own; it uses the theme saved in the app (dark on a first visit).
 - Backdrop blur needs a browser with `backdrop-filter` (Edge / Chrome / Safari); others show the translucent colour.
