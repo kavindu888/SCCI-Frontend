@@ -112,27 +112,33 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
   });
 
   const standing = resolveMembershipStanding(p);
+  // P7b-1: a coloured line per participant type (individual blue, corporate cyan, association green).
+  const typeColor = p.type === 'Individual' ? '#2563EB' : p.type === 'Association' ? '#2F9E44' : '#1BA3C6';
 
   return (
-    <li className="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+    <li
+      data-type={p.type}
+      style={{ boxShadow: `inset 4px 0 0 ${typeColor}` }}
+      className="flex items-center justify-between gap-3 p-3.5 pl-5 hover:bg-[#2563EB]/[0.04] dark:hover:bg-white/[0.03] transition-colors"
+    >
       <ParticipantAvatar participant={p} size="sm" testId="row-avatar" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="font-semibold text-slate-900 dark:text-white drop-shadow-xs truncate">
+          <p className="font-semibold text-slate-900 dark:text-white truncate" style={{ fontFamily: 'var(--font-heading)' }}>
             {p.displayName}
           </p>
           {wingCount > 1 ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D9A021]/12 text-[#8a6410] dark:text-[#f0c766] border border-[#D9A021]/35">
               <Sparkles className="h-3 w-3" /> Multi-Wing ({wingCount})
             </span>
           ) : wingCount === 1 ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#1BA3C6]/12 text-[#0e7490] dark:text-[#7dd3e8] border border-[#1BA3C6]/35">
               {humanize(p.wingEnrollments[0].wingType)}
             </span>
           ) : null}
           <HistoricalEntryChip participant={p} />
           {p.district && (
-            <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#2F9E44]/10 text-[#22753a] dark:text-[#7ddc95] border border-[#2F9E44]/30">
               📍 {p.district}
             </span>
           )}
@@ -156,7 +162,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
         <MembershipStandingBadge participant={p} size="sm" />
 
         {p.isActive === false && (
-          <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
+          <span className="text-xs px-2.5 py-0.5 rounded-full border font-semibold border-[#C2362F]/35 bg-[#C2362F]/10 text-[#C2362F] dark:text-[#f08a84]">
             Deactivated
           </span>
         )}
@@ -417,13 +423,13 @@ export default function ParticipantSearchBar({ onSelect }) {
   return (
     <div className="space-y-4" data-testid="participant-directory">
       {/* Top Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <div className="glass rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
           <Input
             aria-label="Search by Name, NIC, or business registration number"
             placeholder="Search by Name, NIC, Member No, or Business Name... (Esc to clear)"
-            className="pl-9 pr-20 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+            className="pl-9 pr-20 h-10"
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -476,8 +482,8 @@ export default function ParticipantSearchBar({ onSelect }) {
           className={cn(
             'gap-2 font-semibold h-10 px-4 transition-all cursor-pointer shrink-0',
             activeFilterCount > 0
-              ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300 dark:border-blue-600 shadow-xs'
-              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50'
+              ? 'border-[#2563EB] bg-[#2563EB]/10 text-[#1B3E9C] dark:text-[#93b4ff]'
+              : ''
           )}
         >
           <SlidersHorizontal className="h-4 w-4 text-blue-600 dark:text-sky-400" />
@@ -508,7 +514,7 @@ export default function ParticipantSearchBar({ onSelect }) {
                 type="button"
                 onClick={() => handleExportExcel('filtered')}
                 disabled={isExportingExcel}
-                className="h-10 px-3.5 rounded-r-none gap-1.5 text-xs font-semibold cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white border-r border-emerald-700"
+                className="h-10 px-3.5 rounded-r-none gap-1.5 text-xs font-semibold cursor-pointer bg-[#2F9E44] hover:bg-[#27873a] text-white border-r border-white/25"
                 title="Export current filtered view to Excel (All matching records)"
               >
                 {isExportingExcel ? (
@@ -522,14 +528,14 @@ export default function ParticipantSearchBar({ onSelect }) {
                 <Button
                   type="button"
                   disabled={isExportingExcel}
-                  className="h-10 px-2 rounded-l-none bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                  className="h-10 px-2 rounded-l-none bg-[#2F9E44] hover:bg-[#27873a] text-white cursor-pointer"
                   title="Quick-Access Excel Export Options"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
             </div>
-            <DropdownMenuContent align="end" className="w-68 p-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-xl">
+            <DropdownMenuContent align="end" className="w-68 p-1.5 glass-strong rounded-xl">
               <div className="px-2.5 py-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                 Quick-Access Excel Roster Exports
               </div>
@@ -841,7 +847,7 @@ export default function ParticipantSearchBar({ onSelect }) {
       ) : (
         <div className="space-y-3">
           <ul
-            className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs overflow-hidden"
+            className="glass divide-y divide-[color:var(--glass-border)] rounded-2xl overflow-hidden"
             data-testid="participant-results-list"
           >
             {items.map((p) => (

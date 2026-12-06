@@ -119,11 +119,11 @@ export default function UnifiedFilterDrawer({
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-lg bg-white dark:bg-slate-900 shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 animate-in slide-in-from-right duration-300">
+        <div className="w-screen max-w-lg glass-strong rounded-l-2xl flex flex-col animate-in slide-in-from-right duration-300">
           {/* Header */}
-          <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="p-5 border-b border-[color:var(--glass-border)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-sky-400 border border-blue-200 dark:border-blue-800/80">
+              <div className="p-2 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1BA3C6] text-white">
                 <SlidersHorizontal className="h-5 w-5" />
               </div>
               <div>

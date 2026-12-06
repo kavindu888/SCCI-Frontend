@@ -19,23 +19,24 @@ export function ApplicationStatusBadge({ status, className }) {
 
 export function PageHeader({ title, description, actions }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="glass relative mb-6 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl px-5 py-4 sm:px-6">
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#2563EB] via-[#1BA3C6] to-[#2F9E44]" />
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
         {description && (typeof description === 'string'
           ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>
           : <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</div>)}
       </div>
-      {actions && <div className="flex gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
 export function EmptyState({ title, description, children, icon: Icon }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/60 dark:bg-[#10131d]/40 backdrop-blur-md p-8 text-center transition-all">
+    <div className="glass rounded-2xl border-dashed p-8 text-center transition-all">
       {Icon && (
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-[#141724] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 shadow-xs">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#1BA3C6] text-white shadow-[0_10px_20px_-10px_#2563EB]">
           <Icon className="h-6 w-6" />
         </div>
       )}

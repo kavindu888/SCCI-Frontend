@@ -26,13 +26,14 @@ export default function ParticipantSearchPage() {
             : 'Find an existing participant by name, NIC, registration or member number, or register a new one.'
         }
         actions={
-          can(PERMISSIONS.Participant.Register) && (
+          // P7b-1: quick registration buttons in the Active view
+          !deactivated && can(PERMISSIONS.Participant.Register) && (
             <div className="flex flex-wrap items-center gap-2.5">
               <FormDialog
                 title="Register General Member"
                 wide
                 trigger={
-                  <Button className="font-semibold shadow-xs bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-colors border border-transparent">
+                  <Button className="font-semibold bg-primary text-white cursor-pointer rounded-xl">
                     Register General Member
                   </Button>
                 }
@@ -50,7 +51,7 @@ export default function ParticipantSearchPage() {
                 title="Register Corporate / Corporation"
                 wide
                 trigger={
-                  <Button className="font-semibold shadow-xs bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-colors border border-transparent">
+                  <Button className="font-semibold bg-primary text-white cursor-pointer rounded-xl">
                     Register Corporate
                   </Button>
                 }
@@ -68,7 +69,7 @@ export default function ParticipantSearchPage() {
                 title="Register Association / Organization"
                 wide
                 trigger={
-                  <Button className="font-semibold shadow-xs bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-colors border border-transparent">
+                  <Button className="font-semibold bg-primary text-white cursor-pointer rounded-xl">
                     Register Association
                   </Button>
                 }
