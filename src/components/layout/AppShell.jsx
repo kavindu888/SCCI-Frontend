@@ -268,7 +268,7 @@ function ApplicationsNavDropdown({ isCollapsed, onClose }) {
       }
     >
       <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', tone === 'green' ? 'bg-[#2F9E44]' : 'bg-slate-400 dark:bg-slate-500')} />
-      <span className="truncate">{label}</span>
+      <span className="leading-tight">{label}</span>
       <CountBadge value={count} selected={selected} />
     </NavLink>
   );

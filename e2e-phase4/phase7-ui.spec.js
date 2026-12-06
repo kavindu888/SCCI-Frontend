@@ -28,7 +28,7 @@ test('P7a-1: theme tokens, fonts, glass panels; the theme choice persists after 
   expect(fonts.body).toContain('Inter');
   expect(fonts.h1).toContain('Plus Jakarta Sans');
   expect(fonts.blue.toUpperCase()).toBe('#1B3E9C');
-  expect(fonts.bg.toUpperCase()).toBe('#0F121B');
+  expect(fonts.bg.toUpperCase()).toBe('#0A0E19');
 
   await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await expect(html).toHaveClass(/light/);

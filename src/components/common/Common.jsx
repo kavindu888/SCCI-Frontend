@@ -17,17 +17,19 @@ export function ApplicationStatusBadge({ status, className }) {
   return <StatusBadge status={status} label={applicationStatusLabel(status)} className={className} />;
 }
 
-export function PageHeader({ title, description, actions }) {
+export function PageHeader({ title, description, actions, section, actionsBelow }) {
   return (
-    <div className="glass relative mb-6 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl px-5 py-4 sm:px-6">
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#2563EB] via-[#1BA3C6] to-[#2F9E44]" />
+    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-3 px-1">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Sabaragamuwa Chamber of Commerce &amp; Industry{section ? ` · ${section}` : ''}
+        </p>
+        <h1 className="mt-1.5 text-[34px] leading-tight font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
         {description && (typeof description === 'string'
           ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>
           : <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</div>)}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className={actionsBelow ? 'mt-3 flex w-full flex-wrap gap-2' : 'flex flex-wrap gap-2'}>{actions}</div>}
     </div>
   );
 }

@@ -19,6 +19,8 @@ export default function ParticipantSearchPage() {
   return (
     <div>
       <PageHeader
+        section="Applications"
+        actionsBelow
         title={deactivated ? 'Deactivated Accounts' : 'Active Accounts'}
         description={
           deactivated

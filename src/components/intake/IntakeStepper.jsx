@@ -11,9 +11,10 @@ export const INTAKE_STEPS = [
 
 export default function IntakeStepper({ current, maxReached, onGo }) {
   return (
-    <div className="glass relative rounded-2xl p-2.5">
+    <div className="glass relative rounded-2xl p-5">
+      <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-slate-900 dark:text-white">Intake steps</h2>
       <ol
-        className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto"
+        className="flex flex-col gap-1.5"
         aria-label="Intake progress"
         data-testid="intake-stepper"
       >
@@ -27,33 +28,33 @@ export default function IntakeStepper({ current, maxReached, onGo }) {
               key={label}
               aria-current={isCurrent ? 'step' : undefined}
               data-state={isCurrent ? 'current' : isDone ? 'done' : 'upcoming'}
-              className="flex items-center gap-2 flex-1 min-w-[125px]"
+              className="flex items-center"
             >
               <button
                 type="button"
                 disabled={!reachable}
                 onClick={() => onGo(i)}
                 className={cn(
-                  'group relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 outline-none select-none',
+                  'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-all duration-200 outline-none select-none',
                   // Active Step: Clear Solid Theme Color
                   isCurrent &&
-                    'bg-[#2563EB] text-white shadow-sm font-semibold',
+                    'bg-[#2563EB]/12 dark:bg-[#2563EB]/25 text-[#1B3E9C] dark:text-white font-semibold',
                   // Completed Step: Clean Emerald
                   isDone &&
-                    'bg-[#2F9E44]/10 border border-[#2F9E44]/30 text-[#22753a] dark:text-[#7ddc95] hover:bg-[#2F9E44]/15 cursor-pointer',
+                    'text-[#22753a] dark:text-[#7ddc95] hover:bg-[#2F9E44]/15 cursor-pointer',
                   // Upcoming reachable step: Clean Neutral Outline
                   !isDone && !isCurrent && reachable &&
-                    'bg-white/60 dark:bg-white/[0.04] border border-[color:var(--glass-border)] text-slate-700 dark:text-slate-300 hover:border-[#2563EB]/40 cursor-pointer',
+                    'text-slate-700 dark:text-slate-300 hover:border-[#2563EB]/40 cursor-pointer',
                   // Upcoming unreachable step
                   !reachable &&
-                    'bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/50 dark:border-slate-800/40 text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed',
+                    'text-slate-400 dark:text-slate-500 opacity-70 cursor-not-allowed',
                 )}
               >
                 {/* Step badge / number */}
                 <span
                   className={cn(
-                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold transition-all duration-200',
-                    isCurrent && 'bg-white text-[#2563EB] shadow-xs',
+                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-all duration-200',
+                    isCurrent && 'bg-[#1B3E9C] text-white',
                     isDone && 'bg-[#2F9E44] text-white',
                     !isDone && !isCurrent && 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400',
                   )}
@@ -70,6 +71,18 @@ export default function IntakeStepper({ current, maxReached, onGo }) {
           );
         })}
       </ol>
+      <div className="mt-4" data-testid="intake-progress">
+        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <span>Progress</span>
+          <span className="font-bold text-slate-700 dark:text-slate-200">{Math.round(((current + 1) / INTAKE_STEPS.length) * 100)}%</span>
+        </div>
+        <div className="mt-1.5 h-1.5 rounded-full bg-slate-900/[0.08] dark:bg-white/[0.1] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#1B3E9C] to-[#1BA3C6]"
+            style={{ width: `${((current + 1) / INTAKE_STEPS.length) * 100}%` }}
+          />
+        </div>
+      </div>
     </div>
   );
 }

@@ -170,7 +170,8 @@ export default function IntakeWizardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="New intake"
+        title="New Intake"
+        section="Membership intake"
         description="Register an applicant and take them through to a submitted application, all on this page."
         actions={
           summary && (
@@ -239,9 +240,6 @@ export default function IntakeWizardPage() {
         </div>
       )}
 
-      {/* Stepper with Glowing Active Pill */}
-      <IntakeStepper current={step} maxReached={maxReached} onGo={goTo} />
-
       {/* Active Applicant Summary Glass Card */}
       {summary && (
         <div className="glass flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl">
@@ -276,8 +274,12 @@ export default function IntakeWizardPage() {
       )}
 
       {/* P7a-6: steps on the left, Eligibility / Fees / Next on the right */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
-      <div className="min-w-0 space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] items-start">
+      <div className="space-y-5 lg:order-1 lg:sticky lg:top-16">
+        <IntakeStepper current={step} maxReached={maxReached} onGo={goTo} />
+        <IntakeSideRail step={step} application={application} existingMode={existingMode} />
+      </div>
+      <div className="min-w-0 space-y-6 lg:order-2">
       {/* Step 1: Participant */}
       {step === 0 &&
         (summary ? (
@@ -360,9 +362,6 @@ export default function IntakeWizardPage() {
           onBack={() => goTo(3)}
         />
       )}
-      </div>
-      <div className="xl:sticky xl:top-16">
-        <IntakeSideRail step={step} application={application} existingMode={existingMode} />
       </div>
       </div>
     </div>
