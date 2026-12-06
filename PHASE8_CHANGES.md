@@ -1,14 +1,15 @@
-# Phase 8a: UI polish, small gaps, family link, business handover record (release/r1-phase8)
+# Phase 8: 8a UI polish, family link, handover record; 8b clean-test-data, full demo seed, verification (release/r1-phase8)
 
 Branch `release/r1-phase8` in both repos, created from `release/r1-phase7` (tag `p7d-done`). Commits are named `P8-<n>`.
-Tag `p8a-done`. Release 1 only. The same file is kept in SCCI-Backend.
+Tags `p8a-done` (8a) and `p8-done` (8a + 8b). Release 1 only. The same file is kept in SCCI-Backend.
+8b commits are named `P8b-<n>`.
 
 **Restart the dev API:** one additive migration was added (`20261206074726_FamilyLinksAndHandovers`: tables
 `ParticipantLinks` and `BusinessHandovers`). It is applied when the API starts.
 
 ## Progress / Remaining
 
-All items P8-0 to P8-5 are done. Nothing remains in Phase 8a. Phase 8b was not started.
+All items P8-0 to P8-5 (8a) and P8b-1 to P8b-4 (8b) are done. Nothing remains in Phase 8.
 
 | Item | Commit | State |
 |------|--------|-------|
@@ -21,6 +22,10 @@ All items P8-0 to P8-5 are done. Nothing remains in Phase 8a. Phase 8b was not s
 | P8-3 Family link (record only) | P8-3/P8-4 (both repos) | Done (backend tests + browser test) |
 | P8-4 Business handover record (record only) | P8-3/P8-4 (both repos) | Done (backend tests + browser test) |
 | P8-5 Tests, full suites | this file | Done (see Tests) |
+| P8b-1 `clean-test-data` command | P8b-1 (backend) | Done (5 backend tests incl. `--confirm` on a throwaway DB) |
+| P8b-2 `seed-demo --full` | P8b-2 (backend) | Done (backend tests) |
+| P8b-3 `phase8-verify.spec.js` | P8b-3 (frontend) | Done (5 browser tests on a `--full` seeded throwaway DB) |
+| P8b-4 Exact commands | this file | Done (see Commands) |
 
 ## Done
 
@@ -62,6 +67,59 @@ All items P8-0 to P8-5 are done. Nothing remains in Phase 8a. Phase 8b was not s
   <business>"). Several allowed, audited (`BusinessHandover`, `BusinessHandoverRemoved`) on both profiles.
   No change to fees, approvals, numbers or ownership: the business stays on A's profile.
 
+## Phase 8b
+
+- **P8b-1 `clean-test-data`** (Development only; any other environment exits with code 2). Default is a DRY RUN: it
+  prints the database name first, then row counts per table that would be deleted, then what is kept. It deletes only
+  with `--confirm`, and only if a file in `db-backups` is newer than 30 minutes (else exit code 4, nothing changed).
+  Removed: participants and everything attached (profiles, businesses, applications, approval steps, payments,
+  documents, wing enrolments, family links, handover records, change / audit logs, status history, purged records,
+  chamber-module links to participants) and the number counters (`CodeSequences`), so the first SCCI-A and SCCI-M
+  numbers are 0001 again. Kept: the admin user(s), `SystemSettings` (fees, scale thresholds, chamber info, signatories,
+  master lists), `MembershipFeeSchedules`, `SettingsChangeLogs`, `__EFMigrationsHistory`. Tables that point at a removed
+  table are found from the model and the live foreign keys. The two append-only tables (purged records, status history)
+  have their USER triggers switched off inside the one transaction and switched on again before it commits.
+- **P8b-2 `seed-demo --full`**: the standard demo data plus: General / Corporate / Association participants; one
+  business per size (Micro, Small, Medium, Large, Extra Large); Youth, Women's, Differently-Abled and Life Member wings;
+  applications in Draft, Under Review, Needs More Information, Committee Approved, Approved and Rejected; three
+  paper (existing) members with old dates and historical payments; members in Active, Grace, Arrears, Pending
+  Deactivation, Deactivated and a deleted (protected) record; "Demo Father Perera" (Life Member, 3 businesses) with
+  "Demo Son Perera" (approved through the normal flow), a family link and one handover; a youth member near the age-out
+  limit; a member whose renewal is due within 30 days; "Demo Unpriced Association" (no fee for its category). Numbers
+  come only from the real services. Everything is `isDemo` and is removed by `seed-demo --remove`.
+- **P8b-3 browser checks** (`e2e-phase4/phase8-verify.spec.js`, run with `E2E_SEED=full`): KPIs equal independent
+  counts from the participants list; every lifecycle state, size tier, stage and wing is present; sector, scale and
+  cross-tab totals equal the number of roll businesses; after approve, reject, deactivate, reactivate, link and renew a
+  Dashboard reload shows the new KPIs, awaiting-decision rows and alerts; renewal horizon, urgent action, pending
+  deactivation and youth age-out alerts; "Fee not configured" after Board approval of the unpriced association; Active
+  and Deactivated lists show the seeded states; family card and handover on both profiles of the father / son; SCCI-A
+  until the Board approves, SCCI-M after, never reused or given to a rejected application.
+  Result: **5 passed**. No product bug was found by these checks (the first failures were test mistakes: wrong decision
+  value, the Fee-not-configured warning only appears after Board approval, deactivate goes through the status endpoint,
+  and `--full` is a complete seed that must not follow a plain `seed-demo`). `test-api.mjs` now runs `seed-demo --full`
+  when `E2E_SEED=full`.
+- **Real dev DB, DRY RUN only** (database `membership`, nothing changed): would remove Payments 12, ApprovalSteps 21,
+  SupportingDocuments 3, MembershipApplications 10, MemberStatusHistory 4, Members 22, BusinessProfiles 28,
+  WingEnrollments 17, Representatives 18, ParticipantDocuments 8, IndividualProfiles 16, OrganisationProfiles 5,
+  Participants 32, PurgedParticipantRecords 11, TourParticipants 3, CodeSequences 5 (BankAccounts, StatutoryCompliances,
+  ParticipantChangeLogs, ServiceParticipants 0; BusinessHandovers and ParticipantLinks do not exist yet there because
+  the dev API has not been restarted since the 8a migration). TOTAL 215 rows. Kept: Users 1, SystemSettings 33,
+  SettingsChangeLogs 8, MembershipFeeSchedules 7, __EFMigrationsHistory 12.
+
+## Commands (run from the SCCI-Backend folder; Development only)
+
+Stop the dev API first if it locks `bin/`, or add `--artifacts-path obj/p8-artifacts` to the build.
+
+1. Backup (a fresh file in `db-backups` newer than 30 minutes is required before `--confirm`):
+   `powershell scripts/backup-db.ps1` (writes `membership_<date>_<time>.backup` to `../db-backups`, outside the repository).
+2. Clean, dry run (read only, prints counts): `dotnet run -- clean-test-data`
+3. Clean, delete: `dotnet run -- clean-test-data --confirm`
+4. Seed everything: `dotnet run -- seed-demo --full`
+5. Remove the demo data: `dotnet run -- seed-demo --remove`
+
+Use these only on a database you can lose. The `--confirm` step was tested only on throwaway databases, never on the
+dev database.
+
 ## Tests
 
 - New: `e2e-phase4/phase8-ui.spec.js` (3 tests: P8-0 three fee states, P8-1 fee matrix, P8-3/P8-4 father with 3
@@ -74,6 +132,13 @@ All items P8-0 to P8-5 are done. Nothing remains in Phase 8a. Phase 8b was not s
   refusals, remove + audit, no side effect on numbers / applications / payments / ownership, handover visible on both
   sides and audited, validation, Admin only for add / remove (4 roles), read allowed. Full backend suite: **229 passed**.
 
+
+## Known limits (8b)
+
+- `clean-test-data` removes ALL participants, not only demo rows. It is for resetting a test database before real data entry.
+- `seed-demo --remove` leaves the protected status-history rows of removed demo members (the database refuses deletes there); they are harmless and are removed by `clean-test-data`.
+- `seed-demo --full` refuses to run when demo data already exists; run `seed-demo --remove` first.
+- The guard only checks that the newest file in `db-backups` is recent; it does not open or verify the backup.
 
 ## Known limits
 
@@ -92,3 +157,4 @@ All items P8-0 to P8-5 are done. Nothing remains in Phase 8a. Phase 8b was not s
 - P8-4: a handover record is not undone by adding a new one; remove it (Admin, optional reason) if it was a mistake.
 - P8-2: the date range filters the participant's registration date (the date the record was created).
 - Full browser suite on a fresh throwaway database (`scci_p8_full_e2e`): **68 passed** (10.4 min; 65 earlier tests + 3 Phase 8 tests). No regressions.
+- Final full browser suite on a fresh throwaway database seeded with `seed-demo --full` (`scci_p8b_full_e2e3`): **72 passed, 1 skipped** (7.4 min; includes the 5 `phase8-verify` tests). Full backend suite: **234 passed**.
