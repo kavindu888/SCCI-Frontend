@@ -171,3 +171,34 @@ Visual only. Full suite: 65 passed (63 first run + the 2 Phase 7a tests whose as
 - Sidebar in a full-page screenshot ends at the viewport height (it is fixed); in the browser it is full height.
 - Chip colours elsewhere (forms, modals) are remapped by CSS, not restyled one by one.
 - The Admin Settings hero and tabs were not re-checked against a board (none supplied).
+
+## Phase 7d: Applications rows + chips fidelity (release/r1-phase7, tag `p7d-done`)
+
+Visual only. Compared with `design-refs/board14` (light) and `board15` (dark) at 1440 px. No route, API, permission or data change.
+
+### Progress / Remaining
+
+All items done (P7d-1 to P7d-5). Nothing remains in Phase 7d.
+
+| Item | Commit | What changed |
+|------|--------|--------------|
+| P7d-1 Rows | P7d-1/2/2b | Initials avatar removed from Applications rows (photos stay on the participant detail). Line 1: name (bold) + chips. Line 2: coloured type text, code, NIC, phone, email (dots). Right: status pill + Open. Test `phase5-documents` (row avatar) now checks there is none and that the photo shows on the detail page. |
+| P7d-2 / 2b Shared chip | P7d-1/2/2b | `src/components/common/Chip.jsx`: `Chip`, `DistrictChip`, `WingChip`, `StatusPill`. Pill shape, thin border, tinted fill, logo palette, light + dark. Icons (lucide, 12 px, stroke 2, text colour) are chosen only inside this file: MapPin district, Sprout Youth Business Club, Award Life Member, UserRound Women's Wing, Accessibility Differently-Abled Network, BadgeCheck Member #, Clock In review, Info Pending info, ShieldCheck Recommended, Users Club Affiliate, Contact Directory Contact, TriangleAlert Overdue, History Historical entry. Text format with the middle dot: "Application · In review", "Application · Pending info", "Application · Recommended", "Member #SCCI-M-… · Overdue". |
+| P7d-3 Everywhere | P7d-3 | Shared chips on Applications rows, participant detail (header numbers, standing / account state, eligibility, generation and affiliate tags, banners), Dashboard (awaiting decision, purged accounts), Admin Settings, `StatusBadge` (tables). The global chip CSS (P7c-6 generated block in `index.css`) and `badgeClass` were removed. |
+| P7d-4 List details | P7d-4 | Open button (rounded, bold), row hover, separators, footer "Showing N of N" inside the list card (pager arrows only when there is more than one page). Wing label "Women's Wing". |
+| P7d-5 Check | this commit | See below. |
+
+### Tests (P7d-5)
+
+- Build: `npm run build` passes (lint + vite).
+- Full browser suite on a fresh throwaway database (`scci_p7d_full_e2e`): see the result line at the end of this section.
+
+### Design fidelity: Applications, remaining differences from board14 / board15
+
+- The rows keep the 4 px coloured type line on the left edge (Phase 7b/7c, covered by a Phase 7b test); the boards show none.
+- Real data: the list shows demo records, the "Pending deactivation" box (when data needs it) and no "Sample data" tag.
+- The standing sub-line shows the app's existing text (for example "Application Under Review (Committee Approved)"); the boards show shortened sample text.
+- Draft applications show "Application · Draft" (the boards have no draft example).
+- The Dashboard "renewal register" and other places that use hand-written pastel Tailwind chips that were not converted (forms, modals, Wing Directory, Billing tab) now show the plain Tailwind colours, since the global mapping is gone. They are not on the boards. Convert them to `Chip` if they are to be restyled.
+- `board14-marked.png` was not in `design-refs/`; the marked screenshot sent in the chat was used.
+- Full suite on a fresh throwaway database (`scci_p7d_full_e2e`): **65 passed** (9.6 min). No regressions.
