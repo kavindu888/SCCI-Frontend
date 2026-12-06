@@ -19,7 +19,7 @@ import { askConfirm } from '@/components/common/AppDialog';
 
 const P = PERMISSIONS.Application;
 
-function DraftForm({ participantId, participantType, onDrafted }) {
+function DraftForm({ participantId, participantType, onDrafted, onCategoryChange }) {
   // Only the categories of this participant type are offered (an individual never sees Corporate or Association).
   const options = categoryOptionsFor(participantType);
   const form = useZodForm(draftApplicationSchema, { categoryApplied: options.length === 1 ? options[0].value : '' });
@@ -30,7 +30,9 @@ function DraftForm({ participantId, participantType, onDrafted }) {
 
   useEffect(() => {
     setCategoryData({});
-  }, [categoryApplied]);
+    // P8-0: the Fees-on-approval card follows the category as soon as it is selected.
+    if (onCategoryChange) onCategoryChange(categoryApplied || '');
+  }, [categoryApplied, onCategoryChange]);
 
   const handleSubmit = (v) => {
     mutation.mutate({
@@ -82,6 +84,7 @@ export default function StepApplication({
   applicationLoading,
   applicationError,
   onDrafted,
+  onCategoryChange,
   onNext,
   onBack,
 }) {
@@ -120,7 +123,7 @@ export default function StepApplication({
         description="Choose the membership category to draft the application."
       >
         {can(P.Create) ? (
-          <DraftForm participantId={participantId} participantType={participant?.type} onDrafted={onDrafted} />
+          <DraftForm participantId={participantId} participantType={participant?.type} onDrafted={onDrafted} onCategoryChange={onCategoryChange} />
         ) : (
           <p className="text-sm text-slate-400">You do not have permission to draft applications.</p>
         )}

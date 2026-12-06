@@ -3,7 +3,7 @@ import { EligibilityChecklist, SubmitForReview } from '@/components/applications
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useFeeSettings } from '@/hooks/useAdminSettings';
 import { normalizeStatus } from '@/lib/applicationStatus';
-import { CATEGORY_LABELS } from '@/lib/enums';
+import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { findFee } from '@/lib/fees';
 import { formatCurrency } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
@@ -29,6 +29,12 @@ function RailCard({ icon: Icon, color, title, children, testId }) {
   );
 }
 
+// A participant type with a single possible category has it preselected (Corporate for an organisation).
+const soleCategory = (type) => {
+  const opts = categoryOptionsFor(type);
+  return opts.length === 1 ? opts[0].value : '';
+};
+
 function FeesOnApproval({ category }) {
   const { isAdmin } = useCurrentUser();
   const admin = isAdmin();
@@ -36,7 +42,7 @@ function FeesOnApproval({ category }) {
   const year = new Date().getFullYear();
 
   if (!category) {
-    return <p className="text-xs text-slate-500 dark:text-slate-400">Choose the membership category in step 4 to see the fees.</p>;
+    return <p className="text-xs text-slate-500 dark:text-slate-400">Select a membership category to see the fees.</p>;
   }
   if (!admin) {
     return (
@@ -83,7 +89,7 @@ function FeesOnApproval({ category }) {
   );
 }
 
-export default function IntakeSideRail({ step, application, existingMode }) {
+export default function IntakeSideRail({ step, application, existingMode, selectedCategory, participantType }) {
   const { can } = useCurrentUser();
   const status = application ? normalizeStatus(application.status) : null;
   const open = status === 'Draft' || status === 'NeedsMoreInformation';
@@ -126,7 +132,7 @@ export default function IntakeSideRail({ step, application, existingMode }) {
       </RailCard>
 
       <RailCard icon={Coins} color="#D9A021" title="Fees on approval" testId="rail-fees">
-        <FeesOnApproval category={application?.categoryApplied} />
+        <FeesOnApproval category={application?.categoryApplied || selectedCategory || soleCategory(participantType)} />
       </RailCard>
 
       <RailCard icon={ArrowRightCircle} color="#2F9E44" title="Next after submit" testId="rail-next">

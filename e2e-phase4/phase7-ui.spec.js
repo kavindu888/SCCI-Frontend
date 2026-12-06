@@ -256,7 +256,7 @@ test('P7a-6: New Intake: mode switch, 3 forms, 5 steps, right column (eligibilit
   await expect(page.getByRole('list', { name: 'Intake progress' }).getByRole('listitem')).toHaveCount(5);
   const rail = page.getByTestId('intake-rail');
   await expect(rail.getByTestId('rail-eligibility')).toContainText('override');
-  await expect(rail.getByTestId('rail-fees')).toContainText('Choose the membership category');
+  await expect(rail.getByTestId('rail-fees')).toContainText('Select a membership category');
   await expect(rail.getByTestId('rail-next')).toContainText('Board');
 
   // Existing mode: same forms, the rail explains the direct save. Back to new.

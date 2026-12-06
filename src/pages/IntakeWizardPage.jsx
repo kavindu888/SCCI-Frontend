@@ -48,6 +48,7 @@ const loadState = () => {
 
 export default function IntakeWizardPage() {
   const [state, setStateRaw] = useState(loadState);
+  const [selectedCategory, setSelectedCategory] = useState(''); // P8-0: live fees follow the chosen category
   const { participant: summary, applicationId, step, maxReached } = state;
   const { isAdmin } = useCurrentUser();
   const existingMode = state.mode === 'existing' && isAdmin();
@@ -80,6 +81,7 @@ export default function IntakeWizardPage() {
 
   const startOver = () => {
     sessionStorage.removeItem(STORAGE_KEY);
+    setSelectedCategory('');
     setStateRaw(EMPTY);
   };
 
@@ -278,7 +280,7 @@ export default function IntakeWizardPage() {
       <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] items-start">
       <div className="space-y-5 lg:order-1 lg:sticky lg:top-16">
         <IntakeStepper current={step} maxReached={maxReached} onGo={goTo} />
-        <IntakeSideRail step={step} application={application} existingMode={existingMode} />
+        <IntakeSideRail step={step} application={application} existingMode={existingMode} selectedCategory={selectedCategory} participantType={participant?.type} />
       </div>
       <div className="min-w-0 space-y-6 lg:order-2">
       {/* Step 1: Participant */}
@@ -351,6 +353,7 @@ export default function IntakeWizardPage() {
           applicationLoading={Boolean(applicationId) && applicationLoading}
           applicationError={applicationError}
           onDrafted={onDrafted}
+          onCategoryChange={setSelectedCategory}
           onNext={() => goTo(4)}
           onBack={() => goTo(2)}
         />
