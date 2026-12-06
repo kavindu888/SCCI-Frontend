@@ -126,3 +126,38 @@ test('P7b-2b: Phase 6b screens: membership details + edit with reason, change hi
   }
   expectNoConsoleErrors(errors);
 });
+
+const ADMIN_TABS = [
+  ['profile', 'Admin Profile & Avatar'],
+  ['security', 'Password & Security Hub'],
+  ['metadata', 'Chamber Institutional Info'],
+  ['signatories', 'Signatures & Chamber Seal'],
+  ['fees', 'Category & Club Fee Matrix'],
+  ['scale', 'Enterprise Scale Thresholds'],
+  ['policy', 'Policies & DB Maintenance'],
+  ['users', 'User Accounts & Roles'],
+];
+
+test('P7b-3: Admin Settings shell: hero, 8 folder tabs (colours, icon tiles, edge arrows)', async ({ page }) => {
+  const errors = await openAs(page, token);
+  await page.goto('/admin/settings');
+  const hero = page.getByTestId('admin-hero');
+  await expect(hero).toContainText('System Governance');
+  expect(await hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-dark.jpg');
+  const colours = ['#2563EB', '#1BA3C6', '#2F9E44', '#D9A021'];
+  for (const [i, [id, label]] of ADMIN_TABS.entries()) {
+    const tab = page.getByTestId(`admin-tab-${id}`);
+    await expect(tab).toHaveText(label);
+    await expect(tab.locator('.folder-tab-icon svg')).toHaveCount(1);
+    expect(await tab.evaluate((el) => el.style.getPropertyValue('--tab-color'))).toBe(colours[i % 4]);
+  }
+  await expect(page.getByTestId('admin-tab-profile')).toHaveClass(/folder-tab-active/);
+  await page.getByRole('button', { name: /Category & Club Fee Matrix/ }).click();
+  await expect(page.getByTestId('admin-tab-fees')).toHaveAttribute('aria-current', 'page');
+
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(page.getByTestId('tabs-arrow-right').or(page.getByTestId('tabs-arrow-left')).first()).toBeVisible();
+  await page.getByTestId('theme-toggle').click();
+  await expect.poll(() => hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-light.jpg');
+  expectNoConsoleErrors(errors);
+});
