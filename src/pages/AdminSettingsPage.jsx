@@ -69,7 +69,9 @@ const CATEGORY_DEFINITIONS = [
   // 3 Main Categories (Strictly 3 Tiers)
   { value: 'IndividualNormal', label: 'Individual (General Membership)', group: 'Category', badge: 'Main Tier' },
   { value: 'Corporate', label: 'Corporate Enterprise', group: 'Category', badge: 'Main Tier' },
+  { value: 'IndividualWomen', label: 'Individual (Women Entrepreneurs)', group: 'Category', badge: 'Main Tier' },
   { value: 'Association', label: 'Trade Association & Guild', group: 'Category', badge: 'Main Tier' },
+  { value: 'ApprovedAssociation', label: 'Approved Trade Association', group: 'Category', badge: 'Main Tier' },
   // 4 Wings / Clubs
   { value: 'YouthBusinessClub', label: 'Youth Business Club', group: 'Club', badge: 'Club Wing' },
   { value: 'WomensWing', label: "Women Entrepreneurs' Wing", group: 'Club', badge: 'Club Wing' },
@@ -160,6 +162,7 @@ export default function AdminSettingsPage() {
   });
 
   const [togglingCategory, setTogglingCategory] = useState(null);
+  const [matrixYear, setMatrixYear] = useState(new Date().getFullYear()); // P8-1: the matrix shows one fee year
 
   // Populate data when loaded
   useEffect(() => {
@@ -306,6 +309,25 @@ export default function AdminSettingsPage() {
   };
 
   // Open Add/Edit Schedule Modal
+  // P8-1: "Set fee" on a Not configured row: the add form with the category and year filled in.
+  const openScheduleModalFor = (category, year) => {
+    setScheduleError('');
+    const def = CATEGORY_DEFINITIONS.find((c) => c.value === category);
+    setScheduleModal({
+      isOpen: true,
+      isEditing: false,
+      category,
+      year,
+      entranceFee: '',
+      annualFee: '',
+      effectiveFrom: '',
+      isActive: true,
+      billingTenure: 'Annual',
+      feeGroup: def?.group || 'Category',
+      reason: '',
+    });
+  };
+
   const openScheduleModal = (item = null) => {
     setScheduleError('');
     if (item) {
@@ -403,9 +425,7 @@ export default function AdminSettingsPage() {
 
   // Fee schedules list (Category fees strictly 3 Main Tiers, Women belongs to Club Wings)
   const allSchedules = feeData?.schedules || data?.feeSettings?.schedules || [];
-  const categorySchedules = allSchedules.filter(
-    (s) => (s.feeGroup === 'Category' || !s.feeGroup) && s.category !== 'IndividualWomen'
-  );
+  const categorySchedules = allSchedules.filter((s) => s.feeGroup === 'Category' || !s.feeGroup);
   const clubSchedules = allSchedules.filter((s) => s.feeGroup === 'Club');
 
   if (isLoading) {
@@ -849,12 +869,78 @@ export default function AdminSettingsPage() {
                     </Button>
                     {showFeeHistory && <div className="mt-3"><HistoryPanel section="Fees" /></div>}
                   </div>
+                  {/* P8-1: every membership category and club as a row for one year; an unset fee shows "Not configured" */}
+                  <div data-testid="fee-matrix">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Fee matrix for {matrixYear}
+                      </h4>
+                      <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Year
+                        <input
+                          type="number"
+                          aria-label="Matrix year"
+                          min={FEE_YEAR_MIN}
+                          max={FEE_YEAR_MAX}
+                          value={matrixYear}
+                          onChange={(e) => setMatrixYear(Number(e.target.value) || new Date().getFullYear())}
+                          className="w-24 rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-mono"
+                        />
+                      </label>
+                    </div>
+                    <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
+                          <tr>
+                            <th className="py-2.5 px-3">Category</th>
+                            <th className="py-2.5 px-3">Entrance</th>
+                            <th className="py-2.5 px-3">Annual</th>
+                            <th className="py-2.5 px-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[color:var(--glass-border)] text-slate-700 dark:text-slate-300">
+                          {CATEGORY_DEFINITIONS.map((def) => {
+                            const item = allSchedules.find((s) => s.category === def.value && Number(s.year) === Number(matrixYear));
+                            return (
+                              <tr key={def.value} data-testid={`fee-matrix-row-${def.value}`}>
+                                <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">{def.label}</td>
+                                {item ? (
+                                  <>
+                                    <td className="py-2.5 px-3 font-semibold tabular-nums">{formatCurrency(item.entranceFee)}</td>
+                                    <td className="py-2.5 px-3 font-semibold tabular-nums text-[#2563EB] dark:text-[#1BA3C6]">
+                                      {formatCurrency(item.annualFee)}
+                                      {item.isActive === false && <Chip tone="grey" className="ml-2">Inactive</Chip>}
+                                    </td>
+                                    <td className="py-2.5 px-3 text-right">
+                                      <Button type="button" variant="ghost" size="sm" onClick={() => openScheduleModal(item)} className="h-7 gap-1 text-xs cursor-pointer">
+                                        <Edit3 className="h-3.5 w-3.5" /> Edit
+                                      </Button>
+                                    </td>
+                                  </>
+                                ) : (
+                                  <>
+                                    <td className="py-2.5 px-3"><Chip tone="amber" data-testid="fee-not-configured-cell">Not configured</Chip></td>
+                                    <td className="py-2.5 px-3"><Chip tone="amber">Not configured</Chip></td>
+                                    <td className="py-2.5 px-3 text-right">
+                                      <Button type="button" variant="outline" size="sm" onClick={() => openScheduleModalFor(def.value, matrixYear)} className="h-7 text-xs cursor-pointer">
+                                        Set fee
+                                      </Button>
+                                    </td>
+                                  </>
+                                )}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                   {/* Category Schedules Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <Building2 className="h-4 w-4 text-slate-500" />
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        1. Chamber Membership Categories (3 Main Tiers)
+                        1. Chamber Membership Categories
                       </h4>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
@@ -930,7 +1016,7 @@ export default function AdminSettingsPage() {
                     <div className="flex items-center gap-2 mb-3">
                       <Sparkles className="h-4 w-4 text-blue-500" />
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        2. Specialized Clubs & Wings (4 Wings)
+                        2. Specialized Clubs & Wings
                       </h4>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
@@ -1088,12 +1174,12 @@ export default function AdminSettingsPage() {
                   }}
                   className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 >
-                  <optgroup label="Chamber Membership Categories (3 Main Tiers)">
+                  <optgroup label="Chamber Membership Categories">
                     {CATEGORY_DEFINITIONS.filter((c) => c.group === 'Category').map((c) => (
                       <option key={c.value} value={c.value}>{c.label}</option>
                     ))}
                   </optgroup>
-                  <optgroup label="Specialized Clubs & Wings (4 Wings)">
+                  <optgroup label="Specialized Clubs & Wings">
                     {CATEGORY_DEFINITIONS.filter((c) => c.group === 'Club').map((c) => (
                       <option key={c.value} value={c.value}>{c.label}</option>
                     ))}

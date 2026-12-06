@@ -46,3 +46,23 @@ test('P8-0: New Intake "Fees on approval" follows the selected category (3 state
   await expect(configured('IndividualWomen') ? fees.getByTestId('fee-entrance') : fees.getByTestId('fee-not-configured')).toBeVisible();
   expectNoConsoleErrors(errors);
 });
+
+test('P8-1: fee matrix lists every category; unset fees show Not configured; Set fee saves like the schedule form', async ({ page }) => {
+  const errors = await openAs(page, token);
+  await page.goto('/admin/settings');
+  await page.getByRole('button', { name: /Category & Club Fee Matrix/ }).click();
+  const matrix = page.getByTestId('fee-matrix');
+  await expect(matrix.locator('tbody tr')).toHaveCount(9);
+  // A far-away random year has no schedule at all: every row says Not configured.
+  await matrix.getByLabel('Matrix year').fill(String(2060 + Math.floor(Math.random() * 39)));
+  await expect(matrix.getByTestId('fee-not-configured-cell')).toHaveCount(9);
+  await expect(matrix.getByTestId('fee-matrix-row-IndividualWomen')).toContainText('Not configured');
+  // Set one: same form and save as the fee schedule; the row then shows the amounts.
+  await matrix.getByTestId('fee-matrix-row-Corporate').getByRole('button', { name: 'Set fee' }).click();
+  await page.getByLabel('Entrance Fee (1-Time) *').fill('4100');
+  await page.getByLabel('Subscription Amount *').fill('2100');
+  await page.getByRole('button', { name: 'Save Fee Schedule' }).click();
+  await expect(matrix.getByTestId('fee-matrix-row-Corporate')).toContainText('4,100');
+  await expect(matrix.getByTestId('fee-not-configured-cell')).toHaveCount(8);
+  expectNoConsoleErrors(errors);
+});
