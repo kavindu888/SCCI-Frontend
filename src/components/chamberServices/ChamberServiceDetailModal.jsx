@@ -6,6 +6,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useAddServiceParticipant, useRemoveServiceParticipant } from '@/hooks/useChamberServices';
 import { useParticipantSearch } from '@/hooks/useParticipants';
 import { formatDate } from '@/lib/formatters';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 export default function ChamberServiceDetailModal({ service, onClose }) {
   const [attaching, setAttaching] = useState(false);
@@ -47,9 +48,9 @@ export default function ChamberServiceDetailModal({ service, onClose }) {
         <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md border border-blue-200 dark:border-blue-900/40 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 font-mono text-xs text-blue-600 dark:text-blue-400 font-semibold">
+              <Chip tone="blue" size="md" className="font-mono">
                 {service.recordingCode}
-              </span>
+              </Chip>
               <span className="rounded-full border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs text-slate-700 dark:text-slate-300">
                 {service.category}
               </span>
@@ -173,7 +174,7 @@ export default function ChamberServiceDetailModal({ service, onClose }) {
                   onClick={() => setSelectedParticipantId(searchParticipant.id)}
                   className={`cursor-pointer rounded-xl p-2.5 text-xs transition-colors border ${
                     selectedParticipantId === searchParticipant.id
-                      ? 'border-blue-500/50 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                      ? chipTone('blue')
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -254,9 +255,9 @@ export default function ChamberServiceDetailModal({ service, onClose }) {
                       <td className="py-2.5 font-semibold text-slate-900 dark:text-white">{sp.participant?.displayName || 'Unknown'}</td>
                       <td className="py-2.5">{sp.participant?.type}</td>
                       <td className="py-2.5">
-                        <span className="rounded-lg bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
+                        <Chip tone="green">
                           {sp.attendanceStatus}
-                        </span>
+                        </Chip>
                       </td>
                       <td className="py-2.5 text-amber-500 font-bold">★ {sp.feedbackRating}/5</td>
                       <td className="py-2.5 text-slate-500 dark:text-slate-400">{sp.remarks || '-'}</td>

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/formatters';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 export default function TrainingProgrammeDetailModal({ programme, onClose }) {
   return (
@@ -10,17 +11,17 @@ export default function TrainingProgrammeDetailModal({ programme, onClose }) {
         <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-md border border-blue-400/30 bg-blue-500/10 px-2 py-0.5 font-mono text-xs text-blue-600 dark:text-blue-400 font-semibold">
+              <Chip tone="blue" size="md" className="font-mono">
                 {programme.programmeCode}
-              </span>
+              </Chip>
               <span className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs text-slate-700 dark:text-slate-300">
                 {programme.category}
               </span>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   programme.status === 'Completed'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                    ? chipTone('green')
+                    : chipTone('blue')
                 }`}
               >
                 {programme.status}

@@ -242,9 +242,9 @@ function ProfileTab({ participant: p }) {
               <div>
                 <span className="text-slate-500 block text-[11px]">Generation &amp; Reciprocal Role:</span>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  <Chip tone="amber">
                     1st Gen
-                  </span>
+                  </Chip>
                   <span className="font-semibold text-blue-600 dark:text-sky-300">
                     {p.parentParticipant.parentRole ? `${p.parentParticipant.parentRole} (1st Gen)` : (p.parentParticipant.relationship || '1st Gen Sponsor')}
                   </span>
@@ -840,10 +840,10 @@ export default function ParticipantDetailPage() {
                               <div className="flex items-center gap-2">
                                 <span>{r.name}</span>
                                 {r.isParticipant && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                                  <Chip tone="green">
                                     <UserCheck className="h-3 w-3" />
                                     Participant (Self)
-                                  </span>
+                                  </Chip>
                                 )}
                               </div>
                             </TableCell>
@@ -1071,9 +1071,9 @@ export default function ParticipantDetailPage() {
                               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                 <ApplicationNumberBadge application={a} />
                                 {idx === 0 && (
-                                  <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
+                                  <Chip tone="blue">
                                     Latest
-                                  </span>
+                                  </Chip>
                                 )}
                               </div>
                             </div>
@@ -1102,9 +1102,9 @@ export default function ParticipantDetailPage() {
                                 </div>
                               )}
                               {eligSteps.length > 1 && (
-                                <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
+                                <Chip tone="blue" className="inline-block">
                                   {eligSteps.length} screenings logged
-                                </span>
+                                </Chip>
                               )}
                             </div>
                           </TableCell>

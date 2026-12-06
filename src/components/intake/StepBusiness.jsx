@@ -18,6 +18,7 @@ import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
 import { PERMISSIONS } from '@/lib/permissions';
+import { Chip } from '@/components/common/Chip';
 
 export default function StepBusiness({ participantId, participant, onNext, onBack }) {
   const { can } = useCurrentUser();
@@ -227,9 +228,9 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
                   {profiles.length > 0 ? 'Add another business profile' : 'Add a business profile'}
                 </h3>
                 {prefilledData && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
+                  <Chip tone="cyan">
                     Pre-filled from {parentRole}'s Business
-                  </span>
+                  </Chip>
                 )}
               </div>
               {is2ndGen && (

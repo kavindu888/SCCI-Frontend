@@ -24,12 +24,13 @@ import { useParticipantList } from '@/hooks/useParticipants';
 import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import { formatDate, humanize } from '@/lib/formatters';
+import { chipTone } from '@/components/common/Chip';
 
 const BASE_WING_CONFIGS = {
   YouthBusinessClub: {
     name: 'Youth Business Club',
-    badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-sky-300 border-blue-200 dark:border-blue-800',
-    iconColor: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800',
+    badgeColor: chipTone('blue'),
+    iconColor: chipTone('blue'),
     topBorder: 'border-t-4 border-t-blue-600 dark:border-t-blue-500',
     icon: Sparkles,
     defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
@@ -38,8 +39,8 @@ const BASE_WING_CONFIGS = {
     name: "Women's Chamber Wing",
     subtitle: 'Female-Led Enterprises & Women Business Leaders Network',
     badge: 'Women Entrepreneurship',
-    badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-    iconColor: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800',
+    badgeColor: chipTone('red'),
+    iconColor: chipTone('red'),
     topBorder: 'border-t-4 border-t-rose-600 dark:border-t-rose-500',
     icon: Award,
     governance: 'Open Wing • Non-members welcome for business coaching & micro-trade credit • Annual Forum Subscription applies.',
@@ -49,8 +50,8 @@ const BASE_WING_CONFIGS = {
     name: 'Life Members Wing',
     subtitle: 'Senior Chamber Council & Accredited Distinguished Veterans',
     badge: 'Senior Council Standing',
-    badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-    iconColor: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+    badgeColor: chipTone('amber'),
+    iconColor: chipTone('amber'),
     topBorder: 'border-t-4 border-t-amber-500',
     icon: ShieldCheck,
     governance: 'Strict 3-Year Continuous Good Standing Rule required • Permanent lifetime chamber voting credentials & advisory roles.',
@@ -60,8 +61,8 @@ const BASE_WING_CONFIGS = {
     name: 'Differently-Abled Business Network',
     subtitle: 'Inclusive Enterprise & Empowered Founders Network',
     badge: 'Inclusive Enterprise',
-    badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-    iconColor: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+    badgeColor: chipTone('green'),
+    iconColor: chipTone('green'),
     topBorder: 'border-t-4 border-t-emerald-500',
     icon: Heart,
     governance: 'Accessible grants, training subsidies, assistive trade tools & subsidized forum participation.',
@@ -103,8 +104,8 @@ export default function WingDirectoryPage() {
       name: humanize(wingType) || 'Specialized Wing Forum',
       subtitle: 'Chamber Specialized Network Directory',
       badge: 'Specialized Forum',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
-      iconColor: 'bg-purple-50 text-purple-600 border-purple-200',
+      badgeColor: chipTone('blue'),
+      iconColor: chipTone('blue'),
       topBorder: 'border-t-4 border-t-purple-600',
       icon: Layers,
       governance: 'Standard Chamber Constitution rules and specialized forum oversight.',
@@ -418,8 +419,8 @@ export default function WingDirectoryPage() {
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         isAlumni
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                          : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                          ? chipTone('amber')
+                          : chipTone('green')
                       }`}
                     >
                       {isAlumni ? 'Alumni Forum' : (p.isMember ? 'Active Member' : 'Active Affiliate')}
@@ -531,8 +532,8 @@ export default function WingDirectoryPage() {
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             enrollment?.isAlumni
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                              ? chipTone('amber')
+                              : chipTone('green')
                           }`}
                         >
                           {enrollment?.isAlumni ? 'Alumni' : 'Active'}

@@ -17,6 +17,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import DualToneDonutChart from './DualToneDonutChart';
+import { chipTone } from '@/components/common/Chip';
 
 // P6-9: the 4 clubs from the metrics service (GET /api/dashboard/analytics `clubs`): current enrolments only, the
 // Women's Wing female only. No fallback numbers: an empty club shows 0.
@@ -114,29 +115,29 @@ export default function WingsGenderAnalytics({ analytics }) {
   const wingThemes = {
     YouthBusinessClub: {
       badge: `Under-${youthMaxAge} Age Rule`,
-      badgeColor: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-sky-300 border-blue-200 dark:border-blue-800',
+      badgeColor: chipTone('blue'),
       iconColor: 'bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800',
       topBorder: 'border-t-2 border-t-[#2563EB] dark:border-t-blue-500',
       governance: `Open Wing • Auto-archiving at age ${youthMaxAge} to Chamber Alumni`,
     },
     WomensWing: {
       badge: 'Women Entrepreneurship',
-      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-      iconColor: 'bg-rose-50 dark:bg-rose-950/40 text-[#C2362F] dark:text-rose-400 border-rose-200 dark:border-rose-800',
+      badgeColor: chipTone('red'),
+      iconColor: ('text-[#C2362F] ' + chipTone('red')),
       topBorder: 'border-t-2 border-t-[#C2362F] dark:border-t-rose-500',
       governance: 'Open Wing • Non-members welcome for business coaching',
     },
     LifeMember: {
       badge: 'Senior Council Standing',
-      badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-      iconColor: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+      badgeColor: chipTone('amber'),
+      iconColor: chipTone('amber'),
       topBorder: 'border-t-2 border-t-[#D9A021]',
       governance: 'Life members of the chamber',
     },
     DifferentlyAbledNetwork: {
       badge: 'Inclusive Enterprise',
-      badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-      iconColor: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#2F9E44] dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+      badgeColor: chipTone('green'),
+      iconColor: ('text-[#2F9E44] ' + chipTone('green')),
       topBorder: 'border-t-2 border-t-[#2F9E44]',
       governance: 'Accessible grants, training subsidies & assistive trade tools',
     },
@@ -148,7 +149,7 @@ export default function WingsGenderAnalytics({ analytics }) {
       title: 'Youth Business Club',
       value: youthWing.total,
       badgeText: `${youthWing.onChamberRoll} on roll (${kpis?.youthPercent ?? 0}%)`,
-      badgeStyle: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-sky-300 border-blue-200 dark:border-blue-800',
+      badgeStyle: chipTone('blue'),
       subtitle: `Ages ${youthSettings?.minAge ?? '…'} to ${youthMaxAge}`,
       footer: `Open Wing • Auto-archiving at age ${youthMaxAge} to Alumni`,
       icon: Sparkles,
@@ -160,11 +161,11 @@ export default function WingsGenderAnalytics({ analytics }) {
       title: "Women's Wing",
       value: womenWing.total,
       badgeText: `${womenWing.onChamberRoll} on roll (${kpis?.womenPercent ?? 0}%)`,
-      badgeStyle: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+      badgeStyle: chipTone('red'),
       subtitle: 'Female participants only',
       footer: 'Open Wing • Business coaching & trade access',
       icon: Award,
-      iconStyle: 'bg-rose-50 dark:bg-rose-950/40 text-[#C2362F] dark:text-rose-400 border-rose-200 dark:border-rose-800',
+      iconStyle: ('text-[#C2362F] ' + chipTone('red')),
       topBorder: 'border-t-2 border-t-[#C2362F] dark:border-t-rose-500',
     },
     {
@@ -172,11 +173,11 @@ export default function WingsGenderAnalytics({ analytics }) {
       title: 'Life Members Wing',
       value: lifeMemberWing.total,
       badgeText: `${lifeMemberWing.onChamberRoll} on roll`,
-      badgeStyle: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+      badgeStyle: chipTone('amber'),
       subtitle: 'Life members',
       footer: 'Current enrolments (exited members not counted)',
       icon: ShieldCheck,
-      iconStyle: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+      iconStyle: chipTone('amber'),
       topBorder: 'border-t-2 border-t-[#D9A021]',
     },
     {
@@ -184,11 +185,11 @@ export default function WingsGenderAnalytics({ analytics }) {
       title: 'Differently-Abled Network',
       value: diffAbledWing.total,
       badgeText: `${diffAbledWing.onChamberRoll} on roll`,
-      badgeStyle: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+      badgeStyle: chipTone('green'),
       subtitle: 'Empowered Founders',
       footer: 'Open Wing • Assistive tech & grants subsidies',
       icon: Heart,
-      iconStyle: 'bg-emerald-50 dark:bg-emerald-950/40 text-[#2F9E44] dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+      iconStyle: ('text-[#2F9E44] ' + chipTone('green')),
       topBorder: 'border-t-2 border-t-[#2F9E44]',
     },
   ];

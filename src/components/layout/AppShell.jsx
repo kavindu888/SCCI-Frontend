@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import Breadcrumbs from './Breadcrumbs';
 import { TrailProvider } from './BreadcrumbTrail';
 import CommandPalette from './CommandPalette';
+import { chipTone } from '@/components/common/Chip';
 
 // ─── Professional Corporate Role & Avatar Configuration ─────────────────────
 function getRoleAvatarConfig(role) {
@@ -44,7 +45,7 @@ function getRoleAvatarConfig(role) {
     return {
       gradient: 'from-[#0f2852] via-[#1e3a8a] to-[#2563eb]',
       ring: 'ring-blue-500/40 dark:ring-blue-400/50',
-      badgeBg: 'bg-blue-900/90 text-blue-200 border-blue-700/60',
+      badgeBg: chipTone('blue'),
       roleIcon: Shield,
       roleDisplay: 'System Administrator',
       emblemColor: 'text-amber-400',
@@ -54,7 +55,7 @@ function getRoleAvatarConfig(role) {
     return {
       gradient: 'from-[#1e1b4b] via-[#312e81] to-[#4338ca]',
       ring: 'ring-indigo-500/40 dark:ring-indigo-400/50',
-      badgeBg: 'bg-indigo-900/90 text-indigo-200 border-indigo-700/60',
+      badgeBg: chipTone('blue'),
       roleIcon: Award,
       roleDisplay: 'Chamber Executive',
       emblemColor: 'text-indigo-300',
@@ -64,7 +65,7 @@ function getRoleAvatarConfig(role) {
     return {
       gradient: 'from-[#064e3b] via-[#047857] to-[#059669]',
       ring: 'ring-emerald-500/40 dark:ring-emerald-400/50',
-      badgeBg: 'bg-emerald-900/90 text-emerald-200 border-emerald-700/60',
+      badgeBg: chipTone('green'),
       roleIcon: CheckCircle2,
       roleDisplay: 'Finance & Compliance',
       emblemColor: 'text-emerald-300',

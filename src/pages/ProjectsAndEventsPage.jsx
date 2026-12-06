@@ -20,6 +20,7 @@ import ProjectAndEventDetailModal from '@/components/projects/ProjectAndEventDet
 import { useProjectsAndEvents, useDeleteProjectAndEvent } from '@/hooks/useProjectsAndEvents';
 import { formatDate } from '@/lib/formatters';
 import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 export default function ProjectsAndEventsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -322,10 +323,10 @@ export default function ProjectsAndEventsPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           p.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            ? chipTone('green')
                             : p.status === 'Completed'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? chipTone('blue')
+                            : chipTone('amber')
                         }`}
                       >
                         {p.status}

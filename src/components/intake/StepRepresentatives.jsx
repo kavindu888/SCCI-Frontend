@@ -12,6 +12,7 @@ import { useAddRepresentative, useDeleteRepresentative } from '@/hooks/usePartic
 import { humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { askConfirm } from '@/components/common/AppDialog';
+import { Chip } from '@/components/common/Chip';
 
 // Step 3 (skippable): representatives and wing enrolments, as many as needed, all inline. Each form remounts after a
 // save so "Add another representative" is just filling the (now blank) form again, with no navigation or reload.
@@ -73,9 +74,9 @@ export default function StepRepresentatives({ participant, onNext, onBack }) {
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800">
+                <Chip tone="cyan">
                   Family Linkage
-                </span>
+                </Chip>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 text-xs">
@@ -83,9 +84,9 @@ export default function StepRepresentatives({ participant, onNext, onBack }) {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">{parentRep.name}</span>
                     <span className="text-slate-500 text-[11px]">({parentRep.designation || 'Representative'})</span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
+                    <Chip tone="blue">
                       {humanize(parentRep.role || 'Director')}
-                    </span>
+                    </Chip>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
                     {parentRep.nic && <span>NIC: <span className="font-mono text-slate-700 dark:text-slate-300">{parentRep.nic}</span></span>}
@@ -188,14 +189,14 @@ export default function StepRepresentatives({ participant, onNext, onBack }) {
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-slate-900 dark:text-white truncate">{r.name}</span>
                             {r.isParticipant && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                              <Chip tone="green">
                                 <UserCheck className="h-3 w-3" />
                                 Participant (Self)
-                              </span>
+                              </Chip>
                             )}
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 border border-blue-200/60 dark:border-blue-900/40">
+                            <Chip tone="blue">
                               {humanize(r.role)}
-                            </span>
+                            </Chip>
                             {r.designation && (
                               <span className="text-xs text-slate-500 dark:text-slate-400">({r.designation})</span>
                             )}
@@ -208,9 +209,9 @@ export default function StepRepresentatives({ participant, onNext, onBack }) {
                               <span>Tel: <span className="text-slate-900 dark:text-slate-200">{r.contactNo}</span></span>
                             )}
                             {r.ownershipPercentage != null && (
-                              <span className="rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 font-medium">
+                              <Chip tone="green">
                                 {r.ownershipPercentage}% Ownership
-                              </span>
+                              </Chip>
                             )}
                             {r.membershipNo && (
                               <span className="text-blue-600 dark:text-cyan-400 font-mono">Proposer: {r.membershipNo}</span>
@@ -269,9 +270,9 @@ export default function StepRepresentatives({ participant, onNext, onBack }) {
                     {reps.length > 0 ? 'Add another representative' : 'Add a representative'}
                   </h4>
                   {prefilledRepData && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
+                    <Chip tone="cyan">
                       Pre-filled from {parentRole}'s Representative
-                    </span>
+                    </Chip>
                   )}
                 </div>
                 {prefilledRepData && (

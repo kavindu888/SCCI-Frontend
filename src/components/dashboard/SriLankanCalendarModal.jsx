@@ -20,6 +20,7 @@ import {
   getHolidayForDate,
 } from '@/lib/sriLankanHolidays';
 import { cn } from '@/lib/utils';
+import { Chip } from '@/components/common/Chip';
 
 const MONTH_NAMES = [
   'January',
@@ -191,13 +192,13 @@ export default function SriLankanCalendarModal({ open, onOpenChange }) {
                   <span className="font-semibold">{nextHoliday.date}</span>
                 </span>
               </div>
-              <span className="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200/60 dark:bg-amber-900/50 text-amber-900 dark:text-amber-300 shrink-0">
+              <Chip tone="amber" className="shrink-0">
                 {nextHoliday.daysRemaining === 0
                   ? 'Today'
                   : nextHoliday.daysRemaining === 1
                   ? 'Tomorrow'
                   : `In ${nextHoliday.daysRemaining} days`}
-              </span>
+              </Chip>
             </div>
           )}
         </div>
@@ -358,9 +359,9 @@ export default function SriLankanCalendarModal({ open, onOpenChange }) {
               <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 shadow-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 rounded">
+                    <Chip tone="amber" className="uppercase tracking-wider">
                       {selectedHoliday.isPoya ? 'Full Moon Poya' : 'Statutory Holiday'}
-                    </span>
+                    </Chip>
                     <h4 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white font-roboto">
                       {selectedHoliday.name}
                     </h4>
@@ -377,19 +378,19 @@ export default function SriLankanCalendarModal({ open, onOpenChange }) {
                 {/* Statutory Applicability Chips */}
                 <div className="mt-3 pt-2.5 border-t border-amber-200/80 dark:border-amber-800/60 flex flex-wrap gap-1.5">
                   {selectedHoliday.isPublic && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800/60">
+                    <Chip tone="green">
                       <Landmark className="h-3 w-3" /> Public / Gov
-                    </span>
+                    </Chip>
                   )}
                   {selectedHoliday.isBank && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-sky-300 border border-blue-300/80 dark:border-blue-800/60">
+                    <Chip tone="blue">
                       <Building className="h-3 w-3" /> Bank
-                    </span>
+                    </Chip>
                   )}
                   {selectedHoliday.isMercantile && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-300/80 dark:border-purple-800/60">
+                    <Chip tone="blue">
                       <Briefcase className="h-3 w-3" /> Mercantile
-                    </span>
+                    </Chip>
                   )}
                 </div>
               </div>
@@ -466,10 +467,10 @@ export default function SriLankanCalendarModal({ open, onOpenChange }) {
                         </div>
 
                         <div className="mt-1.5 flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                          {h.isPublic && <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">Public</span>}
-                          {h.isBank && <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-sky-300">Bank</span>}
-                          {h.isMercantile && <span className="px-1.5 py-0.5 rounded bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300">Mercantile</span>}
-                          {h.isPoya && <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300">Poya</span>}
+                          {h.isPublic && <Chip tone="green">Public</Chip>}
+                          {h.isBank && <Chip tone="blue">Bank</Chip>}
+                          {h.isMercantile && <Chip tone="blue">Mercantile</Chip>}
+                          {h.isPoya && <Chip tone="amber">Poya</Chip>}
                         </div>
                       </div>
                     );

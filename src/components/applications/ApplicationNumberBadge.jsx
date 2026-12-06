@@ -1,4 +1,5 @@
 import { getApplicationTrackingId } from '@/lib/formatters';
+import { chipTone } from '@/components/common/Chip';
 
 /**
  * P6: the number of a membership application. Before Board approval (Draft, Under review, Pending further information,
@@ -16,8 +17,8 @@ export default function ApplicationNumberBadge({ application, size = 'sm' }) {
         size === 'md' ? 'px-2 py-0.5 text-xs' : 'px-1.5 py-0.5 text-[10px]'
       } ${
         isMember
-          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-          : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'
+          ? ('border ' + chipTone('green'))
+          : ('border ' + chipTone('blue'))
       }`}
       title={
         isMember

@@ -24,6 +24,7 @@ import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { omitEmpty } from '@/lib/formatters';
 import { businessProfileSchema } from '@/schemas/businessProfile.schema';
 import { DOCUMENT_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
+import { Chip } from '@/components/common/Chip';
 
 const EMPTY = {
   businessName: '', tradingName: '',
@@ -360,13 +361,13 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
                   Enterprise Scale / Classification
                 </label>
                 {isManualOverride ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                  <Chip tone="amber">
                     <Lock className="h-3 w-3" /> Manual Override Locked
-                  </span>
+                  </Chip>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
+                  <Chip tone="blue">
                     ⚡ Chamber Dynamic Scale
-                  </span>
+                  </Chip>
                 )}
               </div>
 

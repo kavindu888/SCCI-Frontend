@@ -1,3 +1,4 @@
+import { Chip } from '@/components/common/Chip';
 import React from 'react';
 import {
   Award,
@@ -1042,12 +1043,9 @@ export function CategoryDataDisplay({ category, data }) {
                 <dt className="text-slate-500 dark:text-slate-400 font-semibold font-roboto">{humanize(key)}</dt>
                 <dd className="flex flex-wrap gap-1.5 pt-0.5">
                   {value.map((item, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center rounded-md bg-blue-100/70 text-blue-800 dark:bg-blue-900/40 dark:text-sky-300 px-2 py-0.5 text-[11px] font-medium"
-                    >
+                    <Chip key={i} tone="blue">
                       {item}
-                    </span>
+                    </Chip>
                   ))}
                 </dd>
               </div>

@@ -13,6 +13,7 @@ import {
   downloadAssociationExcelTemplate,
   downloadCorporateExcelTemplate,
 } from '@/lib/exportTemplates';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 export default function QuickFormTemplatesWidget() {
   const [downloadingKey, setDownloadingKey] = useState(null);
@@ -36,9 +37,9 @@ export default function QuickFormTemplatesWidget() {
       title: 'Association & Workforce Roster Template',
       format: 'Microsoft Excel Spreadsheet (.xlsx)',
       badge: 'Association Bulk Template',
-      badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
+      badgeColor: chipTone('green'),
       icon: Users,
-      iconColor: 'bg-emerald-50 text-[#2F9E44] dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+      iconColor: ('text-[#2F9E44] ' + chipTone('green')),
       description: 'Blank 9-column Excel roster: Full Name, NIC, Designation, Gender, Phone, Email, Address, DS Division and GN Division. The same columns the roster bulk import reads.',
       features: ['9 columns', 'Blank (header row only)', 'Bulk import column order'],
       fileName: 'SCCI_Association_Member_Roster_Template.xlsx',
@@ -50,7 +51,7 @@ export default function QuickFormTemplatesWidget() {
       title: 'Corporate & Organisation Intake Template',
       format: 'Microsoft Excel Spreadsheet (.xlsx)',
       badge: 'Corporate / Org Template',
-      badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-sky-300 border-blue-300 dark:border-blue-800',
+      badgeColor: chipTone('blue'),
       icon: Building2,
       iconColor: 'bg-blue-50 text-[#2563EB] dark:bg-blue-950/40 dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800',
       description: 'Blank 19-column Excel sheet with the Corporate & Organisation intake fields: registration, legal status, sector, address and divisions, contacts, the representative, employees and turnover.',
@@ -71,9 +72,9 @@ export default function QuickFormTemplatesWidget() {
             <div>
               <h3 className="text-sm font-bold font-roboto text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                 Official Blank Excel Templates &amp; Quick Downloads
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 lowercase">
+                <Chip tone="green" className="lowercase">
                   .xlsx only
-                </span>
+                </Chip>
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Standardized official Microsoft Excel (.xlsx) templates for Trade Associations and Corporate Enterprise onboarding

@@ -19,6 +19,7 @@ import TrainingProgrammeDetailModal from '@/components/training/TrainingProgramm
 import { useTrainingProgrammes, useDeleteTrainingProgramme } from '@/hooks/useTrainingProgrammes';
 import { formatDate } from '@/lib/formatters';
 import { askConfirm } from '@/components/common/AppDialog';
+import { Chip } from '@/components/common/Chip';
 
 export default function TrainingProgrammesPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -237,9 +238,9 @@ export default function TrainingProgrammesPage() {
                       <div className="font-semibold text-slate-900 dark:text-white">
                         {p.completedParticipants} / {p.registeredParticipants}
                       </div>
-                      <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.2 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-200 dark:border-emerald-800/40">
+                      <Chip tone="green">
                         {p.completionRate}%
-                      </span>
+                      </Chip>
                     </td>
                     <td className="py-3 px-4 text-right font-medium text-emerald-600 dark:text-emerald-400">
                       {Number(p.totalIncome || 0).toLocaleString('en-LK')}

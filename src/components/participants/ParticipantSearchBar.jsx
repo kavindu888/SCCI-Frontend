@@ -120,13 +120,10 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
   });
 
   const standing = resolveMembershipStanding(p);
-  // P7b-1: a coloured line per participant type (individual blue, corporate cyan, association green).
-  const typeColor = p.type === 'Individual' ? '#2563EB' : p.type === 'Association' ? '#2F9E44' : '#1BA3C6';
 
   return (
     <li
       data-type={p.type}
-      style={{ boxShadow: `inset 4px 0 0 ${typeColor}` }}
       className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#2563EB]/[0.04] dark:hover:bg-white/[0.04] transition-colors"
     >
       <div className="min-w-0 flex-1">
@@ -583,7 +580,7 @@ export default function ParticipantSearchBar({ onSelect }) {
           </span>
 
           {debouncedSearch && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100/70 text-blue-800 dark:bg-blue-950 dark:text-blue-200 font-medium border border-blue-200 dark:border-blue-800">
+            <Chip tone="blue" size="md">
               Keyword: "{debouncedSearch}"
               <button
                 type="button"
@@ -592,14 +589,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {(rollSector || rollScale) && (
-            <span
-              data-testid="roll-cell-chip"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-900 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800"
-            >
+            <Chip tone="amber" size="md" data-testid="roll-cell-chip">
               Chamber roll: {[rollSector, rollScale].filter(Boolean).join(' / ')}
               <button
                 type="button"
@@ -609,14 +603,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {applicationStatus && (
-            <span
-              data-testid="application-stage-chip"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-900 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800"
-            >
+            <Chip tone="amber" size="md" data-testid="application-stage-chip">
               Application: {APPLICATION_STAGE_LABELS[applicationStatus]}
               <button
                 type="button"
@@ -626,11 +617,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.type !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100/70 text-blue-800 dark:bg-blue-950 dark:text-blue-200 font-medium border border-blue-200 dark:border-blue-800">
+            <Chip tone="blue" size="md">
               Entity: {humanize(filters.type)}
               <button
                 type="button"
@@ -640,11 +631,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.memberStatus !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100/70 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 font-medium border border-emerald-200 dark:border-emerald-800">
+            <Chip tone="green" size="md">
               Standing: {
                 filters.memberStatus === 'Member' ? 'Active Members' :
                 filters.memberStatus === 'RenewalOverdue' ? 'Renewal Overdue' :
@@ -662,13 +653,13 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
 
 
           {filters.wing !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100/70 text-purple-800 dark:bg-purple-950 dark:text-purple-200 font-medium border border-purple-200 dark:border-purple-800">
+            <Chip tone="blue" size="md">
               Wing: {humanize(filters.wing)}
               <button
                 type="button"
@@ -678,11 +669,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.businessCategory !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-100/70 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 font-medium border border-indigo-200 dark:border-indigo-800">
+            <Chip tone="blue" size="md">
               Sector: {filters.businessCategory}
               <button
                 type="button"
@@ -692,11 +683,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.businessScale !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-100/70 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 font-medium border border-indigo-200 dark:border-indigo-800">
+            <Chip tone="blue" size="md">
               Scale: {filters.businessScale}
               <button
                 type="button"
@@ -706,11 +697,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.gender !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-100/70 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200 font-medium border border-cyan-200 dark:border-cyan-800">
+            <Chip tone="cyan" size="md">
               Gender: {filters.gender}
               <button
                 type="button"
@@ -720,11 +711,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.district !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-800 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800">
+            <Chip tone="amber" size="md">
               District: {filters.district}
               <button
                 type="button"
@@ -734,11 +725,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.dsDivision !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-800 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800">
+            <Chip tone="amber" size="md">
               DS: {filters.dsDivision}
               <button
                 type="button"
@@ -748,11 +739,11 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           {filters.gnDivision !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/70 text-amber-800 dark:bg-amber-950 dark:text-amber-200 font-medium border border-amber-200 dark:border-amber-800">
+            <Chip tone="amber" size="md">
               GN: {filters.gnDivision}
               <button
                 type="button"
@@ -762,7 +753,7 @@ export default function ParticipantSearchBar({ onSelect }) {
               >
                 <X className="h-3 w-3" />
               </button>
-            </span>
+            </Chip>
           )}
 
           <button

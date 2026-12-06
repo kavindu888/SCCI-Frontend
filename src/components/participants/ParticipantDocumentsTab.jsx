@@ -18,6 +18,7 @@ import {
   readAsDataUrl,
 } from '@/lib/documentFiles';
 import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 // P5-0: only the BR certificate is required (one per business; a proposed / future venture may add it later).
 // One optional member photo (placeholder avatar when none) and up to 3 optional other documents, each with a typed name.
@@ -34,9 +35,9 @@ export function documentSummaryOf(participant) {
 }
 
 const BADGE = {
-  Attached: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800',
-  Missing: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800',
-  Pending: 'bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-800',
+  Attached: chipTone('green'),
+  Missing: chipTone('amber'),
+  Pending: chipTone('blue'),
   Optional: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
 };
 

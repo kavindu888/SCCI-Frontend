@@ -20,6 +20,7 @@ import ForeignTourDetailModal from '@/components/tours/ForeignTourDetailModal';
 import { useForeignTours, useDeleteForeignTour } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';
 import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 export default function ForeignToursPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -328,8 +329,8 @@ export default function ForeignToursPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           t.approvalStatus === 'Approved'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? chipTone('green')
+                            : chipTone('amber')
                         }`}
                       >
                         {t.approvalStatus}

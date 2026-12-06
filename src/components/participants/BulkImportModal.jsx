@@ -14,6 +14,7 @@ import { useBulkImportParticipants } from '@/hooks/useParticipants';
 import { downloadAssociationExcelTemplate } from '@/lib/exportTemplates';
 import { cn } from '@/lib/utils';
 import { notify } from '@/components/common/AppDialog';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 export default function BulkImportModal({
   isOpen,
@@ -146,9 +147,9 @@ export default function BulkImportModal({
                     {parentParticipant.displayName}
                   </span>
                 </div>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200 font-mono">
+                <Chip tone="blue" className="font-mono">
                   {parentParticipant.identifier}
-                </span>
+                </Chip>
               </div>
             )}
 
@@ -207,7 +208,7 @@ export default function BulkImportModal({
                       className={cn(
                         'px-2 py-0.5 rounded-md text-[10px] font-semibold border',
                         col.includes('*')
-                          ? 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                          ? chipTone('amber')
                           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                       )}
                     >

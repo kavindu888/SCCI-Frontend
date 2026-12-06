@@ -18,6 +18,7 @@ import { individualParticipantSchema } from '@/schemas/individualParticipant.sch
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
+import { Chip } from '@/components/common/Chip';
 
 const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',
@@ -291,9 +292,9 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-slate-900 dark:text-white">{selectedParent.displayName}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <Chip tone="green">
                         {selectedParent.member?.membershipNo ? `Member #${selectedParent.member.membershipNo}` : 'Chamber Participant'}
-                      </span>
+                      </Chip>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       NIC: {selectedParent.identifier} · Contact: {selectedParent.mobile}

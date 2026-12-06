@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateChamberService, useUpdateChamberService } from '@/hooks/useChamberServices';
 import { todayDateOnly } from '@/lib/formatters';
+import { chipTone } from '@/components/common/Chip';
 
 const CATEGORIES = [
   { value: 'Workshop', label: 'Workshop' },
@@ -218,7 +219,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
             type="button"
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-lg px-3 py-1.5 font-medium transition-all ${
-              activeTab === tab.id ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-semibold' : 'text-slate-600 dark:text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              activeTab === tab.id ? ('border font-semibold ' + chipTone('blue')) : 'text-slate-600 dark:text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             {tab.label}

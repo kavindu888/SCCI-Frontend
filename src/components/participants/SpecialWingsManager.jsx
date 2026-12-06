@@ -12,6 +12,7 @@ import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/hooks/useSettings';
 import { askConfirm } from '@/components/common/AppDialog';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 const WING_DEFINITIONS = [
   {
@@ -20,8 +21,8 @@ const WING_DEFINITIONS = [
     shortName: 'Women Wing',
     isOpenWing: true,
     icon: Sparkles,
-    themeColor: 'bg-pink-50 dark:bg-pink-950/40 border-pink-200 dark:border-pink-800 text-pink-600 dark:text-pink-400',
-    badgeVariant: 'bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/40 dark:text-pink-400 dark:border-pink-800',
+    themeColor: chipTone('red'),
+    badgeVariant: chipTone('red'),
     description: 'Empowering female business owners with specialized mentoring, peer networking, and market access.',
   },
   {
@@ -30,8 +31,8 @@ const WING_DEFINITIONS = [
     shortName: 'Youth Club',
     isOpenWing: true,
     icon: Zap,
-    themeColor: 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-sky-400',
-    badgeVariant: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-sky-400 dark:border-blue-800',
+    themeColor: chipTone('blue'),
+    badgeVariant: chipTone('blue'),
     description: 'Accelerating next-generation founders, tech innovators, and young entrepreneurs.',
   },
   {
@@ -40,8 +41,8 @@ const WING_DEFINITIONS = [
     shortName: 'Differently-Abled',
     isOpenWing: true,
     icon: Heart,
-    themeColor: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400',
-    badgeVariant: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
+    themeColor: chipTone('amber'),
+    badgeVariant: chipTone('amber'),
     description: 'Fostering inclusive enterprise growth with assistive support, accessibility resources, and equity advocacy.',
   },
   {
@@ -50,8 +51,8 @@ const WING_DEFINITIONS = [
     shortName: 'Life Member',
     isStrictLifeMember: true,
     icon: Award,
-    themeColor: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400',
-    badgeVariant: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
+    themeColor: chipTone('green'),
+    badgeVariant: chipTone('green'),
     description: 'Distinguished cohort of veteran chamber leaders, lifetime business contributors, and industry stalwarts.',
   },
 ];
@@ -155,7 +156,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
               <div
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
                   isSelected
-                    ? 'border-blue-600/30 dark:border-sky-400/40 bg-blue-600/10 dark:bg-sky-400/20 text-blue-600 dark:text-sky-300'
+                    ? chipTone('blue')
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -213,14 +214,14 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="text-base font-semibold text-slate-900 dark:text-white">{wing.name}</h4>
                     {wing.isOpenWing && (
-                      <span className="inline-flex items-center rounded-full border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-300">
+                      <Chip tone="cyan">
                         Open to Members & Non-Members
-                      </span>
+                      </Chip>
                     )}
                     {wing.isStrictLifeMember && (
-                      <span className="inline-flex items-center rounded-full border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:text-purple-300">
+                      <Chip tone="blue">
                         Strict: Min 3-Year Continuous Active Standing
-                      </span>
+                      </Chip>
                     )}
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl">
@@ -237,9 +238,9 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                       <CheckCircle2 className="h-3.5 w-3.5" /> Enrolled on {formatDate(enrollment.enrolledDate)}
                     </span>
                     {enrollment.isAlumni && (
-                      <span className="inline-flex items-center rounded-full border border-purple-300 bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 px-2.5 py-0.5 text-xs font-bold">
+                      <Chip tone="blue" size="md">
                         Alumni ({enrollment.exitReason || 'Aged Out'})
-                      </span>
+                      </Chip>
                     )}
                     {can(PERMISSIONS.Wing.Enroll) && (
                       <>
@@ -323,11 +324,11 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                           className={cn(
                             'px-2 py-0.5 rounded-full text-[10px] font-bold border',
                             (enrollment.wingData?.wingFeeStatus || 'Paid') === 'Paid' && enrollment.wingData?.wingFeeAmount
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                              ? chipTone('green')
                               : (enrollment.wingData?.wingFeeStatus === 'Pending'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                              ? chipTone('amber')
                               : (enrollment.wingData?.wingFeeStatus === 'Exempt'
-                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-300 dark:border-blue-800'
+                              ? chipTone('blue')
                               : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'))
                           )}
                         >
@@ -384,9 +385,9 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                         <span className="font-bold text-xs text-purple-800 dark:text-purple-300">
                           Wing Alumni / Historical Record
                         </span>
-                        <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50">
+                        <Chip tone="blue">
                           {enrollment.exitReason || 'Aged Out'}
-                        </span>
+                        </Chip>
                       </div>
                       <p className="text-[11px] text-purple-700 dark:text-purple-300">
                         Participant transitioned to Alumni standing on {formatDate(enrollment.exitDate)}. Historical tenure, roles, and chamber activities are permanently archived in the profile.
@@ -579,13 +580,13 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                       </td>
                       <td className="py-2.5 px-3">
                         {isAlumni ? (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                          <Chip tone="blue">
                             Alumni / Archived
-                          </span>
+                          </Chip>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <Chip tone="green">
                             Active Enrolled
-                          </span>
+                          </Chip>
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-[11px]">{formatDate(e.enrolledDate)}</td>

@@ -93,3 +93,6 @@ export function StatusPill({ kind = 'directory', size = 'md', className, childre
 }
 
 export default Chip;
+
+// P8-0b: the same tone classes as a string, for the few places that colour an element by state (ternaries, config maps).
+export const chipTone = (tone = 'grey') => `border ${TONES[tone] || TONES.grey}`;

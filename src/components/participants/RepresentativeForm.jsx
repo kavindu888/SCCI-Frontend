@@ -9,6 +9,7 @@ import { omitEmpty } from '@/lib/formatters';
 import { representativeSchema } from '@/schemas/representative.schema';
 import { UserCheck, UserPlus, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Chip } from '@/components/common/Chip';
 
 export function getParticipantSelfData(participant) {
   if (!participant) return null;
@@ -226,9 +227,9 @@ export default function RepresentativeForm({
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+            <Chip tone="green">
               Auto-Linked Identity
-            </span>
+            </Chip>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">

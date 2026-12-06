@@ -1,3 +1,4 @@
+import { chipTone } from '@/components/common/Chip';
 import { useState } from 'react';
 import { Plus, X, Sparkles, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -56,7 +57,7 @@ export default function ReasonsToJoinInput({ application, editable }) {
             <Badge
               key={r}
               variant="secondary"
-              className="px-3 py-1 text-xs font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-950 dark:text-sky-200 border border-blue-200 dark:border-blue-800 flex items-center gap-1.5 shadow-2xs"
+              className={`${chipTone('blue')} px-3 py-1 text-xs font-medium flex items-center gap-1.5`}
             >
               <span>{r}</span>
               {editable && (

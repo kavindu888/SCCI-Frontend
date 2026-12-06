@@ -18,6 +18,7 @@ import BankAccountForm from './BankAccountForm';
 import StatutoryComplianceForm from './StatutoryComplianceForm';
 import { registrationValue } from '@/lib/codes';
 import { askConfirm } from '@/components/common/AppDialog';
+import { Chip } from '@/components/common/Chip';
 
 function EditBusinessDialog({ participantId, profile }) {
   const [open, setOpen] = useState(false);
@@ -352,9 +353,9 @@ function EditBusinessDialog({ participantId, profile }) {
                   </span>
                 </label>
                 {formData.isManualScaleOverride && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                  <Chip tone="amber">
                     Locked from Auto-Recalculation
-                  </span>
+                  </Chip>
                 )}
               </div>
 
@@ -491,9 +492,9 @@ function ProfileDetails({ participantId, profile, onPreviewDoc }) {
           {profile.brDocumentUrl && (
             <div className="flex items-center gap-2">
               <span className="text-slate-500 font-medium">BR Certificate: </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300">
+              <Chip tone="green">
                 <CheckCircle2 className="h-3 w-3" /> Attached
-              </span>
+              </Chip>
               <Button
                 type="button"
                 size="sm"
@@ -587,9 +588,9 @@ export default function BusinessProfileList({ participantId, profiles }) {
                     {p.businessName || p.tradingName || 'Business Enterprise'}
                   </span>
                   {p.isFamilyBusiness && (
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800">
+                    <Chip tone="cyan">
                       Family Enterprise
-                    </span>
+                    </Chip>
                   )}
                 </div>
                 {p.tradingName && p.tradingName !== p.businessName && (

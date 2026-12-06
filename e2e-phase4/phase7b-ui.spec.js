@@ -15,7 +15,7 @@ test.beforeAll(async ({ playwright }) => {
 const sidebarLink = (page, name) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: new RegExp(`^${name} Accounts`) });
 
-test('P7b-1: Applications: header from the sidebar, quick registration, toolbar, rows with type line and codes', async ({
+test('P7b-1: Applications: header from the sidebar, quick registration, toolbar, rows with codes and no left type line', async ({
   page,
 }) => {
   const draft = await draftApplication(api, { name: `P7b Row ${Date.now().toString().slice(-6)}` });
@@ -36,7 +36,8 @@ test('P7b-1: Applications: header from the sidebar, quick registration, toolbar,
     await page.getByPlaceholder(/Search by Name, NIC/).fill(draft.name);
     const row = page.getByTestId('participant-results-list').getByRole('listitem').filter({ hasText: draft.name });
     await expect(row).toHaveAttribute('data-type', 'Organisation');
-    expect(await row.evaluate((el) => el.style.boxShadow)).toContain('inset');
+    // P8-0c: the coloured left type line was removed (the boards have none).
+    expect(await row.evaluate((el) => el.style.boxShadow)).toBe('');
     await expect(row).toContainText(/SCCI-A-/);
     await expect(row.getByRole('link', { name: 'Open' })).toBeVisible();
 

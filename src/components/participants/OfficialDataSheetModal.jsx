@@ -25,6 +25,7 @@ import { chamberHeading, chamberShortName } from '@/lib/chamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 import { notify } from '@/components/common/AppDialog';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 const formatChamberRoles = (roles) => {
   if (!roles) return '';
@@ -773,9 +774,9 @@ export default function OfficialDataSheetModal({
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                       {participant.displayName}
                     </h2>
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                    <Chip tone="blue">
                       {participant.type}
-                    </span>
+                    </Chip>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     SCCI Code: <span className="font-mono font-semibold">{participant.scciCode || '—'}</span> &bull; {registrationLabel(participant.type)}:{' '}
@@ -788,9 +789,9 @@ export default function OfficialDataSheetModal({
               </div>
 
               <div className="text-right">
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full border border-blue-300 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
+                <Chip tone="blue" size="md">
                   {participant.isMember ? 'Accredited Member' : 'Registered Participant'}
-                </span>
+                </Chip>
               </div>
             </div>
 
@@ -994,9 +995,9 @@ export default function OfficialDataSheetModal({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-bold text-slate-900 dark:text-white">{r.name}</span>
                         {r.isParticipant && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <Chip tone="green">
                             Participant (Self)
-                          </span>
+                          </Chip>
                         )}
                       </div>
                       <span className="text-[11px] text-slate-500">
@@ -1040,7 +1041,7 @@ export default function OfficialDataSheetModal({
                           <span className="font-bold text-purple-900 dark:text-purple-200 text-xs">
                             {humanize(w.wingType)}
                           </span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${w.isAlumni ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300'}`}>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${w.isAlumni ? chipTone('amber') : chipTone('blue')}`}>
                             {w.isAlumni ? 'Alumni Forum' : (w.isActive !== false ? 'Active Member' : 'Inactive')}
                           </span>
                         </div>
@@ -1118,10 +1119,10 @@ export default function OfficialDataSheetModal({
                   <div className="p-3 rounded-lg border border-cyan-500/30 bg-cyan-50/40 dark:bg-cyan-950/20 text-xs space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 flex items-center gap-1">
+                        <Chip tone="cyan" className="flex">
                           <Link2 className="h-3 w-3" />
                           1st Gen Parent / Sponsor
-                        </span>
+                        </Chip>
                         <span className="font-bold text-slate-900 dark:text-white">
                           {parentParticipant.displayName}
                         </span>
@@ -1143,9 +1144,9 @@ export default function OfficialDataSheetModal({
                 {secondGenAffiliates.length > 0 && (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-700 dark:text-blue-300">
+                      <Chip tone="blue">
                         2nd Gen Affiliates &amp; Successors ({secondGenAffiliates.length})
-                      </span>
+                      </Chip>
                       <span className="text-[11px] text-slate-500">Youth Business Club Members</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
@@ -1153,9 +1154,9 @@ export default function OfficialDataSheetModal({
                         <div key={child.id} className="p-2.5 rounded-lg border border-blue-200 dark:border-blue-900/40 bg-blue-50/30 dark:bg-blue-950/20">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-900 dark:text-white">{child.displayName}</span>
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
+                            <Chip tone="blue">
                               {child.relationship || `${child.childRole || 'Affiliate'} (2nd Gen)`}
-                            </span>
+                            </Chip>
                           </div>
                           <div className="text-[11px] text-slate-500 mt-1 space-y-0.5">
                             <div>ID: {child.identifier || '—'} &bull; Phone: {child.mobile || '—'}</div>

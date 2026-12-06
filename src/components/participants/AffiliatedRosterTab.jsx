@@ -24,6 +24,7 @@ import {
   downloadAssociationBlankPdf,
 } from '@/lib/exportTemplates';
 import { notify } from '@/components/common/AppDialog';
+import { Chip } from '@/components/common/Chip';
 
 export default function AffiliatedRosterTab({
   participant,
@@ -73,9 +74,9 @@ export default function AffiliatedRosterTab({
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {participant.type === 'Organisation' ? 'Company Employee & Staff Directory' : 'Affiliated Member Roster'}
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                  <Chip tone="blue" size="md">
                     {roster.length} {participant.type === 'Organisation' ? (roster.length === 1 ? 'Employee' : 'Employees') : (roster.length === 1 ? 'Member' : 'Members')}
-                  </span>
+                  </Chip>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {participant.type === 'Organisation'
@@ -182,9 +183,9 @@ export default function AffiliatedRosterTab({
                       )}
                     </TableCell>
                     <TableCell>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-sky-300 border border-blue-200 dark:border-blue-900/60">
+                      <Chip tone="blue" size="md">
                         {member.designation || 'Staff Member'}
-                      </span>
+                      </Chip>
                     </TableCell>
                     <TableCell className="text-xs text-slate-600 dark:text-slate-400">
                       {member.gender || '—'}

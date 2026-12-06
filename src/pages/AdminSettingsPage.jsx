@@ -58,7 +58,7 @@ import { formatCurrency, formatDate } from '@/lib/formatters';
 import { useChamber } from '@/hooks/useChamber';
 import { useSettingsHistory } from '@/hooks/useSettings';
 import { useQueryClient } from '@tanstack/react-query';
-import { Chip } from '@/components/common/Chip';
+import { Chip, chipTone } from '@/components/common/Chip';
 import { askConfirm } from '@/components/common/AppDialog';
 
 // P6-5: the same fee schedule year range as the API (FeeYears in SCCI-Backend/Services/FeeService.cs).
@@ -890,7 +890,7 @@ export default function AdminSettingsPage() {
                                   onClick={() => handleToggleFee(item.category, item.year)}
                                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
                                     item.isActive !== false
-                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                      ? ('border ' + chipTone('green'))
                                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
@@ -966,7 +966,7 @@ export default function AdminSettingsPage() {
                                   onClick={() => handleToggleFee(item.category, item.year)}
                                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
                                     item.isActive !== false
-                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                      ? ('border ' + chipTone('green'))
                                       : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
                                   }`}
                                 >

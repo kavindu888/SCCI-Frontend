@@ -31,6 +31,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { HistoricalPaymentForm } from '@/components/participants/ExistingMemberPanel';
 import { findFee } from '@/lib/fees';
 import { askConfirm } from '@/components/common/AppDialog';
+import { Chip } from '@/components/common/Chip';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
@@ -547,9 +548,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                 <CreditCard className="h-5 w-5 text-blue-600 dark:text-sky-400" />
                 Member & Affiliate Fee Ledger
               </CardTitle>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
+              <Chip tone="blue" size="md">
                 Tier: {categoryDisplayName}
-              </span>
+              </Chip>
             </div>
             <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Tracks 1-time entrance fees, annual subscriptions, specialized club fees, and legacy historical payments.
@@ -691,9 +692,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                           <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                             <span>{humanize(p.type)}</span>
                             {isEntrance && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
+                              <Chip tone="blue">
                                 1-Time Intake
-                              </span>
+                              </Chip>
                             )}
                             {p.isHistorical && (
                               <span data-testid="historical-payment-chip" className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#D9A021]/15 text-[#8a6410] dark:text-[#f0c766] border border-[#D9A021]/40">
@@ -701,9 +702,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                               </span>
                             )}
                             {p.isLegacy && !p.isHistorical && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                              <Chip tone="amber">
                                 Legacy Settled
-                              </span>
+                              </Chip>
                             )}
                           </div>
                           {p.notes && <div className="text-[10px] text-slate-400 mt-0.5">{p.notes}</div>}

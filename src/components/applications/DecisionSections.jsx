@@ -9,6 +9,7 @@ import { useParticipant, useParticipantList } from '@/hooks/useParticipants';
 import { useNominateProposer } from '@/hooks/useMembershipApplications';
 import { cn } from '@/lib/utils';
 import { smartFormatCase, smartSentenceCase } from '@/lib/smartCase';
+import { Chip } from '@/components/common/Chip';
 
 
 export function Section({ title, description, children, className }) {
@@ -161,9 +162,9 @@ export function ProposerPicker({ application, editable }) {
               </div>
             </div>
             {application.isNonMemberProposer && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
+              <Chip tone="amber">
                 Special Exemption
-              </span>
+              </Chip>
             )}
           </div>
 

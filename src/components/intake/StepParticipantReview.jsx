@@ -25,6 +25,7 @@ import {
   validateSriLankanPhone,
 } from '@/lib/validation';
 import { isSystemCode, registrationValue } from '@/lib/codes';
+import { Chip } from '@/components/common/Chip';
 
 const TITLES = [
   'Mr.',
@@ -236,9 +237,9 @@ export default function StepParticipantReview({
                   <h3 className="font-bold text-base text-slate-900 dark:text-white">
                     {participant.displayName}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
+                  <Chip tone="blue">
                     {humanize(participant.type)}
-                  </span>
+                  </Chip>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                     {participant.scciCode || '—'}
                   </span>
@@ -417,9 +418,9 @@ export default function StepParticipantReview({
                           Linked Parent Sponsor: {participant.parentParticipant.displayName}
                         </span>
                         {participant.parentParticipant.membershipNo && (
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200">
+                          <Chip tone="cyan" className="font-mono">
                             Member #{participant.parentParticipant.membershipNo}
-                          </span>
+                          </Chip>
                         )}
                       </div>
                       <p className="text-[11px] text-cyan-700 dark:text-cyan-300 mt-0.5 font-medium">
@@ -427,9 +428,9 @@ export default function StepParticipantReview({
                       </p>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200 border border-cyan-300 dark:border-cyan-800">
+                  <Chip tone="cyan" size="md">
                     Verified Linkage
-                  </span>
+                  </Chip>
                 </div>
               )}
             </div>

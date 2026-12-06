@@ -18,7 +18,7 @@ import { humanize, formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
 import { DashboardEmpty, DashboardError, DashboardLoading } from './DashboardStates';
-import { Chip } from '@/components/common/Chip';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 // P6-7: the "Awaiting decision" table. One row per open application (Draft, Under review, Pending further
 // information, Committee approved), from GET /api/dashboard/awaiting-decision, the same source as the counts above.
@@ -116,8 +116,8 @@ export default function RecentApplicationsWidget() {
                         title={r.failedRules?.length ? `Not met: ${r.failedRules.join(', ')}` : 'Every eligibility rule is met'}
                         className={
                           r.eligibility === 'Eligible'
-                            ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                            : 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                            ? ('px-1.5 py-0.5 rounded text-[10px] font-bold border ' + chipTone('green'))
+                            : ('px-1.5 py-0.5 rounded text-[10px] font-bold border ' + chipTone('red'))
                         }
                       >
                         {r.eligibility}

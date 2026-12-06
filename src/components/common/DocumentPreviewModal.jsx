@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useChamber } from '@/hooks/useChamber';
 import { chamberHeading } from '@/lib/chamber';
+import { Chip } from '@/components/common/Chip';
 
 export default function DocumentPreviewModal({
   isOpen,
@@ -156,9 +157,9 @@ Verification Date: ${date}`;
             <div>
               <DialogTitle className="text-sm font-bold text-white flex items-center gap-2">
                 {title}
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                <Chip tone="green" className="flex">
                   <ShieldCheck className="h-3 w-3" /> SCCI Verified
-                </span>
+                </Chip>
               </DialogTitle>
               <p className="text-xs text-slate-400 mt-0.5">
                 {participantName} &bull; Ref: <span className="font-mono text-slate-300">{identifier}</span>

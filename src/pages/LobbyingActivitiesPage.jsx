@@ -20,6 +20,7 @@ import LobbyingActivityDetailModal from '@/components/lobbying/LobbyingActivityD
 import { useLobbyingActivities, useDeleteLobbyingActivity } from '@/hooks/useLobbyingActivities';
 import { formatDate } from '@/lib/formatters';
 import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 export default function LobbyingActivitiesPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -315,8 +316,8 @@ export default function LobbyingActivitiesPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           act.approvalStatus === 'Approved'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? chipTone('green')
+                            : chipTone('amber')
                         }`}
                       >
                         {act.approvalStatus}

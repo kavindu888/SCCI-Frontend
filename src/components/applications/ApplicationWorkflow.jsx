@@ -29,6 +29,7 @@ import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { eligibilityFailures, normalizeStatus } from '@/lib/applicationStatus';
 import { Section } from './DecisionSections';
+import { chipTone } from '@/components/common/Chip';
 
 const P = PERMISSIONS.Application;
 
@@ -83,8 +84,8 @@ export function StatusTimeline({ application }) {
           className={cn(
             'flex items-start gap-2 rounded-lg border p-3 text-sm',
             status === 'Rejected'
-              ? 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200'
-              : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200',
+              ? chipTone('red')
+              : chipTone('amber'),
           )}
         >
           {status === 'Rejected' ? <CircleX className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -462,10 +463,10 @@ export function DecisionForm({ application, stage, onDone }) {
                   'inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
                   active
                     ? d.value === 'Approved'
-                      ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-500/15 dark:text-emerald-200'
+                      ? chipTone('green')
                       : d.value === 'NotApproved'
-                        ? 'border-rose-400 bg-rose-50 text-rose-800 dark:border-rose-500/50 dark:bg-rose-500/15 dark:text-rose-200'
-                        : 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-200'
+                        ? chipTone('red')
+                        : chipTone('amber')
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
                 )}
               >

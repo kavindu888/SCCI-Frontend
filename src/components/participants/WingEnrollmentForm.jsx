@@ -10,6 +10,7 @@ import { WING_TYPES } from '@/lib/enums';
 import { formatDate, formatDuration, omitEmpty, todayDateOnly } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { wingEnrollmentSchema } from '@/schemas/wingEnrollment.schema';
+import { Chip, chipTone } from '@/components/common/Chip';
 
 // P4c-3: "Prefer not to say" is always allowed.
 const DISABILITY_TYPES = [
@@ -343,7 +344,7 @@ export default function WingEnrollmentForm({
             className={cn(
               'h-8 w-8 rounded-lg flex items-center justify-center font-bold shrink-0',
               chamberDurationInfo.isMember
-                ? 'bg-emerald-600/15 text-emerald-600 dark:text-emerald-400'
+                ? chipTone('green')
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
             )}
           >
@@ -372,7 +373,7 @@ export default function WingEnrollmentForm({
           className={cn(
             'text-[10px] font-bold px-2 py-0.5 rounded-full border self-start sm:self-auto shrink-0',
             chamberDurationInfo.isMember
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+              ? chipTone('green')
               : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700'
           )}
         >
@@ -384,9 +385,9 @@ export default function WingEnrollmentForm({
       {['YouthBusinessClub', 'WomensWing', 'DifferentlyAbledNetwork'].includes(wingType) && (
         <div className="flex items-center justify-between p-2.5 rounded-lg border border-blue-200 dark:border-blue-900/40 bg-blue-50/40 dark:bg-blue-950/20 text-xs">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+            <Chip tone="blue">
               Open Wing Policy
-            </span>
+            </Chip>
             <span className="text-slate-600 dark:text-slate-400">
               Eligible for both <strong>Active Members</strong> and <strong>Non-Members</strong>.
             </span>
@@ -540,9 +541,9 @@ export default function WingEnrollmentForm({
                 <span className="text-xs font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider">
                   Historical Youth Club Tenure &amp; Exit Record
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800">
+                <Chip tone="blue">
                   Alumni Entry
-                </span>
+                </Chip>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -755,9 +756,9 @@ export default function WingEnrollmentForm({
                   Chamber Historical Membership Standing (Legacy Data Entry)
                 </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800">
+              <Chip tone="blue">
                 Old Member Verification
-              </span>
+              </Chip>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               If enrolling an existing/older Chamber member whose historical records precede this ERP system, enter their historical Chamber Join Date or years of active Chamber membership to satisfy the Life Member tenure requirement.

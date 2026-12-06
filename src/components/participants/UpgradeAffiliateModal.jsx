@@ -16,6 +16,7 @@ import { upgradeToMember } from '@/api/participants.api';
 import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
 import { getDsDivisions } from '@/lib/geographyData';
 import { humanize } from '@/lib/formatters';
+import { Chip } from '@/components/common/Chip';
 
 export default function UpgradeAffiliateModal({ isOpen, onClose, participant, onSuccess }) {
   const navigate = useNavigate();
@@ -146,9 +147,9 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                   Apply for Chamber Membership
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                <Chip tone="cyan">
                   {humanize(enrolledClub)}
-                </span>
+                </Chip>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Starts a membership application from the club record. It goes to Committee and Board; the member number is generated only at Board approval.

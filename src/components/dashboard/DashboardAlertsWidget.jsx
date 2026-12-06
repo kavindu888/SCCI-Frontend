@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate, humanize } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { DashCard, DashboardEmpty } from './DashboardStates';
+import { chipTone } from '@/components/common/Chip';
 
 // P6-10: Alerts & Renewals. Windows come from the settings (Lifecycle.expiryAlertDays, YouthClub.nearAgeOutAlertDays,
 // YouthClub.maxAge) through GET /api/dashboard/analytics; the Grace / Arrears / Pending deactivation counts are the
@@ -11,8 +12,8 @@ import { DashCard, DashboardEmpty } from './DashboardStates';
 
 function AlertCard({ title, value, badge, subtitle, footer, icon: Icon, tone, testId, children }) {
   const tones = {
-    amber: ['border-t-[#D9A021]', 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/80'],
-    rose: ['border-t-[#C2362F] dark:border-t-rose-500', 'bg-rose-50 dark:bg-rose-950/40 text-[#C2362F] dark:text-rose-400 border-rose-200 dark:border-rose-800/80'],
+    amber: ['border-t-[#D9A021]', chipTone('amber')],
+    rose: ['border-t-[#C2362F] dark:border-t-rose-500', ('text-[#C2362F] ' + chipTone('red'))],
     blue: ['border-t-[#2563EB] dark:border-t-blue-500', 'bg-blue-50 dark:bg-blue-950/40 text-[#2563EB] dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800/80'],
     slate: ['border-t-slate-600', 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'],
   }[tone];
