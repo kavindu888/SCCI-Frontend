@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useUpdateConsultationApproval } from '@/hooks/useConsultationAssignments';
 import { formatDate } from '@/lib/formatters';
 import { Chip, chipTone } from '@/components/common/Chip';
+import { useChamber } from '@/hooks/useChamber';
 
 const DIAGNOSTIC_AREAS = [
   { key: 'businessModel', label: 'Business Model' },
@@ -32,7 +33,10 @@ const DIAGNOSTIC_AREAS = [
 export default function ConsultationAssignmentDetailModal({ assignment, onClose }) {
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [approvalStage, setApprovalStage] = useState('ApprovedBy');
-  const [approverName, setApproverName] = useState('CEO / General Manager SCCI');
+  // R1B (D12): the default approver title uses the chamber's short name from the Chamber settings (no hard-coded "SCCI").
+  const { chamber } = useChamber();
+  const [typedApprover, setApproverName] = useState(null);
+  const approverName = typedApprover ?? ['CEO / General Manager', chamber?.shortName || chamber?.name].filter(Boolean).join(' ');
 
   const updateApprovalMutation = useUpdateConsultationApproval(assignment.id, {
     onSuccess: () => setApprovalModalOpen(false),

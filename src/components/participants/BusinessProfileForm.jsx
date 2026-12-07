@@ -280,8 +280,8 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField form={form} name="businessName" label="Business name / Enterprise legal name" placeholder="e.g. Apex Global Exports (Pvt) Ltd" required />
-          <TextField form={form} name="tradingName" label="Display / Trading name (Optional)" placeholder="e.g. Apex Global" />
+          <TextField form={form} name="businessName" maxLength={200} label="Business name / Enterprise legal name" placeholder="e.g. Apex Global Exports (Pvt) Ltd" required />
+          <TextField form={form} name="tradingName" maxLength={200} label="Display / Trading name (Optional)" placeholder="e.g. Apex Global" />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -294,10 +294,10 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           />
           <TextField form={form} name="registrationDate" label="Registration date" type="date" min="1900-01-01" max={today} />
           <TextField form={form} name="establishmentDate" label="Establishment / Commencement date" type="date" min="1900-01-01" max={today} />
-          <TextField form={form} name="websiteUrl" label="Website URL" placeholder="https://example.com" />
+          <TextField form={form} name="websiteUrl" maxLength={250} label="Website URL" placeholder="https://example.com" />
           <SelectField form={form} name="sector" label="Sector / Line of business" options={sectorChoices} />
           <SelectField form={form} name="registrationType" label="Registration type" options={REGISTRATION_TYPES} />
-          <TextField form={form} name="mainProducts" label="Main products / services" placeholder="e.g. Blue sapphires, cut and polished stones" />
+          <TextField form={form} name="mainProducts" maxLength={500} label="Main products / services" placeholder="e.g. Blue sapphires, cut and polished stones" />
           <SelectField
             form={form}
             name="sectorGroup"
@@ -425,7 +425,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           </div>
         </div>
 
-        <TextField form={form} name="registeredAddress" label="Registered / Factory / Office address" />
+        <TextField form={form} name="registeredAddress" maxLength={300} label="Registered / Factory / Office address" />
 
         {/* Mandatory Business Registration (BR) Document Upload - Step 2 */}
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3">

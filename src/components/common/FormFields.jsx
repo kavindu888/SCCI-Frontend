@@ -20,6 +20,22 @@ import {
 
 // Small wrappers so every form reads the same: pass the react-hook-form `form` object and a field name.
 
+/** R1B: "n / max" under a limited text box, shown only when the text is getting long (80% of the limit or more). */
+export function LengthCounter({ id, value, max }) {
+  const length = [...String(value ?? '')].length; // characters, as the server counts them (Sinhala / Tamil exact)
+  if (!max || length < Math.ceil(max * 0.8)) return null;
+  return (
+    <p
+      id={id}
+      data-testid={`${id}`}
+      aria-live="polite"
+      className={`text-[11px] text-right tabular-nums ${length >= max ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}
+    >
+      {length} / {max} characters{length >= max ? ' (limit reached)' : ''}
+    </p>
+  );
+}
+
 export function Field({ label, name, error, required, action, children }) {
   return (
     <div className="space-y-1.5">
@@ -234,12 +250,14 @@ export function TextField({
         min={effectiveMin}
         max={max}
         maxLength={effectiveMaxLength}
+        aria-describedby={maxLength ? `${name}-count` : undefined}
         onKeyDown={handleKeyDown}
         {...registered}
         onChange={handleChange}
         onBlur={handleBlur}
         {...props}
       />
+      {maxLength ? <LengthCounter id={`${name}-count`} value={currentVal} max={maxLength} /> : null}
     </Field>
   );
 }
@@ -253,9 +271,11 @@ export function TextareaField({
   onChange,
   onBlur,
   autoCase = true,
+  maxLength,
   ...props
 }) {
   const registered = form.register(name);
+  const currentVal = form.watch ? form.watch(name) : form.getValues?.(name);
 
   const handleChange = (e) => {
     if (autoCase) {
@@ -295,11 +315,14 @@ export function TextareaField({
     <Field label={label} name={name} required={required} action={action} error={form.formState.errors[name]?.message}>
       <Textarea
         id={name}
+        maxLength={maxLength}
+        aria-describedby={maxLength ? `${name}-count` : undefined}
         {...registered}
         onChange={handleChange}
         onBlur={handleBlur}
         {...props}
       />
+      {maxLength ? <LengthCounter id={`${name}-count`} value={currentVal} max={maxLength} /> : null}
     </Field>
   );
 }

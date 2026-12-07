@@ -10,6 +10,7 @@ import {
   BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
   MAJOR_MARKETS, SERVICES_REQUIRED, cleanDetails,
 } from '@/lib/clientForm';
+import { LengthCounter } from '@/components/common/FormFields';
 import { CheckboxGroup, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
 
 export default function EditParticipantDialog({ participant }) {
@@ -120,11 +121,13 @@ export default function EditParticipantDialog({ participant }) {
               <input
                 type="text"
                 name="displayName"
+                maxLength={200}
                 required
                 value={formData.displayName}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
+              <LengthCounter id="edit-displayName-count" value={formData.displayName} max={200} />
             </div>
 
             <div>
@@ -165,6 +168,7 @@ export default function EditParticipantDialog({ participant }) {
               <input
                 type="email"
                 name="email"
+                maxLength={200}
                 required
                 value={formData.email}
                 onChange={handleChange}
@@ -190,29 +194,31 @@ export default function EditParticipantDialog({ participant }) {
               <input
                 type="text"
                 name="address"
+                maxLength={300}
                 value={formData.address}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
+              <LengthCounter id="edit-address-count" value={formData.address} max={300} />
             </div>
 
             <div>
               <label htmlFor="edit-telephone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Telephone (land line)</label>
-              <input id="edit-telephone" type="text" name="telephone" value={formData.telephone} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+              <input id="edit-telephone" type="text" name="telephone" maxLength={30} value={formData.telephone} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
             </div>
             <div>
               <label htmlFor="edit-website" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Website</label>
-              <input id="edit-website" type="text" name="website" value={formData.website} onChange={handleChange} placeholder="https://" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+              <input id="edit-website" type="text" name="website" maxLength={255} value={formData.website} onChange={handleChange} placeholder="https://" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
             </div>
             <div>
               <label htmlFor="edit-socialMedia" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Social media</label>
-              <input id="edit-socialMedia" type="text" name="socialMedia" value={formData.socialMedia} onChange={handleChange} placeholder="e.g. facebook.com/yourpage" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+              <input id="edit-socialMedia" type="text" name="socialMedia" maxLength={500} value={formData.socialMedia} onChange={handleChange} placeholder="e.g. facebook.com/yourpage" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
             </div>
             {ind && (
               <>
                 <div>
               <label htmlFor="edit-nameWithInitials" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name with initials</label>
-              <input id="edit-nameWithInitials" type="text" name="nameWithInitials" value={formData.nameWithInitials} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+              <input id="edit-nameWithInitials" type="text" name="nameWithInitials" maxLength={150} value={formData.nameWithInitials} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
             </div>
             <div>
               <label htmlFor="edit-dateOfBirth" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Date of birth</label>
@@ -250,6 +256,7 @@ export default function EditParticipantDialog({ participant }) {
                       <input
                         type="text"
                         name="spouseName"
+                        maxLength={150}
                         value={formData.spouseName}
                         onChange={handleChange}
                         className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
@@ -262,6 +269,7 @@ export default function EditParticipantDialog({ participant }) {
                       <input
                         type="text"
                         name="spouseContact"
+                        maxLength={50}
                         maxLength={formData.spouseContact?.startsWith('0') ? 10 : 12}
                         placeholder="0771234567 or +94771234567"
                         value={formData.spouseContact}
@@ -284,6 +292,7 @@ export default function EditParticipantDialog({ participant }) {
                   <input
                     type="text"
                     name="tradingName"
+                    maxLength={200}
                     value={formData.tradingName}
                     onChange={handleChange}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"

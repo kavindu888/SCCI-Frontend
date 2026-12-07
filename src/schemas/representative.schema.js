@@ -5,7 +5,7 @@ import { optionalNumber, optionalSriLankanNic, optionalSriLankanPhone, optionalT
 // Mirrors addRepresentativeSchema on the backend.
 export const representativeSchema = z
   .object({
-    name: z.string().trim().min(1, 'Name is required').max(200),
+    name: z.string().trim().min(1, 'Name is required').max(150),
     designation: optionalText(100),
     contactNo: optionalSriLankanPhone,
     role: z.enum(REPRESENTATIVE_ROLES, { message: 'Select a role' }),
@@ -15,7 +15,7 @@ export const representativeSchema = z
       z.number().min(0, 'Percentage cannot be negative').max(100, 'Percentage cannot exceed 100')
     ),
     address: optionalText(300),
-    email: z.union([z.literal(''), z.string().trim().email('Enter a valid email').max(200)]).optional(),
+    email: z.union([z.literal(''), z.string().trim().email('Enter a valid email').max(150)]).optional(),
     isParticipant: z.boolean().optional(),
   })
   // mirrors DomainRuleError (BR-025) in representative.service.js: Proposer requires membershipNo

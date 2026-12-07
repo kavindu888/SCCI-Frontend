@@ -262,7 +262,7 @@ export default function RepresentativeForm({
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {mode === 'external' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField form={form} name="name" label="Representative Name" required placeholder="e.g. K. A. Suneth Perera" />
+          <TextField form={form} name="name" maxLength={150} label="Representative Name" required placeholder="e.g. K. A. Suneth Perera" />
           <SelectField form={form} name="role" label="Role" options={roles} required />
         </div>
       )}
@@ -271,7 +271,7 @@ export default function RepresentativeForm({
       {mode === 'self' && (
         <div className="grid gap-4 sm:grid-cols-3">
           <SelectField form={form} name="role" label="Chamber Representation Role" options={roles} required />
-          <TextField form={form} name="designation" label="Designation / Title" placeholder="e.g. Owner / Principal Member" />
+          <TextField form={form} name="designation" maxLength={100} label="Designation / Title" placeholder="e.g. Owner / Principal Member" />
           <TextField
             form={form}
             name="ownershipPercentage"
@@ -289,13 +289,13 @@ export default function RepresentativeForm({
       {mode === 'external' && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField form={form} name="designation" label="Designation / Title" placeholder="e.g. Director Operations" />
+            <TextField form={form} name="designation" maxLength={100} label="Designation / Title" placeholder="e.g. Director Operations" />
             <TextField form={form} name="contactNo" label="Contact No." placeholder="+94 77 123 4567" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField form={form} name="nic" label="National Identity Card (NIC)" placeholder="e.g. 198512345678" />
-            <TextField form={form} name="email" label="Email Address" type="email" placeholder="name@example.com" />
+            <TextField form={form} name="email" maxLength={150} label="Email Address" type="email" placeholder="name@example.com" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -309,7 +309,7 @@ export default function RepresentativeForm({
               max="100"
               placeholder="e.g. 50"
             />
-            <TextField form={form} name="address" label="Residential / Official Address" />
+            <TextField form={form} name="address" maxLength={300} label="Residential / Official Address" />
           </div>
 
           {/* Membership no. only exists for proposers (BR-025) */}

@@ -1,3 +1,4 @@
+import { LengthCounter } from '@/components/common/FormFields';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -45,12 +46,13 @@ export function PlainSelect({ label, value, onChange, options, placeholder = 'Se
 }
 
 /** A plain labelled text input bound to a value. */
-export function PlainInput({ label, value, onChange, type = 'text', placeholder, required }) {
+export function PlainInput({ label, value, onChange, type = 'text', placeholder, required, maxLength }) {
   return (
     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
       {label}
       {required && <span className="text-red-500"> *</span>}
-      <input type={type} value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`mt-1 ${inputClass} py-2 text-sm`} />
+      <input type={type} value={value ?? ''} placeholder={placeholder} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} className={`mt-1 ${inputClass} py-2 text-sm`} />
+      {maxLength ? <LengthCounter id={`plain-${String(label).replace(/\W+/g, '-').toLowerCase()}-count`} value={value} max={maxLength} /> : null}
     </label>
   );
 }

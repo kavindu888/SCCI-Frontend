@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { humanize } from '@/lib/formatters';
+import { useSettings } from '@/hooks/useSettings';
 
 const CATEGORY_METADATA = {
   IndividualNormal: {
@@ -119,6 +120,9 @@ function CheckboxGroup({ label, options, selected = [], onChange, columns = 3 })
 
 // ─── Main Dynamic Component ──────────────────────────────────────────────────
 export default function CategorySpecificFormFields({ category, values = {}, onChange }) {
+  // R1B (D10): the wording of the youth age limit follows the Youth Club setting; the stored values stay as they are.
+  const { value: youthSettings } = useSettings('YouthClub');
+  const youthMax = youthSettings?.maxAge ?? 40;
   if (!category) return null;
 
   const meta = CATEGORY_METADATA[category];
@@ -187,7 +191,7 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 <option value="Normal / General Entrepreneur">Normal / General Entrepreneur</option>
-                <option value="Youth Entrepreneur (Below 40 Years)">Youth Entrepreneur (Below 40 Years)</option>
+                <option value="Youth Entrepreneur (Below 40 Years)">{`Youth Entrepreneur (Below ${youthMax} Years)`}</option>
                 <option value="Women Entrepreneur">Women Entrepreneur</option>
                 <option value="Senior Entrepreneur">Senior Entrepreneur</option>
                 <option value="Family Business">Family Business</option>
@@ -443,7 +447,7 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
               >
                 <option value="Below 25 Years">Below 25 Years</option>
                 <option value="25–30 Years">25–30 Years</option>
-                <option value="31–40 Years">31–40 Years</option>
+                <option value="31–40 Years">{`31–${youthMax} Years`}</option>
               </select>
             </div>
             <div>

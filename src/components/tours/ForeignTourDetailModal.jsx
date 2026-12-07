@@ -10,11 +10,15 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateTourApproval } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';
 import { Chip, chipTone } from '@/components/common/Chip';
+import { useChamber } from '@/hooks/useChamber';
 
 export default function ForeignTourDetailModal({ tour, onClose }) {
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [approvalStage, setApprovalStage] = useState('ApprovedBy');
-  const [approverName, setApproverName] = useState('CEO / General Manager SCCI');
+  // R1B (D12): the default approver title uses the chamber's short name from the Chamber settings (no hard-coded "SCCI").
+  const { chamber } = useChamber();
+  const [typedApprover, setApproverName] = useState(null);
+  const approverName = typedApprover ?? ['CEO / General Manager', chamber?.shortName || chamber?.name].filter(Boolean).join(' ');
   const [approvalComments, setApprovalComments] = useState('');
 
   const updateApprovalMutation = useUpdateTourApproval(tour.id, {

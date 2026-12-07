@@ -150,6 +150,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField
           form={form}
           name="displayName"
+          maxLength={200}
           label={isAssociation ? 'Association Display Name / Trading Name' : 'Display Name / Trading Name'}
           placeholder={isAssociation ? 'e.g. Sabaragamuwa Gem Traders Association' : 'e.g. Sabora Holdings'}
           required
@@ -157,6 +158,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField
           form={form}
           name="identifier"
+          maxLength={50}
           label={isAssociation ? 'Association Registration Number' : 'Business Registration Number'}
           placeholder="e.g. PV 123456 (the SCCI code is assigned automatically)"
           required
@@ -164,12 +166,14 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField
           form={form}
           name="registeredName"
+          maxLength={200}
           label={isAssociation ? 'Registered Association / Legal Name' : 'Registered Corporate / Legal Name'}
           required
         />
         <TextField
           form={form}
           name="tradingName"
+          maxLength={200}
           label="Alternate Trading Name / Brand (Optional)"
         />
         <SelectField
@@ -187,6 +191,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           <TextField
             form={form}
             name="associationType"
+            maxLength={50}
             label="Association Type / Category (BR-019)"
             placeholder="e.g. Trade Guild, Sector Council, Merchants Forum"
             required
@@ -209,13 +214,13 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField form={form} name="mobile" label="Official Mobile / Contact" required />
         <TextField form={form} name="telephone" label="Telephone" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
-        <TextField form={form} name="email" label="Official Email" type="email" required />
+        <TextField form={form} name="email" maxLength={200} label="Official Email" type="email" required />
         <GeoFormFields form={form} />
-        <TextField form={form} name="website" label="Website" placeholder="https://" />
-        <TextField form={form} name="socialMedia" label="Social media" placeholder="e.g. linkedin.com/company/..." />
+        <TextField form={form} name="website" maxLength={255} label="Website" placeholder="https://" />
+        <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. linkedin.com/company/..." />
       </div>
 
-      <TextField form={form} name="address" label="Official / Registered Office Address" />
+      <TextField form={form} name="address" maxLength={300} label="Official / Registered Office Address" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -235,11 +240,11 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
       <div data-testid="main-contact" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
         <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Main contact (one person)</p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <PlainInput label="Contact name" value={mainContact.name} onChange={setContact('name')} required />
-          <PlainInput label="Contact designation" value={mainContact.designation} onChange={setContact('designation')} />
+          <PlainInput label="Contact name" maxLength={150} value={mainContact.name} onChange={setContact('name')} required />
+          <PlainInput label="Contact designation" maxLength={100} value={mainContact.designation} onChange={setContact('designation')} />
           <PlainInput label="Contact NIC" value={mainContact.nic} onChange={setContact('nic')} />
           <PlainInput label="Contact mobile" value={mainContact.mobile} onChange={setContact('mobile')} required />
-          <PlainInput label="Contact email" type="email" value={mainContact.email} onChange={setContact('email')} />
+          <PlainInput label="Contact email" type="email" maxLength={150} value={mainContact.email} onChange={setContact('email')} />
           <PlainSelect label="Preferred communication" options={COMMUNICATION_METHODS}
             value={mainContact.preferredCommunication} onChange={setContact('preferredCommunication')} />
         </div>

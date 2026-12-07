@@ -70,6 +70,16 @@ const BASE_WING_CONFIGS = {
   },
 };
 
+// R1B: the same rule as the Dashboard (a "current" enrolment): active, not alumni, no exit date in the past.
+// An exited enrolment is neither counted as Active nor shown as Active.
+const todayIso = () => new Date().toISOString().slice(0, 10);
+function standingOf(enrollment) {
+  if (!enrollment) return 'current';
+  if (enrollment.isAlumni) return 'alumni';
+  if (enrollment.isActive === false || (enrollment.exitDate && enrollment.exitDate <= todayIso())) return 'exited';
+  return 'current';
+}
+
 export default function WingDirectoryPage() {
   const { wingType } = useParams();
   const navigate = useNavigate();
@@ -158,9 +168,9 @@ export default function WingDirectoryPage() {
       // 3. Status match (Active vs Alumni in this wing)
       const enrollment = (p.wingEnrollments || []).find((w) => w.wingType === wingType);
       if (statusFilter === 'ACTIVE') {
-        if (enrollment && enrollment.isAlumni) return false;
+        if (standingOf(enrollment) !== 'current') return false;
       } else if (statusFilter === 'ALUMNI') {
-        if (!enrollment || !enrollment.isAlumni) return false;
+        if (standingOf(enrollment) !== 'alumni') return false;
       }
 
       return true;
@@ -168,12 +178,12 @@ export default function WingDirectoryPage() {
   }, [participants, searchTerm, genderFilter, statusFilter, wingType]);
 
   // Summary counts
-  const totalCount = data?.total ?? participants.length;
+  const standings = participants.map((p) => standingOf((p.wingEnrollments || []).find((w) => w.wingType === wingType)));
+  const alumniCount = standings.filter((s) => s === 'alumni').length;
+  const exitedCount = standings.filter((s) => s === 'exited').length;
+  const totalCount = standings.filter((s) => s === 'current').length; // equals the Dashboard club card
   const maleCount = participants.filter((p) => p.individualProfile?.gender === 'Male').length;
   const femaleCount = participants.filter((p) => p.individualProfile?.gender === 'Female').length;
-  const alumniCount = participants.filter(
-    (p) => (p.wingEnrollments || []).find((w) => w.wingType === wingType)?.isAlumni
-  ).length;
 
   const handleRegisterAffiliate = async (e) => {
     e.preventDefault();
@@ -285,11 +295,16 @@ export default function WingDirectoryPage() {
             <div>
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Standing</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                {totalCount - alumniCount} Active
+                {totalCount} Active
               </span>
               {alumniCount > 0 && (
                 <span className="text-amber-600 dark:text-amber-400 font-bold ml-1.5">
                   &bull; {alumniCount} Alumni
+                </span>
+              )}
+              {exitedCount > 0 && (
+                <span className="text-slate-500 dark:text-slate-400 font-bold ml-1.5">
+                  &bull; {exitedCount} Exited
                 </span>
               )}
             </div>
@@ -405,6 +420,7 @@ export default function WingDirectoryPage() {
           {filteredParticipants.map((p) => {
             const enrollment = (p.wingEnrollments || []).find((w) => w.wingType === wingType);
             const isAlumni = enrollment?.isAlumni;
+            const exited = standingOf(enrollment) === 'exited';
             const primaryBiz = (p.businessProfiles || []).find((b) => b.isPrimary) || (p.businessProfiles || [])[0];
 
             return (
@@ -421,10 +437,12 @@ export default function WingDirectoryPage() {
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         isAlumni
                           ? chipTone('amber')
-                          : chipTone('green')
+                          : exited
+                            ? chipTone('grey')
+                            : chipTone('green')
                       }`}
                     >
-                      {isAlumni ? 'Alumni Forum' : (p.isMember ? 'Active Member' : 'Active Affiliate')}
+                      {isAlumni ? 'Alumni Forum' : exited ? 'Exited' : (p.isMember ? 'Active Member' : 'Active Affiliate')}
                     </span>
                   </div>
 
@@ -534,10 +552,12 @@ export default function WingDirectoryPage() {
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             enrollment?.isAlumni
                               ? chipTone('amber')
-                              : chipTone('green')
+                              : standingOf(enrollment) === 'exited'
+                                ? chipTone('grey')
+                                : chipTone('green')
                           }`}
                         >
-                          {enrollment?.isAlumni ? 'Alumni' : 'Active'}
+                          {enrollment?.isAlumni ? 'Alumni' : standingOf(enrollment) === 'exited' ? 'Exited' : 'Active'}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-right">
@@ -594,6 +614,7 @@ export default function WingDirectoryPage() {
                 <input
                   type="text"
                   required
+                  maxLength={200}
                   value={affiliateForm.displayName}
                   onChange={(e) => setAffiliateForm({ ...affiliateForm, displayName: e.target.value })}
                   placeholder="e.g. Ruwantha Dhanushka Perera"
@@ -623,6 +644,7 @@ export default function WingDirectoryPage() {
                   </label>
                   <input
                     type="text"
+                    maxLength={100}
                     value={affiliateForm.designation}
                     onChange={(e) => setAffiliateForm({ ...affiliateForm, designation: e.target.value })}
                     placeholder="e.g. Youth Affiliate Delegate"
@@ -651,6 +673,7 @@ export default function WingDirectoryPage() {
                   </label>
                   <input
                     type="email"
+                    maxLength={200}
                     value={affiliateForm.email}
                     onChange={(e) => setAffiliateForm({ ...affiliateForm, email: e.target.value })}
                     placeholder="affiliate@domain.lk"

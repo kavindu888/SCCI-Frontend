@@ -64,6 +64,9 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
   const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
   const age = ageFrom(form.watch('dateOfBirth'));
   const maritalStatus = form.watch('maritalStatus');
+  // R1B: the server stores "<title> <full name>" in the 200-character display name, so the box leaves room for the title.
+  const titleValue = (form.watch('title') || '').trim();
+  const nameLimit = 200 - (titleValue ? titleValue.length + 1 : 0);
   const isMarried = maritalStatus === 'Married';
   const today = new Date().toISOString().split('T')[0];
 
@@ -187,9 +190,9 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
       {/* Name and Title Row - Compact Alignment */}
       <div className="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-3 items-start">
         <SelectField form={form} name="title" label="Title" options={TITLES} />
-        <TextField form={form} name="displayName" label="Full name" required />
+        <TextField form={form} name="displayName" maxLength={nameLimit} label="Full name" required />
       </div>
-      <TextField form={form} name="nameWithInitials" label="Name with initials" placeholder="e.g. K. A. Perera" />
+      <TextField form={form} name="nameWithInitials" maxLength={150} label="Name with initials" placeholder="e.g. K. A. Perera" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField form={form} name="nic" label="NIC / Identification" required />
@@ -211,7 +214,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="mobile" label="Mobile number" required />
         <TextField form={form} name="telephone" label="Telephone (land line)" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
-        <TextField form={form} name="email" label="Email address" type="email" required />
+        <TextField form={form} name="email" maxLength={200} label="Email address" type="email" required />
         <GeoFormFields form={form} />
       </div>
 
@@ -456,17 +459,17 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
             Family &amp; Spouse Details
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField form={form} name="spouseName" label="Spouse full name" />
-            <TextField form={form} name="spouseContact" label="Spouse contact no." />
+            <TextField form={form} name="spouseName" maxLength={150} label="Spouse full name" />
+            <TextField form={form} name="spouseContact" maxLength={50} label="Spouse contact no." />
           </div>
         </div>
       )}
 
-      <TextField form={form} name="address" label="Residential / Postal address" />
+      <TextField form={form} name="address" maxLength={300} label="Residential / Postal address" />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField form={form} name="website" label="Website" placeholder="https://" />
-        <TextField form={form} name="socialMedia" label="Social media" placeholder="e.g. facebook.com/yourpage" />
+        <TextField form={form} name="website" maxLength={255} label="Website" placeholder="https://" />
+        <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. facebook.com/yourpage" />
       </div>
 
       {/* P4c-3: categories, challenges, services, communication and committee interests */}
