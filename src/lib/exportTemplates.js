@@ -251,7 +251,7 @@ export function downloadGeneralMemberBlankPdf(chamber = null) {
   y += 5;
   const businessFields = [
     ['Business / Trading Name:', '', 'Business Reg. No (BR):', ''],
-    ['Sector / Category:', '[  ] Manufacturing   [  ] Service   [  ] Trading', 'Enterprise Scale:', '[  ] Small  [  ] Medium  [  ] Large'],
+    ['Sector / Category:', '[  ] Manufacturing   [  ] Service   [  ] Trading', 'Enterprise Scale:', '[  ] Micro  [  ] Small  [  ] Medium  [  ] Large  [  ] Extra Large'],
     ['Registered Business Address:', '', 'Annual Turnover (LKR):', ''],
     ['Number of Employees:', '', 'Website / Social Link:', ''],
   ];

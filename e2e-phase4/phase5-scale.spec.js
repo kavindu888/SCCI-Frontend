@@ -72,7 +72,7 @@ test('P5-5: preview count equals the businesses that change after Confirm; simul
   const version = (await api.get('/settings/Scale')).version;
   const status = await waitForRecalculation(version);
   expect(status.lastChanged).toBe(willChange);
-  await expect(panel.getByTestId('scale-status')).toContainText(`${willChange} business(es) changed tier`);
+  await expect(panel.getByTestId('scale-status')).toContainText(`${willChange} business(es) changed size`);
   const after = Object.fromEntries(status.counts.map((c) => [c.tier, c.count]));
   expect((after.Medium ?? 0) - (before.Medium ?? 0)).toBeGreaterThanOrEqual(1);
 

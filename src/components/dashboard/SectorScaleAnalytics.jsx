@@ -112,7 +112,7 @@ export default function SectorScaleAnalytics({ analytics }) {
           <DashCard title="Trade composition" subtitle="Roll businesses by sector group (Scale settings sector map)">
             <Donut testId="trade-composition" segments={sectors.map((s) => ({ label: s.label, count: s.count }))} centerLabel="Businesses" />
           </DashCard>
-          <DashCard title="Enterprise scale distribution" subtitle="Micro to Extra Large from the scale engine; Unclassified = no turnover or staff count">
+          <DashCard title="Enterprise scale distribution" subtitle="Micro to Extra Large from the scale engine; Unclassified = not enough data (turnover or employees missing)">
             <Bars testId="scale-bars" bars={scales.map((s) => ({ label: s.label, count: s.count }))} />
           </DashCard>
         </div>

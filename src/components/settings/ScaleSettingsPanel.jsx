@@ -108,7 +108,7 @@ function Simulator() {
       {error && <p role="alert" className="text-[11px] text-rose-600">{error}</p>}
       {result && (
         <p data-testid="scale-simulator-result" className="text-xs">
-          <strong>{result.tier ?? 'Not classified'}</strong> · {result.explanation}
+          <strong>{result.tier ?? 'Not enough data'}</strong> · {result.explanation}
         </p>
       )}
     </div>
@@ -125,9 +125,9 @@ function RecalculationStatus({ watching }) {
   return (
     <p data-testid="scale-status" className="text-[11px] text-slate-600 dark:text-slate-400">
       {data.busy
-        ? 'Recalculating business tiers in the background…'
+        ? 'Recalculating business sizes…'
         : data.lastRunAt
-          ? `Last recalculation (rules version ${data.lastVersion}): ${data.lastChanged ?? 0} business(es) changed tier, ${formatDateTime(data.lastRunAt)}.`
+          ? `Last recalculation (rules version ${data.lastVersion}): ${data.lastChanged ?? 0} business(es) changed size, ${formatDateTime(data.lastRunAt)}.`
           : 'No recalculation has run since the server started.'}
       {data.lastError ? ` Last error: ${data.lastError}` : ''}
     </p>
@@ -142,16 +142,16 @@ export default function ScaleSettingsPanel() {
       section="Scale"
       title="Enterprise Scale"
       icon={BarChart3}
-      description="Micro, Small, Medium, Large and Extra Large per sector group. Manual overrides on a business are never changed."
+      description="Micro, Small, Medium, Large and Extra Large per sector group. The size of every business is generated from these rules; a manual size is never changed."
       fields={FIELDS}
       confirmAfterPreview
-      countLabels={{ businessesWillChange: 'Businesses that will change tier' }}
+      countLabels={{ businessesWillChange: 'Businesses that will change size' }}
       warning={(v) => (v?.toBeConfirmed ? 'These are the national SME framework values, to be confirmed by the chamber.' : null)}
       onSaved={() => {
         setWatching(true);
         setTimeout(() => setWatching(false), 20000);
-        queryClient.invalidateQueries({ queryKey: ['scale', 'status'] });
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        // The sizes were recalculated before the save answered: refresh every list and chart that shows a size.
+        queryClient.invalidateQueries();
       }}
     >
       {({ draft, errors, setDraft }) => (

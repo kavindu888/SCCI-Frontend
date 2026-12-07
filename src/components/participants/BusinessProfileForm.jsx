@@ -30,7 +30,7 @@ const EMPTY = {
   businessName: '', tradingName: '',
   businessRegistrationNo: '', registrationDate: '', registeredAddress: '', websiteUrl: '', sector: '', sectorGroup: '',
   applicantEquityPercent: '', annualTurnoverMillions: '', employeeCount: '', sizeCategory: '',
-  isPrimary: true, isFuture: false, isFamilyBusiness: false, isManualScaleOverride: false,
+  isPrimary: true, isFuture: false, isFamilyBusiness: false, isManualScaleOverride: false, scaleOverrideReason: '',
   dsDivision: '', gnDivision: '', establishmentDate: '',
   registrationType: '', mainProducts: '', annualTurnover: '',
   employeesPermanentMale: '', employeesPermanentFemale: '', employeesTemporaryMale: '', employeesTemporaryFemale: '',
@@ -247,6 +247,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
     }
 
     const payload = { ...values };
+    if (!payload.isManualScaleOverride) { delete payload.sizeCategory; delete payload.scaleOverrideReason; }
     if (!payload.sector && payload.sectorGroup && payload.sectorGroup !== 'Other / Custom') {
       payload.sector = payload.sectorGroup;
     }
@@ -362,11 +363,11 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
                 </label>
                 {isManualOverride ? (
                   <Chip tone="amber">
-                    <Lock className="h-3 w-3" /> Manual Override Locked
+                    <Lock className="h-3 w-3" /> Manual
                   </Chip>
                 ) : (
                   <Chip tone="blue">
-                    ⚡ Chamber Dynamic Scale
+                    Automatic
                   </Chip>
                 )}
               </div>
@@ -411,17 +412,30 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
                   </select>
                 </div>
                 <div className="flex items-center text-[10px] text-slate-500 dark:text-slate-400 bg-amber-50/50 dark:bg-amber-950/20 p-2 rounded-lg border border-amber-200/50 dark:border-amber-800/50">
-                  Manual scale overrides remain locked across administrative threshold recalculations until toggled off.
+                  A manual size is not changed by recalculations until it is switched off.
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                    Reason for the manual size <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    data-testid="scale-override-reason"
+                    value={form.watch('scaleOverrideReason') || ''}
+                    onChange={(e) => form.setValue('scaleOverrideReason', e.target.value)}
+                    maxLength={500}
+                    placeholder="Kept in the history with your name and the date"
+                    className="w-full rounded-lg border border-amber-400 dark:border-amber-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                  />
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-between h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/60 text-xs">
                 <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <span className={`h-2.5 w-2.5 rounded-full ${scaleColorDot}`} />
-                  {calculatedScale ? `${calculatedScale} Enterprise` : 'Pending Turnover & Headcount'}
+                  {calculatedScale ? `${calculatedScale} Enterprise` : 'Not enough data'}
                 </span>
                 <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                  {calculatedScale ? 'Auto-Calculated' : 'Awaiting Input'}
+                  {calculatedScale ? 'Calculated by the system' : 'Enter the turnover and the employees'}
                 </span>
               </div>
             )}

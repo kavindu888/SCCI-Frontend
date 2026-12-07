@@ -21,7 +21,7 @@ export const INITIAL_FILTERS = {
   gender: 'All', // 'All' | 'Male' | 'Female'
   wing: 'All', // 'All' | 'WomensWing' | 'YouthBusinessClub' | 'DifferentlyAbledNetwork' | 'LifeMember' | 'multi'
   businessCategory: 'All', // 'All' | 'Manufacturing' | 'Service' | 'Trading'
-  businessScale: 'All', // 'All' | 'Small' | 'Medium' | 'Large' | 'Extra Large'
+  businessScale: 'All', // 'All' | 'Micro' | 'Small' | 'Medium' | 'Large' | 'Extra Large' | 'Not enough data'
   district: 'All', // 'All' | 'Ratnapura' | 'Kegalle'
   dsDivision: 'All',
   gnDivision: 'All',
@@ -311,7 +311,7 @@ export default function UnifiedFilterDrawer({
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-1">
-                {['All', 'Small', 'Medium', 'Large', 'Extra Large'].map((scale) => (
+                {['All', 'Micro', 'Small', 'Medium', 'Large', 'Extra Large', 'Not enough data'].map((scale) => (
                   <button
                     key={scale}
                     type="button"
@@ -323,7 +323,7 @@ export default function UnifiedFilterDrawer({
                         : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     )}
                   >
-                    <span>{scale === 'All' ? 'All Scales' : `${scale} Scale`}</span>
+                    <span>{scale === 'All' ? 'All Scales' : scale === 'Not enough data' ? scale : `${scale} Scale`}</span>
                     {draft.businessScale === scale && <Check className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />}
                   </button>
                 ))}

@@ -287,7 +287,7 @@ export default function OfficialDataSheetModal({
           b.businessName || '—',
           `${registrationValue(b.businessRegistrationNo)}${b.scciCode ? ` / ${b.scciCode}` : ''}`,
           b.sectorGroup || b.sector || '—',
-          b.sizeCategory || 'General',
+          b.sizeCategory || 'Not enough data',
           b.annualTurnover ? Number(b.annualTurnover).toLocaleString() : '—',
           b.employeeCount ? b.employeeCount.toString() : '—',
           `${b.dsDivision || ''} / ${b.gnDivision || ''}`,
@@ -969,7 +969,7 @@ export default function OfficialDataSheetModal({
                         <span className="font-bold text-slate-900 dark:text-white">{b.businessName}</span>
                         <div className="text-[11px] text-slate-500 mt-0.5">
                           BR: {registrationValue(b.businessRegistrationNo)} &bull; {b.scciCode || '—'} &bull; Sector: {b.sectorGroup || b.sector || 'Service'} &bull; Scale:{' '}
-                          <span className="font-semibold text-blue-600 dark:text-sky-400">{b.sizeCategory || 'General'}</span>
+                          <span className="font-semibold text-blue-600 dark:text-sky-400">{b.sizeCategory || 'Not enough data'}</span>
                         </div>
                       </div>
                       <div className="text-right text-[11px] text-slate-500">

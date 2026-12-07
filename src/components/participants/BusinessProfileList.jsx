@@ -12,7 +12,7 @@ import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { downloadDocument } from '@/lib/documentFiles';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDeleteBusinessProfile, useUpdateBusinessProfile } from '@/hooks/useParticipants';
-import { humanize } from '@/lib/formatters';
+import { formatDateTime, humanize } from '@/lib/formatters';
 import { SECTOR_GROUPS } from '@/lib/enums';
 import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
 import { PERMISSIONS } from '@/lib/permissions';
@@ -47,6 +47,7 @@ function EditBusinessDialog({ participantId, profile }) {
     isFamilyBusiness: profile.isFamilyBusiness ?? false,
     sizeCategory: profile.sizeCategory || '',
     isManualScaleOverride: profile.isManualScaleOverride ?? false,
+    scaleOverrideReason: profile.scaleOverrideReason || '',
   });
 
   const [isCustomGn, setIsCustomGn] = useState(() => {
@@ -351,12 +352,12 @@ function EditBusinessDialog({ participantId, profile }) {
                   />
                   <span className="flex items-center gap-1 font-semibold text-xs text-slate-800 dark:text-slate-200">
                     {formData.isManualScaleOverride ? <Lock className="h-3 w-3 text-amber-500" /> : <Unlock className="h-3 w-3 text-slate-400" />}
-                    Lock Scale via Manual Override
+                    Set the size by hand (Manual)
                   </span>
                 </label>
                 {formData.isManualScaleOverride && (
                   <Chip tone="amber">
-                    Locked from Auto-Recalculation
+                    Manual: not changed by recalculation
                   </Chip>
                 )}
               </div>
@@ -379,7 +380,29 @@ function EditBusinessDialog({ participantId, profile }) {
                     <option value="Large">Large</option>
                     <option value="Extra Large">Extra Large</option>
                   </select>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-2 mb-1">
+                    Reason for the manual size <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    name="scaleOverrideReason"
+                    data-testid="scale-override-reason"
+                    value={formData.scaleOverrideReason}
+                    onChange={handleChange}
+                    maxLength={500}
+                    placeholder="Kept in the history with your name and the date"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                  />
+                  {profile.isManualScaleOverride && profile.scaleOverrideBy && (
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      Set by {profile.scaleOverrideBy}{profile.scaleOverrideAt ? ` on ${formatDateTime(profile.scaleOverrideAt)}` : ''}.
+                    </p>
+                  )}
                 </div>
+              )}
+              {!formData.isManualScaleOverride && (
+                <p className="text-[10px] text-slate-500">
+                  Automatic: the size is calculated from the turnover, the employees and the sector with the rules in Admin Settings &gt; Enterprise Scale.
+                </p>
               )}
             </div>
 
@@ -626,14 +649,25 @@ export default function BusinessProfileList({ participantId, profiles }) {
                 )}
               </TableCell>
               <TableCell>
-                <div className="flex items-center gap-1.5">
-                  {p.sizeCategory ? <StatusBadge status={p.sizeCategory} /> : '-'}
+                <div className="flex items-center gap-1.5 flex-wrap" data-testid="business-size">
+                  {p.sizeCategory ? <StatusBadge status={p.sizeCategory} /> : (
+                    <span className="text-[11px] text-slate-500" title="Enter both the annual turnover and the number of employees">Not enough data</span>
+                  )}
                   {p.isManualScaleOverride && (
-                    <span title="Manual Scale Override Locked" className="text-amber-500 inline-flex items-center">
-                      <Lock className="h-3 w-3" />
+                    <span
+                      data-testid="size-manual"
+                      title={`Manual size. Set by ${p.scaleOverrideBy || 'an administrator'}${p.scaleOverrideAt ? ` on ${formatDateTime(p.scaleOverrideAt)}` : ''}. Reason: ${p.scaleOverrideReason || 'not recorded'}`}
+                      className="inline-flex items-center gap-0.5 rounded bg-amber-100 dark:bg-amber-950/40 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                    >
+                      <Lock className="h-3 w-3" /> Manual
                     </span>
                   )}
                 </div>
+                {p.isManualScaleOverride && (
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {p.scaleOverrideBy ? `${p.scaleOverrideBy}` : ''}{p.scaleOverrideAt ? `, ${formatDateTime(p.scaleOverrideAt)}` : ''}{p.scaleOverrideReason ? `: ${p.scaleOverrideReason}` : ''}
+                  </div>
+                )}
               </TableCell>
               <TableCell className="text-right">{p.annualTurnoverMillions ?? '-'}</TableCell>
               <TableCell className="text-right">{p.employeeCount ?? '-'}</TableCell>
