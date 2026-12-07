@@ -26,7 +26,7 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
       value: roll,
       badgeText: `${k.active ?? 0} Active • ${k.grace ?? 0} Grace`,
       subtitle: 'Members in Active or Grace status',
-      footer: `${k.lapsed ?? 0} lapsed (${k.arrears ?? 0} Arrears, ${k.pendingDeactivation ?? 0} pending deactivation, ${k.deactivated ?? 0} deactivated)`,
+      footer: `${k.lapsed ?? 0} lapsed (${k.arrears ?? 0} Arrears, ${k.pendingDeactivation ?? 0} pending deactivation, ${k.deactivated ?? 0} deactivated)${k.toVerify ? `, ${k.toVerify} to verify` : ''}`,
       icon: Users,
     },
     {
@@ -52,7 +52,7 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
     {
       testId: 'women',
       color: '#D9A021',
-      title: 'Women Wing',
+      title: "Women's Wing",
       value: `${k.womenPercent ?? 0}%`,
       badgeText: 'of chamber roll',
       subtitle: "Women's Wing (female members)",

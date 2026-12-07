@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
 import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, CheckCircle2, Eye, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -56,7 +57,8 @@ const PRESET_CHAMBER_ROLES = [
 
 export default function IndividualParticipantForm({ onSuccess, existingMember = false }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
-  const mutation = useRegisterIndividual({ onSuccess });
+  const [joinedDate, setJoinedDate] = useState('');
+  const mutation = useRegisterIndividual({ onSuccess: (p) => onSuccess?.(p, existingMember ? { memberSince: joinedDate } : undefined) });
   // P4c-3: multi-select answers, sent as profileDetails.
   const [details, setDetails] = useState({});
   const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
@@ -153,7 +155,15 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
     }
   };
 
+  // Existing-member mode: the date joined (from the paper file) is asked here once and pre-fills "Member since" in Step 4.
+  const [joinedError, setJoinedError] = useState('');
+  const checkJoined = () => {
+    const problem = existingMember ? joinedDateError(joinedDate) : null;
+    setJoinedError(problem ?? '');
+    return !problem;
+  };
   const handleSubmit = (values) => {
+    if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
     if (selectedRoles.length > 0) {
@@ -173,6 +183,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" noValidate>
+{existingMember && <JoinedDateField value={joinedDate} onChange={setJoinedDate} error={joinedError} />}
       {/* Name and Title Row - Compact Alignment */}
       <div className="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-3 items-start">
         <SelectField form={form} name="title" label="Title" options={TITLES} />
@@ -187,7 +198,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField
           form={form}
           name="dateOfBirth"
-          label="Date of birth (DD/MM/YYYY)"
+          label="Date of birth"
           type="date"
           min="1920-01-01"
           max={today}

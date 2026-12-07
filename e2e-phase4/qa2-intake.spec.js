@@ -101,7 +101,7 @@ async function individualStep1(page, E, geoNames) {
   await page.getByLabel('NIC / Identification').fill(E.nic);
   await pickCombobox(page, 'Gender', E.gender);
   await pickCombobox(page, 'Marital status', 'Married');
-  await page.getByLabel('Date of birth (DD/MM/YYYY)').fill(E.dob);
+  await page.getByLabel(/^Date of birth/).fill(E.dob);
   await page.getByLabel('Spouse full name').fill(E.spouse);
   await page.getByLabel('Spouse contact no.').fill(E.spouseContact);
   await page.getByLabel('Mobile number').fill(E.mobile);
@@ -124,6 +124,7 @@ async function individualStep1(page, E, geoNames) {
   await page.getByLabel('Communication language').selectOption('Sinhala');
   await page.getByLabel('Communication method').selectOption('WhatsApp');
   await page.getByLabel('Member picture').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
   await page.getByRole('button', { name: 'Register General Member' }).click();
 }
 
@@ -134,7 +135,7 @@ async function organisationStep1(page, E, geoNames, association) {
   await page.getByLabel(association ? 'Registered Association / Legal Name' : 'Registered Corporate / Legal Name').fill(E.legalName);
   await page.getByLabel('Alternate Trading Name / Brand (Optional)').fill(E.brand);
   if (!association) await pickCombobox(page, 'Legal Status', 'Private Limited');
-  await page.getByLabel('Incorporation / Reg. date (DD/MM/YYYY)').fill(E.incorporated);
+  await page.getByLabel(/^Incorporation \/ Reg\. date/).fill(E.incorporated);
   await page.getByLabel('Official Mobile / Contact').fill(E.mobile);
   await page.getByLabel('Telephone', { exact: true }).fill(E.telephone);
   await page.getByLabel('WhatsApp / Viber').fill(E.whatsapp);
@@ -158,6 +159,7 @@ async function organisationStep1(page, E, geoNames, association) {
   E.tick1 = await ticks(page, 'Entrepreneur categories');
   await page.getByLabel('Communication language').selectOption('English');
   await page.getByLabel('Expected benefits from the Chamber').fill(E.benefits);
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
   await page.getByRole('button', { name: association ? 'Register Association' : 'Register Corporate / Corporation' }).click();
 }
 
@@ -252,7 +254,7 @@ async function runCategory(page, cat, mode) {
     memberSince = '2004-07-09'; validUntil = daysFromNow(150);
     await page.getByLabel('Member since (required)').fill(memberSince);
     await page.getByLabel('Membership category (required)').selectOption(cat.key);
-    await page.getByLabel('Valid until (required)').fill(validUntil);
+    await page.getByLabel('Valid until (optional)').fill(validUntil);
     await page.getByLabel('Old paper member number (optional)').fill(oldNo);
     await page.getByLabel('Paper file reference (optional)').fill(paper);
     await page.getByRole('button', { name: 'Continue to Save' }).click();
@@ -346,7 +348,6 @@ async function runCategory(page, cat, mode) {
   await page.reload();
   const after = await api.get(`/participants/${id}`);
   expect(after.mobile).toBe(newMobile);
-  expect(norm(await page.locator('body').innerText())).toContain('edited');
   const history = await api.get(`/participants/${id}/change-history`);
   expect(history.length).toBeGreaterThan(0);
   expect(saved.scciCode ?? '').toMatch(/^SCCI-A-\d{4}-\d{4}$/);

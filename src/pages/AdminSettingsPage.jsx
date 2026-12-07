@@ -460,8 +460,10 @@ export default function AdminSettingsPage() {
 
   // Fee schedules list (Category fees strictly 3 Main Tiers, Women belongs to Club Wings)
   const allSchedules = feeData?.schedules || data?.feeSettings?.schedules || [];
-  const categorySchedules = allSchedules.filter((s) => s.feeGroup === 'Category' || !s.feeGroup);
-  const clubSchedules = allSchedules.filter((s) => s.feeGroup === 'Club');
+  // The matrix above shows the chosen year once; the lists below carry only the fees of OTHER years (each fee is shown once).
+  const otherYears = allSchedules.filter((s) => Number(s.year) !== Number(matrixYear));
+  const categorySchedules = otherYears.filter((s) => s.feeGroup === 'Category' || !s.feeGroup);
+  const clubSchedules = otherYears.filter((s) => s.feeGroup === 'Club');
 
   if (isLoading) {
     return (
@@ -636,33 +638,31 @@ export default function AdminSettingsPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Official Contact Mobile *
+                        Official Contact Mobile
                       </label>
                       <div className="relative">
                         <Phone className="absolute left-3 top-3 h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                         <input
                           type="tel"
-                          required
                           value={profileForm.phone}
                           onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                           className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
-                          placeholder="+94 71 234 5678"
+                          placeholder="Not configured"
                         />
                       </div>
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Institutional Email Address *
+                        Institutional Email Address
                       </label>
                       <div className="relative">
                         <Mail className="absolute left-3 top-3 h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                         <input
                           type="email"
-                          required
                           value={profileForm.email}
                           onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
                           className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]"
-                          placeholder="admin@saborachamber.lk"
+                          placeholder="Not configured"
                         />
                       </div>
                     </div>
@@ -1009,12 +1009,12 @@ export default function AdminSettingsPage() {
                       </table>
                     </div>
                   </div>
-                  {/* Category Schedules Section */}
-                  <div>
+                  {/* Category Schedules Section: other years only */}
+                  {categorySchedules.length > 0 && (<div>
                     <div className="flex items-center gap-2 mb-3">
                       <Building2 className="h-4 w-4 text-slate-500" />
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        1. Chamber Membership Categories
+                        Chamber membership categories (other years)
                       </h4>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
@@ -1083,14 +1083,14 @@ export default function AdminSettingsPage() {
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </div>)}
 
-                  {/* Club Schedules Section */}
-                  <div>
+                  {/* Club Schedules Section: other years only */}
+                  {clubSchedules.length > 0 && (<div>
                     <div className="flex items-center gap-2 mb-3">
                       <Sparkles className="h-4 w-4 text-blue-500" />
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        2. Specialized Clubs & Wings
+                        Specialized clubs and wings (other years)
                       </h4>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
@@ -1159,7 +1159,7 @@ export default function AdminSettingsPage() {
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </div>)}
                 </CardContent>
               </Card>
             </div>

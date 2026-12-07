@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, CheckCircle2, Clock, Download, Eye, FileText, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, Building2, CheckCircle2, Clock, Download, Eye, FileText, Plus, Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
@@ -55,8 +55,8 @@ function FilePick({ label, text, accept = DOCUMENT_ACCEPT, onFile, disabled }) {
   return (
     <label
       className={cn(
-        'text-xs font-semibold underline',
-        disabled ? 'text-slate-400 cursor-not-allowed' : 'text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white cursor-pointer',
+        'inline-flex h-7 items-center gap-1 rounded-md p-1 text-xs font-medium transition-colors',
+        disabled ? 'text-slate-400 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer',
       )}
     >
       <input
@@ -71,7 +71,7 @@ function FilePick({ label, text, accept = DOCUMENT_ACCEPT, onFile, disabled }) {
           if (file) onFile(file);
         }}
       />
-      {text}
+      <Upload className="h-3.5 w-3.5" aria-hidden /> {text}
     </label>
   );
 }
@@ -339,9 +339,13 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
             <FileText className="h-4 w-4" aria-hidden /> Other documents
           </h4>
           <span data-testid="other-count" className="text-[11px] text-slate-500">
-            {others.length} of {MAX_OTHER_DOCUMENTS} (optional)
+            {Math.min(others.length, MAX_OTHER_DOCUMENTS)} of {MAX_OTHER_DOCUMENTS} used (optional)
+            {others.length > MAX_OTHER_DOCUMENTS ? `, ${others.length - MAX_OTHER_DOCUMENTS} more kept from before the limit` : ''}
           </span>
         </div>
+        <p data-testid="other-count-note" className="text-[11px] text-slate-500">
+          The limit counts every upload on this list, including the NIC copy and the passport copy. The BR certificate and the photo are not counted.
+        </p>
         {others.length > 0 ? (
           <table data-testid="other-documents-table" className="w-full text-xs">
             <thead className="text-slate-500 text-left">
@@ -395,7 +399,7 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
         {canManage &&
           (atLimit ? (
             <p data-testid="other-limit" className="text-xs text-amber-700 dark:text-amber-300">
-              Up to {MAX_OTHER_DOCUMENTS} other documents can be attached. Remove or replace one to add another.
+              {MAX_OTHER_DOCUMENTS} of {MAX_OTHER_DOCUMENTS} used. Remove or replace one to add another.
             </p>
           ) : (
             <div data-testid="add-other-document" className="flex flex-wrap items-end gap-2 pt-1">

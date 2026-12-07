@@ -1,3 +1,4 @@
+import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
 // P5-1: the fields of each settings section, as the Admin Settings page shows them. Values and limits are checked by
 // the API (per field); min/max here only guide the input.
 
@@ -39,6 +40,14 @@ export const signatoriesWarning = (v) =>
 export const MEMBERSHIP_FIELDS = [
   { path: 'defaultValidityYears', label: 'Membership validity (years)', type: 'number', min: 1, max: 10 },
   { path: 'lifeMemberMinYears', label: 'Years of membership before Life Membership', type: 'number', min: 0, max: 50 },
+  {
+    path: 'sabaragamuwaDistricts',
+    label: 'Sabaragamuwa eligibility districts',
+    type: 'multiselect',
+    options: SRI_LANKA_DISTRICTS,
+    wide: true,
+    help: 'Eligibility rule BR-016 (one year in Sabaragamuwa) counts an applicant from these districts. It is a warning only; it never blocks an application or an existing member.',
+  },
 ];
 
 export const LIFECYCLE_FIELDS = [

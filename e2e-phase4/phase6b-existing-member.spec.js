@@ -35,7 +35,7 @@ async function membershipStep(page, { since, category, validUntil, oldNo, paper 
   await expect(page.getByTestId('existing-membership-step')).toBeVisible();
   await page.getByLabel('Member since (required)').fill(since);
   await page.getByLabel('Membership category (required)').selectOption({ label: category });
-  await page.getByLabel('Valid until (required)').fill(validUntil);
+  await page.getByLabel('Valid until (optional)').fill(validUntil);
   if (oldNo) await page.getByLabel('Old paper member number (optional)').fill(oldNo);
   if (paper) await page.getByLabel('Paper file reference (optional)').fill(paper);
   await page.getByRole('button', { name: 'Continue to Save' }).click();
@@ -60,10 +60,11 @@ test('P6b-1..4: three existing members (General, Corporate, Association) appear 
   await page.getByLabel('Full name').fill(general);
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await pick(page, 'Gender', 'Male');
-  await page.getByLabel('Date of birth (DD/MM/YYYY)').fill('1965-04-12');
+  await page.getByLabel(/^Date of birth/).fill('1965-04-12');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`general${stamp}@example.lk`);
   await pick(page, 'District', 'Ratnapura');
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
   await page.getByRole('button', { name: 'Register General Member' }).click();
   await expect(page.getByTestId('intake-applicant')).toContainText(general, { ignoreCase: true });
   await expect(page.getByTestId('intake-mode-new')).toBeDisabled(); // the mode is fixed for this intake
@@ -94,6 +95,7 @@ test('P6b-1..4: three existing members (General, Corporate, Association) appear 
   await pick(page, 'District', 'Ratnapura');
   await page.getByLabel('Contact name').fill('Corporate Contact');
   await page.getByLabel('Contact mobile').fill('0771234568');
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
   await page.getByRole('button', { name: 'Register Corporate / Corporation' }).click();
   await expect(page.getByTestId('intake-applicant')).toContainText(corporate, { ignoreCase: true });
   ids[corporate] = await wizardParticipantId(page);
@@ -116,6 +118,7 @@ test('P6b-1..4: three existing members (General, Corporate, Association) appear 
   await pick(page, 'District', 'Kegalle');
   await page.getByLabel('Contact name').fill('Association Contact');
   await page.getByLabel('Contact mobile').fill('0771234569');
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
   await page.getByRole('button', { name: 'Register Association' }).click();
   await expect(page.getByTestId('intake-applicant')).toContainText(association, { ignoreCase: true });
   ids[association] = await wizardParticipantId(page);
@@ -180,7 +183,8 @@ test('P6b-1..4: three existing members (General, Corporate, Association) appear 
   await page.getByLabel('NIC / Identification').fill(g.identifier);
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`dup${stamp}@example.lk`);
-  await page.getByLabel('Date of birth (DD/MM/YYYY)').fill('1970-01-01');
+  await page.getByLabel(/^Date of birth/).fill('1970-01-01');
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
   await page.getByRole('button', { name: 'Register General Member' }).click();
   await expect(page.getByTestId('duplicate-link')).toHaveAttribute('href', `/participants/${g.id}`);
 

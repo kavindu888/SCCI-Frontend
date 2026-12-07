@@ -24,7 +24,7 @@ async function registerIndividualInIntake(page, { name }) {
   await page.goto('/intake/new');
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('NIC / Identification').fill(randomNic());
-  await page.getByLabel('Date of birth (DD/MM/YYYY)').fill('1984-05-20');
+  await page.getByLabel(/^Date of birth/).fill('1984-05-20');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`p4b${stamp()}@example.lk`);
   await page.getByRole('button', { name: 'Register General Member' }).last().click();

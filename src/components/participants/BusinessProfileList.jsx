@@ -20,6 +20,7 @@ import BankAccountForm from './BankAccountForm';
 import StatutoryComplianceForm from './StatutoryComplianceForm';
 import { registrationValue } from '@/lib/codes';
 import { askConfirm } from '@/components/common/AppDialog';
+import { REGISTRATION_TYPES } from '@/lib/clientForm';
 import { Chip } from '@/components/common/Chip';
 
 function EditBusinessDialog({ participantId, profile }) {
@@ -49,7 +50,18 @@ function EditBusinessDialog({ participantId, profile }) {
     sizeCategory: profile.sizeCategory || '',
     isManualScaleOverride: profile.isManualScaleOverride ?? false,
     scaleOverrideReason: profile.scaleOverrideReason || '',
+    registrationType: profile.registrationType || '',
+    employeesPermanentMale: profile.employeesPermanentMale ?? '',
+    employeesPermanentFemale: profile.employeesPermanentFemale ?? '',
+    employeesTemporaryMale: profile.employeesTemporaryMale ?? '',
+    employeesTemporaryFemale: profile.employeesTemporaryFemale ?? '',
+    annualTurnover: profile.annualTurnover ?? '',
   });
+  const [numberError, setNumberError] = useState('');
+  const splitKeys = ['employeesPermanentMale', 'employeesPermanentFemale', 'employeesTemporaryMale', 'employeesTemporaryFemale'];
+  const splitFilled = splitKeys.some((k) => formData[k] !== '');
+  const splitTotal = splitKeys.reduce((n, k) => n + (Number(formData[k]) || 0), 0);
+  const exactTurnover = formData.annualTurnover !== '';
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -64,11 +76,19 @@ function EditBusinessDialog({ participantId, profile }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    // The same checks as the registration form: whole numbers of people, no negative amount.
+    const bad = splitKeys.find((k) => formData[k] !== '' && (!Number.isInteger(Number(formData[k])) || Number(formData[k]) < 0));
+    if (bad) return setNumberError('Employee numbers must be whole numbers, zero or more.');
+    if (exactTurnover && Number(formData.annualTurnover) < 0) return setNumberError('The annual turnover cannot be negative.');
+    setNumberError('');
     updateMutation.mutate({
       businessProfileId: profile.id,
       ...formData,
-      annualTurnoverMillions: formData.annualTurnoverMillions === '' ? null : Number(formData.annualTurnoverMillions),
-      employeeCount: formData.employeeCount === '' ? null : Number(formData.employeeCount),
+      annualTurnoverMillions: exactTurnover ? Number(formData.annualTurnover) / 1_000_000 : formData.annualTurnoverMillions === '' ? null : Number(formData.annualTurnoverMillions),
+      employeeCount: splitFilled ? splitTotal : formData.employeeCount === '' ? null : Number(formData.employeeCount),
+      registrationType: formData.registrationType || null,
+      ...Object.fromEntries(splitKeys.map((k) => [k, formData[k] === '' ? null : Number(formData[k])])),
+      annualTurnover: exactTurnover ? Number(formData.annualTurnover) : null,
       applicantEquityPercent: formData.applicantEquityPercent === '' ? null : Number(formData.applicantEquityPercent),
       registrationDate: formData.registrationDate || null,
       establishmentDate: formData.establishmentDate || null,
@@ -177,7 +197,9 @@ function EditBusinessDialog({ participantId, profile }) {
                 type="number"
                 step="0.01"
                 name="annualTurnoverMillions"
-                value={formData.annualTurnoverMillions}
+                value={exactTurnover ? Number(formData.annualTurnover) / 1_000_000 : formData.annualTurnoverMillions}
+                readOnly={exactTurnover}
+                title={exactTurnover ? 'Calculated from the exact annual turnover below' : undefined}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
@@ -190,11 +212,39 @@ function EditBusinessDialog({ participantId, profile }) {
               <input
                 type="number"
                 name="employeeCount"
-                value={formData.employeeCount}
+                value={splitFilled ? splitTotal : formData.employeeCount}
+                readOnly={splitFilled}
+                title={splitFilled ? 'The total of the four numbers below' : undefined}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
+
+            <div>
+              <label htmlFor="biz-edit-registrationType" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Registration type</label>
+              <select id="biz-edit-registrationType" name="registrationType" value={formData.registrationType} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white">
+                <option value="">Select...</option>
+                {REGISTRATION_TYPES.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="biz-edit-annualTurnover" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Annual turnover, exact amount (LKR)</label>
+              <input id="biz-edit-annualTurnover" type="number" step="0.01" min="0" name="annualTurnover" value={formData.annualTurnover} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+
+            <fieldset className="sm:col-span-2 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="biz-edit-employees">
+              <legend className="mb-1 font-semibold text-slate-700 dark:text-slate-300">Employees (permanent / temporary, male / female)</legend>
+              {[['employeesPermanentMale', 'Permanent male'], ['employeesPermanentFemale', 'Permanent female'], ['employeesTemporaryMale', 'Temporary male'], ['employeesTemporaryFemale', 'Temporary female']].map(([k, label]) => (
+                <div key={k}>
+                  <label htmlFor={'biz-edit-' + k} className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                  <input id={'biz-edit-' + k} type="number" min="0" step="1" name={k} value={formData[k]} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                </div>
+              ))}
+            </fieldset>
+            {numberError && <p role="alert" className="sm:col-span-2 text-xs font-semibold text-rose-600">{numberError}</p>}
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">

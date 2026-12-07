@@ -44,7 +44,7 @@ export function formatCurrency(amount) {
 export function formatDate(dateOnly) {
   if (!dateOnly) return '-';
   const [y, m, d] = String(dateOnly).slice(0, 10).split('-').map(Number);
-  return format(new Date(y, m - 1, d), 'dd MMM yyyy');
+  return format(new Date(y, m - 1, d), 'dd/MM/yyyy');
 }
 
 // Full date and time formatting (e.g. "05 Nov 2026, 03:45 PM")
@@ -53,7 +53,7 @@ export function formatDateTime(isoString) {
   try {
     const d = new Date(isoString);
     if (Number.isNaN(d.getTime())) return String(isoString);
-    return format(d, 'dd MMM yyyy, hh:mm a');
+    return format(d, 'dd/MM/yyyy, hh:mm a');
   } catch {
     return String(isoString);
   }

@@ -66,6 +66,23 @@ function Field({ field, value, error, onChange, disabled }) {
         })}
       </select>
     );
+  } else if (field.type === 'multiselect') {
+    const chosen = Array.isArray(value) ? value : [];
+    control = (
+      <div id={id} role="group" aria-label={field.label} data-testid={`multiselect-${field.path}`} className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 lg:grid-cols-5">
+        {field.options.map((o) => (
+          <label key={o} className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={chosen.includes(o)}
+              disabled={disabled}
+              onChange={(e) => onChange(e.target.checked ? [...chosen, o] : chosen.filter((x) => x !== o))}
+            />
+            {o}
+          </label>
+        ))}
+      </div>
+    );
   } else if (field.type === 'number') {
     control = (
       <input

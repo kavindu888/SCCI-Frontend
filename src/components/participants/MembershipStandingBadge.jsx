@@ -27,6 +27,16 @@ function resolveBaseStanding(p) {
         isMember: true,
       };
     }
+    if (key === 'to_verify') {
+      return {
+        key: 'to_verify',
+        label: memNo ? `Member #${memNo}` : 'Member',
+        tag: 'To verify',
+        subText: 'Existing member: the valid-until date is not on the old file',
+        color: 'amber',
+        isMember: true,
+      };
+    }
     if (key === 'renewal_overdue') {
       return {
         key: 'renewal_overdue',
@@ -145,6 +155,7 @@ function pillFor(standing, p) {
   switch (standing.key) {
     case 'active_member': return { pillKind: 'member', pillText: standing.label };
     case 'renewal_overdue': return { pillKind: 'overdue', pillText: `${standing.label} · Overdue` };
+    case 'to_verify': return { pillKind: 'overdue', pillText: `${standing.label} · To verify` };
     case 'club_affiliate': return { pillKind: 'affiliate', pillText: 'Club Affiliate' };
     case 'application_pending':
       if (standing.label === 'Application Not Submitted') return { pillKind: 'inReview', pillText: 'Application · Draft' };
@@ -191,6 +202,8 @@ export function resolveAccountState(p) {
   switch (standing.key) {
     case 'active_member':
       return { key: 'active_member', text: 'Active member', detail: `Membership${suffix} in good standing.`, color: 'emerald', standing };
+    case 'to_verify':
+      return { key: 'to_verify', text: 'Active member · to verify', detail: `Membership${suffix}: the valid-until date is not known. Enter it from the old file to set the standing.`, color: 'amber', standing };
     case 'renewal_overdue': {
       // P5-3: the text follows the member status the lifecycle engine keeps (Grace, Arrears, Pending deactivation).
       const status = (p?.member || p?.Member)?.status;

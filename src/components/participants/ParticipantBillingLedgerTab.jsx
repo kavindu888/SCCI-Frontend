@@ -39,7 +39,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   // P6b-3: Admin adds past payments from the paper file; no opening-balance invoice for an existing member.
   const { isAdmin } = useCurrentUser();
   const historical = participant?.entryMode === 'Historical';
-  const canAddHistorical = isAdmin() && member && member.role === 'Member';
+  const canAddHistorical = isAdmin() && member && member.role === 'Member' && participant?.entryMode === 'Historical';
   const [showHistorical, setShowHistorical] = useState(false);
 
   // Always fetch fresh fee settings from Admin Settings
@@ -569,37 +569,25 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
               </LoadingButton>
             )}
 
-            {canAddHistorical && (
+            {/* One clear action. An existing (paper-file) member records a historical payment; everyone else opens the payment dialog. */}
+            {canAddHistorical ? (
               <Button
                 type="button"
-                variant="outline"
                 onClick={() => setShowHistorical((v) => !v)}
                 data-testid="add-historical-payment"
-                className="rounded-xl text-xs font-semibold border-[#D9A021]/50 text-[#8a6410] dark:text-[#f0c766] hover:bg-[#D9A021]/10 flex items-center gap-1.5 cursor-pointer"
+                className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
               >
-                <History className="h-3.5 w-3.5" /> + Historical payment
+                <Plus className="h-3.5 w-3.5" /> Record payment
               </Button>
-            )}
-            {member && (
-              <>
-                {/* Unified Record Payment Button */}
-                <Button
-                  type="button"
-                  onClick={() => openUnifiedPaymentModal('legacy')}
-                  variant="outline"
-                  className="rounded-xl text-xs font-semibold border-amber-300 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <History className="h-3.5 w-3.5" /> + Past / Legacy Payment
-                </Button>
-
-                <Button
-                  type="button"
-                  onClick={() => openUnifiedPaymentModal('upcoming')}
-                  className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" /> + Issue New Fee / Bill
-                </Button>
-              </>
+            ) : member && (
+              <Button
+                type="button"
+                onClick={() => openUnifiedPaymentModal('upcoming')}
+                data-testid="record-payment"
+                className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Record payment
+              </Button>
             )}
           </div>
         </CardHeader>
@@ -785,7 +773,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   ) : (
                     <>
                       <Plus className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-                      Issue New Fee or Record Payment
+                      Record payment
                     </>
                   )}
                 </h3>

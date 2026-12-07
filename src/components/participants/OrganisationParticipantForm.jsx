@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import { useZodForm } from '@/hooks/useZodForm';
@@ -62,7 +63,8 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
   };
 
   const form = useZodForm(organisationParticipantSchema, initialValues);
-  const mutation = useRegisterOrganisation({ onSuccess });
+  const [joinedDate, setJoinedDate] = useState('');
+  const mutation = useRegisterOrganisation({});
 
   const [mainContact, setMainContact] = useState(EMPTY_CONTACT);
   const [directors, setDirectors] = useState([]);
@@ -84,7 +86,15 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
     if (!showAssociationType) form.setValue('associationType', '');
   }, [showAssociationType, form]);
 
+  // Existing-member mode: the date joined (from the paper file) is asked here once and pre-fills "Member since" in Step 4.
+  const [joinedError, setJoinedError] = useState('');
+  const checkJoined = () => {
+    const problem = existingMember ? joinedDateError(joinedDate) : null;
+    setJoinedError(problem ?? '');
+    return !problem;
+  };
   const submit = async (values) => {
+    if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (!showAssociationType) delete payload.associationType;
     payload.entityType = isAssociation ? 'Association' : entityType;
@@ -128,13 +138,14 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
             setIsUploadingRoster(false);
           }
         }
-        if (onSuccess) onSuccess(createdOrg);
+        if (onSuccess) onSuccess(createdOrg, existingMember ? { memberSince: joinedDate } : undefined);
       },
     });
   };
 
   return (
     <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
+      {existingMember && <JoinedDateField value={joinedDate} onChange={setJoinedDate} error={joinedError} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           form={form}
@@ -190,7 +201,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField
           form={form}
           name="incorporationDate"
-          label="Incorporation / Reg. date (DD/MM/YYYY)"
+          label="Incorporation / Reg. date"
           type="date"
           min="1850-01-01"
           max={today}

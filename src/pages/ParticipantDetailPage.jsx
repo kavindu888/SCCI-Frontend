@@ -421,11 +421,11 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
             <InfoItem label="Membership No.">{member.membershipNo}</InfoItem>
             <InfoItem label="Category">{categoryLabel(member.category)}</InfoItem>
             <InfoItem label="Role">{member.role || 'Member'}</InfoItem>
-            <InfoItem label="Joined Date">{formatDate(member.joinDate)}</InfoItem>
+            <InfoItem label="Member since">{formatDate(member.joinDate)}</InfoItem>
             <InfoItem label="Status">{resolveAccountState(participant).text}</InfoItem>
             <InfoItem label="Valid Until">
               <span className={cn('font-semibold', member.validUntil && new Date(member.validUntil) < new Date() ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
-                {member.validUntil ? formatDate(member.validUntil) : 'Continuous / Not Set'}
+                {member.validUntil ? formatDate(member.validUntil) : member.status === 'ToVerify' ? 'Unknown' : 'Continuous / Not Set'}
               </span>
             </InfoItem>
             <InfoItem label="Validity Tenure">
@@ -446,6 +446,12 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               </span>
             </InfoItem>
           </dl>
+
+          {member.status === 'ToVerify' && (
+            <p data-testid="to-verify-hint" role="note" className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+              Unknown / To verify: the old paper file does not show a valid-until date, so the standing is not known. Check the file and enter the date under Existing member details; the status is then set from it.
+            </p>
+          )}
 
           {isHistoricalEntry(participant) && <ExistingMemberDetails key={member.updatedAt} participant={participant} member={member} />}
 

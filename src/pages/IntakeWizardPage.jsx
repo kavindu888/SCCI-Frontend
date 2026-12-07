@@ -151,12 +151,14 @@ export default function IntakeWizardPage() {
     }
   }, [participantError, summary?.id]);
 
-  const onParticipantDone = (p) =>
-    setState({
+  // extra.memberSince: the joined date asked in Step 1 (existing-member mode) pre-fills "Member since" in Step 4.
+  const onParticipantDone = (p, extra) =>
+    setState((prev) => ({
       participant: { id: p.id, displayName: p.displayName, type: p.type, identifier: p.identifier, scciCode: p.scciCode },
       step: 1,
       maxReached: 1,
-    });
+      ...(extra?.memberSince ? { existing: { ...(prev.existing ?? EMPTY_EXISTING), memberSince: extra.memberSince } } : {}),
+    }));
 
   const onDrafted = (app) => {
     // app may be null when called from Change-Category / Reset (deleteMutation.onSuccess)

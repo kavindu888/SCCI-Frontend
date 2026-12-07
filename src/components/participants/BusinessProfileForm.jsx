@@ -292,8 +292,8 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
             placeholder="e.g. PV 123456, W/Rat/2021"
             required={!isFuture}
           />
-          <TextField form={form} name="registrationDate" label="Registration date (DD/MM/YYYY)" type="date" min="1900-01-01" max={today} />
-          <TextField form={form} name="establishmentDate" label="Establishment / Commencement date (DD/MM/YYYY)" type="date" min="1900-01-01" max={today} />
+          <TextField form={form} name="registrationDate" label="Registration date" type="date" min="1900-01-01" max={today} />
+          <TextField form={form} name="establishmentDate" label="Establishment / Commencement date" type="date" min="1900-01-01" max={today} />
           <TextField form={form} name="websiteUrl" label="Website URL" placeholder="https://example.com" />
           <SelectField form={form} name="sector" label="Sector / Line of business" options={sectorChoices} />
           <SelectField form={form} name="registrationType" label="Registration type" options={REGISTRATION_TYPES} />

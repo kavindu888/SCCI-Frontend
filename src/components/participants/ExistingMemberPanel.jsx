@@ -1,3 +1,4 @@
+import { describeField, describeValue } from '@/lib/changeHistory';
 import { useState } from 'react';
 import { Chip } from '@/components/common/Chip';
 import { History, Pencil } from 'lucide-react';
@@ -107,27 +108,28 @@ export function ExistingMemberDetails({ participant, member }) {
   );
 }
 
-const ACTION_LABELS = { HistoricalEntry: 'Historical entry', Edit: 'Edit', HistoricalPayment: 'Historical payment' };
+const ACTION_LABELS = { HistoricalEntry: 'Historical entry', Edit: 'Edit', HistoricalPayment: 'Historical payment', ScaleRecalculated: 'Business size recalculated' };
 
 /** P6b-5: who changed what, when, old -> new, and why. */
 export function ChangeHistory({ participantId }) {
   const { data, isLoading } = useChangeHistory(participantId);
-  if (isLoading || !data?.length) return null;
+  const rows = (data ?? []).filter((h) => h.action !== 'Edit' || !describeField(h.field).hidden);
+  if (isLoading || !rows.length) return null;
   return (
     <div className="space-y-2" data-testid="change-history">
       <h4 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
         <History className="h-4 w-4" /> Change history
       </h4>
       <ul className="glass divide-y divide-[color:var(--glass-border)] rounded-xl text-xs overflow-hidden">
-        {data.map((h) => (
+        {rows.map((h) => (
           <li key={h.id} className="flex flex-wrap items-start justify-between gap-2 p-2.5 pl-4 shadow-[inset_3px_0_0_#1BA3C6]">
             <div className="min-w-0">
               <p className="font-semibold text-slate-900 dark:text-white">
-                {ACTION_LABELS[h.action] ?? h.action}{h.field ? `: ${h.field}` : ''}
+                {h.action === 'Edit' ? `Changed ${describeField(h.field).name}` : `${ACTION_LABELS[h.action] ?? h.action}${h.field ? `: ${h.field}` : ''}`}
               </p>
               {h.action === 'Edit' ? (
                 <p className="text-slate-600 dark:text-slate-300">
-                  <span className="line-through decoration-slate-400">{h.oldValue || '(empty)'}</span> → <span className="font-medium">{h.newValue || '(empty)'}</span>
+                  <span className="line-through decoration-slate-400">{describeValue(h.oldValue)}</span> → <span className="font-medium">{describeValue(h.newValue)}</span>
                 </p>
               ) : (
                 <p className="text-slate-600 dark:text-slate-300">{h.newValue}</p>

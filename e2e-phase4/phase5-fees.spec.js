@@ -52,7 +52,7 @@ test('P5-2: the billing ledger shows "No fee set" and no amount for a year witho
 
   await page.goto(`/participants/${participantId}`);
   await page.getByRole('tab', { name: /Billing/ }).click();
-  await page.getByRole('button', { name: /Issue New Fee \/ Bill/ }).click();
+  await page.getByRole('button', { name: /Record payment/ }).click();
   const yearInput = page.locator('input[type="number"][max="2040"]');
   await yearInput.fill('2039');
   await expect(page.getByTestId('fee-not-set')).toHaveText(/^No fee set for Corporate 2039/);

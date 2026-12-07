@@ -22,8 +22,8 @@ export function existingDetailsError(d) {
   if (!d.memberSince) return 'Enter the member since date.';
   if (d.memberSince > todayDateOnly()) return 'Member since cannot be in the future.';
   if (!d.category) return 'Choose the membership category.';
-  if (!d.validUntil) return 'Enter the valid until date.';
-  if (d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
+  // Valid until may stay empty when the old file does not show it: the member is saved as "Unknown / To verify".
+  if (d.validUntil && d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
   return null;
 }
 
@@ -56,7 +56,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
         <div className="grid gap-4 sm:grid-cols-2">
           {field('existing-since', 'Member since (required)',
             <Input id="existing-since" type="date" max={todayDateOnly()} value={value.memberSince} onChange={set('memberSince')} />,
-            'The date on the paper file. Not in the future.')}
+            'Filled in from Step 1 (the date joined). You can change it here. Not in the future.')}
           {field('existing-category', 'Membership category (required)',
             <select
               id="existing-category"
@@ -67,9 +67,9 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
               <option value="">Select...</option>
               {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>)}
-          {field('existing-valid', 'Valid until (required)',
+          {field('existing-valid', 'Valid until (optional)',
             <Input id="existing-valid" type="date" value={value.validUntil} onChange={set('validUntil')} />,
-            'Decides Active, Grace or Arrears. A past date is allowed.')}
+            'Decides Active, Grace or Arrears. A past date is allowed. Leave it empty if the old file does not show it: the member is saved as "Unknown / To verify".')}
           {field('existing-old-no', 'Old paper member number (optional)',
             <Input id="existing-old-no" autoCase={false} value={value.oldMembershipNo} onChange={set('oldMembershipNo')} placeholder="e.g. 1234/R" />,
             'Kept as "Old number". The system gives a new SCCI-M number.')}
@@ -134,7 +134,7 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">Existing member saved</h3>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {participant.displayName}: member number <strong data-testid="existing-member-no">{saved.membershipNo}</strong>, status{' '}
-            <strong data-testid="existing-member-status">{saved.status}</strong>.
+            <strong data-testid="existing-member-status">{saved.status === 'ToVerify' ? 'Unknown / To verify' : saved.status}</strong>.
           </p>
         </div>
         <Information checks={saved.information} />

@@ -12,13 +12,13 @@ import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/hooks/useSettings';
 import { askConfirm } from '@/components/common/AppDialog';
-import { Chip, chipTone } from '@/components/common/Chip';
+import { Chip, chipTone, wingLabel } from '@/components/common/Chip';
 
 const WING_DEFINITIONS = [
   {
     id: 'WomensWing',
     name: "Women Entrepreneurs' Wing",
-    shortName: 'Women Wing',
+    shortName: wingLabel('WomensWing'),
     isOpenWing: true,
     icon: Sparkles,
     themeColor: chipTone('red'),
@@ -370,7 +370,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                   <div>
                     <span className="text-slate-500 dark:text-slate-400">Intake Track: </span>
                     <span className="text-slate-900 dark:text-white font-semibold">
-                      {enrollment.membershipStatusAtEnrollment === 'ActiveMember' ? 'Active Member Standing' : 'Non-Member Participant Standing'}
+                      {enrollment.membershipStatusAtEnrollment === 'ActiveMember' || participant?.member?.membershipNo ? 'Member Standing' : 'Non-Member Participant Standing'}
                     </span>
                   </div>
                   {enrollment.disabilityType && (

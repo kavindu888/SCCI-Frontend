@@ -190,6 +190,7 @@ export default function UnifiedFilterDrawer({
                   { id: 'All', label: 'All Statuses' },
                   { id: 'Member', label: 'Active Members' },
                   { id: 'RenewalOverdue', label: 'Renewal Overdue' },
+                  { id: 'ToVerify', label: 'Unknown / To verify' },
                   { id: 'Affiliate', label: 'Club Affiliates' },
                   { id: 'Pending', label: 'Applications In Review' },
                   { id: 'Directory', label: 'Directory Contacts' },

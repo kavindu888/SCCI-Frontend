@@ -216,7 +216,7 @@ export default function WingsGenderAnalytics({ analytics }) {
           onClick={() => setAffiliateModalOpen(true)}
           className="rounded-xl text-xs font-bold bg-[#2563EB] hover:bg-blue-700 text-white flex items-center gap-2 cursor-pointer shrink-0"
         >
-          <UserPlus className="h-4 w-4" /> + Register Club Affiliate (Non-Member)
+          <UserPlus className="h-4 w-4" /> Register Club Affiliate (Non-Member)
         </Button>
       </div>
 

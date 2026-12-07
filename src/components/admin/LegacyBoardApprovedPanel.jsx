@@ -19,6 +19,9 @@ export default function LegacyBoardApprovedPanel() {
   });
   const count = data?.count ?? 0;
 
+  // Nothing waiting (or still loading): show nothing, not an empty box.
+  if (isLoading || (!isError && count === 0)) return null;
+
   return (
     <section
       aria-labelledby="legacy-board-approved-title"

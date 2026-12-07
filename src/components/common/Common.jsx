@@ -23,7 +23,7 @@ export function PageHeader({ title, description, actions, section, actionsBelow 
   // QA1: the chamber name over every page title comes from the Chamber settings (no hard-coded name).
   const { chamber } = useChamber();
   return (
-    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-3 px-1">
+    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-4 px-1 pt-4">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span data-testid="page-header-chamber">{chamberShortName(chamber)}</span>{section ? ` · ${section}` : ''}

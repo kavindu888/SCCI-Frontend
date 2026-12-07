@@ -36,7 +36,7 @@ const BASE_WING_CONFIGS = {
     defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
   },
   WomensWing: {
-    name: "Women's Chamber Wing",
+    name: "Women's Wing",
     subtitle: 'Female-Led Enterprises & Women Business Leaders Network',
     badge: 'Women Entrepreneurship',
     badgeColor: chipTone('red'),
@@ -128,7 +128,8 @@ export default function WingDirectoryPage() {
   // Query participants enrolled in this wing
   const { data, isLoading, refetch } = useParticipantList({
     wing: wingType,
-    pageSize: 200,
+    pageSize: 1000,
+    status: 'active', // deactivated participants are not part of the wing roll (same rule as the dashboard)
   });
 
   const participants = data?.items || [];
@@ -167,7 +168,7 @@ export default function WingDirectoryPage() {
   }, [participants, searchTerm, genderFilter, statusFilter, wingType]);
 
   // Summary counts
-  const totalCount = participants.length;
+  const totalCount = data?.total ?? participants.length;
   const maleCount = participants.filter((p) => p.individualProfile?.gender === 'Male').length;
   const femaleCount = participants.filter((p) => p.individualProfile?.gender === 'Female').length;
   const alumniCount = participants.filter(
@@ -234,7 +235,7 @@ export default function WingDirectoryPage() {
             }}
             className="rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <UserPlus className="h-4 w-4" /> + Register Non-Member Club Affiliate
+            <UserPlus className="h-4 w-4" /> Register Non-Member Club Affiliate
           </Button>
 
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">
@@ -395,7 +396,7 @@ export default function WingDirectoryPage() {
               onClick={() => setAffiliateModalOpen(true)}
               className="rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
             >
-              <UserPlus className="h-4 w-4 mr-1.5" /> + Register Non-Member Affiliate Now
+              <UserPlus className="h-4 w-4 mr-1.5" /> Register Non-Member Affiliate Now
             </Button>
           </div>
         </div>

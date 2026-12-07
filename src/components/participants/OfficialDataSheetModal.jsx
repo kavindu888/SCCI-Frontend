@@ -115,7 +115,7 @@ export default function OfficialDataSheetModal({
         { align: 'center' }
       );
       doc.text(
-        `Generated on ${new Date().toLocaleDateString()} | ${chamberShortName(chamber)} Master Database Record | Confidential`,
+        `Generated on ${new Date().toLocaleDateString('en-GB')} | ${chamberShortName(chamber)} Master Database Record | Confidential`,
         115,
         21,
         { align: 'center' }

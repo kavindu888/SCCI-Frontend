@@ -99,7 +99,7 @@ test('P5-0: Documents tab: BR slot, photo placeholder/replace/remove, 3 named do
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText('NIC front');
   await expect(rows.nth(1)).toContainText('nic.png · PNG');
-  await expect(page.getByTestId('other-limit')).toHaveText('Up to 3 other documents can be attached. Remove or replace one to add another.');
+  await expect(page.getByTestId('other-limit')).toHaveText('3 of 3 used. Remove or replace one to add another.');
   await expect(page.getByTestId('add-other-document')).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Documents (4)' })).toBeVisible();
   await expect(page.getByTestId('documents-total')).toHaveText('4');
@@ -141,7 +141,7 @@ test('P5-0: New Intake: an individual without a business passes the documents ru
   await page.goto('/intake/new');
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('NIC / Identification').fill(randomNic());
-  await page.getByLabel('Date of birth (DD/MM/YYYY)').fill('1984-05-20');
+  await page.getByLabel(/^Date of birth/).fill('1984-05-20');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`p5${stamp()}@example.lk`);
   await expect(page.getByLabel('NIC / ID card copy')).toHaveCount(0);

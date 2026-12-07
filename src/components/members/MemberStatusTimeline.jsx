@@ -1,7 +1,7 @@
 import { formatDateTime, humanize } from '@/lib/formatters';
 
 // P5-3: every membership status change (MemberStatusHistory), newest first: from -> to, why, who / System, when.
-const STATUS_LABELS = { PendingDeactivation: 'Pending deactivation' };
+const STATUS_LABELS = { PendingDeactivation: 'Pending deactivation', ToVerify: 'Unknown / To verify' };
 export const memberStatusLabel = (s) => (s ? STATUS_LABELS[s] || humanize(s) : '—');
 
 export default function MemberStatusTimeline({ history = [] }) {
