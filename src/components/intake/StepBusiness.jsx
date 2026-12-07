@@ -60,7 +60,7 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
       sector: parentBusiness.sector || 'Family Enterprise / Trade',
       sectorGroup: parentBusiness.sectorGroup || undefined,
       registeredAddress: parentBusiness.registeredAddress || participant?.address || '',
-      dsDivision: parentBusiness.dsDivision || participant?.district || 'Ratnapura',
+      dsDivision: parentBusiness.dsDivision || participant?.dsDivision || '',
       gnDivision: parentBusiness.gnDivision || '',
       // P9a: no invented numbers; missing data stays missing and the size shows "Not enough data".
       annualTurnoverMillions: parentBusiness.annualTurnoverMillions ?? undefined,
@@ -80,7 +80,7 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
       sector: parentBusiness.sector || 'Family Enterprise / Trade',
       sectorGroup: parentBusiness.sectorGroup || '',
       registeredAddress: parentBusiness.registeredAddress || participant?.address || '',
-      dsDivision: parentBusiness.dsDivision || participant?.district || 'Ratnapura',
+      dsDivision: parentBusiness.dsDivision || participant?.dsDivision || '',
       gnDivision: parentBusiness.gnDivision || '',
       annualTurnoverMillions: parentBusiness.annualTurnoverMillions ?? '',
       employeeCount: parentBusiness.employeeCount || '',

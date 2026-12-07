@@ -65,7 +65,7 @@ test('P4-5: New Intake keeps 5 steps; fields save, survive a reload, and a clear
   await page.getByRole('button', { name: 'Edit Participant Details' }).click();
   const whatsapp = page.locator('input[name="whatsappOrViber"]');
   await expect(whatsapp).toHaveValue('0712223344');
-  await expect(page.getByLabel('District')).toHaveValue('Ratnapura');
+  await expect(page.getByRole('combobox', { name: 'District' })).toContainText('Ratnapura');
   await whatsapp.fill('');
   await page.getByRole('button', { name: /Save & Update Details/ }).click();
   await expect(page.getByText('Participant details updated successfully!')).toBeVisible();
@@ -73,7 +73,7 @@ test('P4-5: New Intake keeps 5 steps; fields save, survive a reload, and a clear
   await page.reload();
   await page.getByRole('button', { name: 'Edit Participant Details' }).click();
   await expect(page.locator('input[name="whatsappOrViber"]')).toHaveValue('');
-  await expect(page.getByLabel('District')).toHaveValue('Ratnapura');
+  await expect(page.getByRole('combobox', { name: 'District' })).toContainText('Ratnapura');
 
   const list = await api.get(`/participants?search=${encodeURIComponent(name)}&page=1&pageSize=5`);
   const saved = await api.get(`/participants/${list.items[0].id}`);

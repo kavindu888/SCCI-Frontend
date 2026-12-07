@@ -2,7 +2,6 @@
 
 const opts = (pairs) => pairs.map(([value, label]) => ({ value, label: label ?? value }));
 
-export const INDIVIDUAL_DISTRICTS = ['Ratnapura', 'Kegalle'];
 
 export const REGISTRATION_TYPES = opts([
   ['Sole', 'Sole proprietorship'],

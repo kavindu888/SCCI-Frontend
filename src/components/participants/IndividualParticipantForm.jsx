@@ -1,18 +1,17 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, CheckCircle2, Eye, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
-import CustomizableSelectField from '@/components/common/CustomizableSelectField';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterIndividual, useParticipantList } from '@/hooks/useParticipants';
 import {
   BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
-  INDIVIDUAL_DISTRICTS, SERVICES_REQUIRED, ageFrom, cleanDetails,
+  SERVICES_REQUIRED, ageFrom, cleanDetails,
 } from '@/lib/clientForm';
 import { CheckboxGroup, PlainSelect } from '@/components/common/ClientFormControls';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { GeoFormFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
 import { cn } from '@/lib/utils';
@@ -65,30 +64,6 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
   const maritalStatus = form.watch('maritalStatus');
   const isMarried = maritalStatus === 'Married';
   const today = new Date().toISOString().split('T')[0];
-
-  const district = form.watch('district') || 'Ratnapura';
-  const dsDivision = form.watch('dsDivision');
-  const dsOptions = useMemo(() => getDsDivisions(district), [district]);
-  const gnOptions = useMemo(() => getGnDivisions(dsDivision), [dsDivision]);
-
-  useEffect(() => {
-    if (district && dsOptions.length > 0) {
-      const currentDs = form.getValues('dsDivision');
-      if (currentDs && !dsOptions.includes(currentDs)) {
-        form.setValue('dsDivision', '');
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [district, dsOptions, form]);
-
-  useEffect(() => {
-    if (dsDivision && gnOptions.length > 0) {
-      const currentGn = form.getValues('gnDivision');
-      if (currentGn && !gnOptions.includes(currentGn)) {
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [dsDivision, gnOptions, form]);
 
   const [selectedRoles, setSelectedRoles] = useState([]);
   const [customRoleInput, setCustomRoleInput] = useState('');
@@ -226,23 +201,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="telephone" label="Telephone (land line)" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
         <TextField form={form} name="email" label="Email address" type="email" required />
-        <SelectField form={form} name="district" label="District" options={INDIVIDUAL_DISTRICTS} />
-        <SelectField
-          form={form}
-          name="dsDivision"
-          label="DS Division (Divisional Secretariat)"
-          options={dsOptions}
-          placeholder="Select DS Division..."
-        />
-        <CustomizableSelectField
-          form={form}
-          name="gnDivision"
-          label="GN Division (Grama Niladhari Vasama)"
-          baseOptions={gnOptions}
-          storageKey={`scci_custom_gn_${dsDivision || 'general'}`}
-          itemNoun="GN Vasama"
-          placeholder="Select GN Division..."
-        />
+        <GeoFormFields form={form} />
       </div>
 
       {/* ──────────────────────────────────────────────────────────────────────── */}

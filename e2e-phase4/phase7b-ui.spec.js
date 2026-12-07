@@ -193,7 +193,7 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
     // Policy pills: five, a click marks the section.
     await page.getByTestId('admin-tab-policy').click();
     const pills = page.getByTestId('section-pills');
-    await expect(pills.getByRole('link')).toHaveCount(5);
+    await expect(pills.getByRole('link')).toHaveCount(6); // P9b: + Master lists
     await pills.getByRole('link', { name: 'Youth Club' }).click();
     await expect(pills.getByRole('link', { name: 'Youth Club' })).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('#policy-youth')).toBeInViewport();

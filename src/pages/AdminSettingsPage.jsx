@@ -4,6 +4,7 @@ import LegacyBoardApprovedPanel from '@/components/admin/LegacyBoardApprovedPane
 import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
 import ScaleSettingsPanel from '@/components/settings/ScaleSettingsPanel';
 import LifecycleRunPanel from '@/components/settings/LifecycleRunPanel';
+import MasterListsPanel from '@/components/settings/MasterListsPanel';
 import { HistoryPanel } from '@/components/settings/SettingsSectionPanel';
 import {
   ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, YOUTH_FIELDS,
@@ -1181,6 +1182,7 @@ export default function AdminSettingsPage() {
                   { id: 'policy-lifecycle', label: 'Membership lifecycle' },
                   { id: 'policy-youth', label: 'Youth Club' },
                   { id: 'policy-alerts', label: 'Dashboard alerts' },
+                  { id: 'policy-master-lists', label: 'Master lists' },
                   { id: 'policy-maintenance', label: 'Lifecycle run & maintenance' },
                 ]}
               />
@@ -1200,6 +1202,10 @@ export default function AdminSettingsPage() {
               <div id="policy-alerts" className="scroll-mt-28">
                 <SettingsSectionPanel section="Alerts" title="Dashboard alerts" icon={Sliders} fields={ALERT_FIELDS}
                   description="Which alerts the dashboard shows." />
+              </div>
+              {/* P9b: district / DS / GN master lists */}
+              <div id="policy-master-lists" className="scroll-mt-28">
+                <MasterListsPanel />
               </div>
               {/* P5-7: preview first, then run */}
               <div id="policy-maintenance" className="scroll-mt-28">

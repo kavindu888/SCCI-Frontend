@@ -1,11 +1,10 @@
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
-import CustomizableSelectField from '@/components/common/CustomizableSelectField';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterOrganisation } from '@/hooks/useParticipants';
-import { ASSOCIATION_LEGAL_STATUSES, LEGAL_STATUSES, SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { ASSOCIATION_LEGAL_STATUSES, LEGAL_STATUSES } from '@/lib/enums';
+import { GeoFormFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { organisationParticipantSchema } from '@/schemas/organisationParticipant.schema';
 import * as participantsApi from '@/api/participants.api';
@@ -52,7 +51,6 @@ const DIRECTOR_COLUMNS = [
   { key: 'ownershipPercentage', label: 'Ownership %', type: 'number' },
 ];
 const EMPTY_CONTACT = { name: '', designation: '', nic: '', mobile: '', email: '', preferredCommunication: '' };
-const ORG_DISTRICTS = [...SRI_LANKA_DISTRICTS, 'Other'];
 
 const TRADE_CLASSIFICATIONS = [...SECTORS, 'Other'];
 
@@ -81,30 +79,6 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
   const legalStatus = form.watch('legalStatus');
   const showAssociationType = isAssociation || ASSOCIATION_LEGAL_STATUSES.includes(legalStatus);
   const today = new Date().toISOString().split('T')[0];
-
-  const district = form.watch('district') || 'Ratnapura';
-  const dsDivision = form.watch('dsDivision');
-  const dsOptions = useMemo(() => getDsDivisions(district), [district]);
-  const gnOptions = useMemo(() => getGnDivisions(dsDivision), [dsDivision]);
-
-  useEffect(() => {
-    if (district && dsOptions.length > 0) {
-      const currentDs = form.getValues('dsDivision');
-      if (currentDs && !dsOptions.includes(currentDs)) {
-        form.setValue('dsDivision', '');
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [district, dsOptions, form]);
-
-  useEffect(() => {
-    if (dsDivision && gnOptions.length > 0) {
-      const currentGn = form.getValues('gnDivision');
-      if (currentGn && !gnOptions.includes(currentGn)) {
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [dsDivision, gnOptions, form]);
 
   useEffect(() => {
     if (!showAssociationType) form.setValue('associationType', '');
@@ -225,25 +199,9 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField form={form} name="telephone" label="Telephone" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
         <TextField form={form} name="email" label="Official Email" type="email" required />
-        <SelectField form={form} name="district" label="District" options={ORG_DISTRICTS} />
+        <GeoFormFields form={form} />
         <TextField form={form} name="website" label="Website" placeholder="https://" />
         <TextField form={form} name="socialMedia" label="Social media" placeholder="e.g. linkedin.com/company/..." />
-        <SelectField
-          form={form}
-          name="dsDivision"
-          label="DS Division (Divisional Secretariat)"
-          options={dsOptions}
-          placeholder="Select DS Division..."
-        />
-        <CustomizableSelectField
-          form={form}
-          name="gnDivision"
-          label="GN Division (Grama Niladhari Vasama)"
-          baseOptions={gnOptions}
-          storageKey={`scci_custom_gn_${dsDivision || 'general'}`}
-          itemNoun="GN Vasama"
-          placeholder="Select GN Division..."
-        />
       </div>
 
       <TextField form={form} name="address" label="Official / Registered Office Address" />

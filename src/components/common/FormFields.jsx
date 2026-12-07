@@ -20,7 +20,7 @@ import {
 
 // Small wrappers so every form reads the same: pass the react-hook-form `form` object and a field name.
 
-function Field({ label, name, error, required, action, children }) {
+export function Field({ label, name, error, required, action, children }) {
   return (
     <div className="space-y-1.5">
       {label && (
