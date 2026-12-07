@@ -542,7 +542,9 @@ export default function LoginPage({ onLogin, setToken }) {
                 </label>
                 <span
                   title="Contact system administrator to reset credentials"
-                  onClick={() => notify('Please contact the SCCI System Administrator (admin@saborachamber.lk) to reset your account credentials.')}
+                  onClick={() => notify(publicChamber?.email?.trim()
+                    ? `Please contact the System Administrator (${publicChamber.email.trim()}) to reset your account credentials.`
+                    : 'Please contact the System Administrator to reset your account credentials.')}
                   className={`cursor-pointer transition-colors font-semibold hover:underline ${isDark ? 'text-[#5fd0ec] hover:text-white' : 'text-[#2563EB] hover:text-[#1B3E9C]'}`}
                   style={softShadow}
                 >

@@ -50,11 +50,15 @@ export default function DashboardAlertsWidget({ analytics }) {
   const expiring = a.expiring ?? [];
   const ageOut = a.ageOut ?? [];
   const ageOutAge = a.youthMaxAge + 1;
+  // QA1: the Alerts settings switches (Admin Settings, Policies). A switched-off alert is not shown.
+  const showExpiry = a.showExpiryAlerts !== false;
+  const showArrears = a.showArrearsAlerts !== false;
+  const showAgeOut = a.showYouthAgeOutAlerts !== false;
 
   return (
     <div className="space-y-6" data-testid="alerts-tab">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <AlertCard
+        {showExpiry && <AlertCard
           testId="alert-renewal-horizon"
           title="Renewal horizon"
           value={expiring.length}
@@ -63,8 +67,8 @@ export default function DashboardAlertsWidget({ analytics }) {
           footer="Window from Admin Settings, Lifecycle"
           icon={Clock}
           tone="amber"
-        />
-        <AlertCard
+        />}
+        {showArrears && <AlertCard
           testId="alert-urgent"
           title="Urgent action"
           value={a.grace + a.arrears}
@@ -77,8 +81,8 @@ export default function DashboardAlertsWidget({ analytics }) {
           }
           icon={AlertTriangle}
           tone="rose"
-        />
-        <AlertCard
+        />}
+        {showArrears && <AlertCard
           testId="alert-pending-deactivation"
           title="Pending deactivation"
           value={a.pendingDeactivation}
@@ -94,8 +98,8 @@ export default function DashboardAlertsWidget({ analytics }) {
           }
           icon={ShieldAlert}
           tone="slate"
-        />
-        <AlertCard
+        />}
+        {showAgeOut && <AlertCard
           testId="alert-age-out"
           title="Age-out engine"
           value={ageOut.length}
@@ -104,10 +108,14 @@ export default function DashboardAlertsWidget({ analytics }) {
           footer="Limits from Admin Settings, Youth Club"
           icon={Sparkles}
           tone="blue"
-        />
+        />}
       </div>
 
-      <DashCard
+      {!showExpiry && !showArrears && !showAgeOut && (
+        <DashboardEmpty title="All dashboard alerts are switched off" hint="Turn them on in Admin Settings, Policies, Dashboard alerts." />
+      )}
+
+      {showExpiry && <DashCard
         testId="validity-register"
         title={`${a.expiryAlertDays}-day validity register`}
         subtitle="Chamber-roll members whose validity ends within the renewal window, soonest first"
@@ -155,9 +163,9 @@ export default function DashboardAlertsWidget({ analytics }) {
             </table>
           </div>
         )}
-      </DashCard>
+      </DashCard>}
 
-      <DashCard
+      {showAgeOut && <DashCard
         testId="age-out-register"
         title="Youth age-out register"
         subtitle={`Current Youth Business Club members reaching age ${ageOutAge} within ${a.nearAgeOutAlertDays} days, or already past it`}
@@ -197,7 +205,7 @@ export default function DashboardAlertsWidget({ analytics }) {
             </table>
           </div>
         )}
-      </DashCard>
+      </DashCard>}
     </div>
   );
 }

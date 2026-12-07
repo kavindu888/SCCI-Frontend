@@ -2,6 +2,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { applicationStatusLabel, badgeTone, humanize } from '@/lib/formatters';
 import { Chip } from '@/components/common/Chip';
 import { cn } from '@/lib/utils';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberShortName } from '@/lib/chamber';
 
 export function StatusBadge({ status, className, label }) {
   if (!status) return null;
@@ -18,11 +20,13 @@ export function ApplicationStatusBadge({ status, className }) {
 }
 
 export function PageHeader({ title, description, actions, section, actionsBelow }) {
+  // QA1: the chamber name over every page title comes from the Chamber settings (no hard-coded name).
+  const { chamber } = useChamber();
   return (
     <div className="relative mb-6 flex flex-wrap items-end justify-between gap-3 px-1">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Sabaragamuwa Chamber of Commerce &amp; Industry{section ? ` · ${section}` : ''}
+          <span data-testid="page-header-chamber">{chamberShortName(chamber)}</span>{section ? ` · ${section}` : ''}
         </p>
         <h1 className="mt-1.5 text-[34px] leading-tight font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
         {description && (typeof description === 'string'

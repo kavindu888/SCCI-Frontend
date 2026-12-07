@@ -186,7 +186,8 @@ export function downloadAssociationBlankPdf(parentEntity = null, chamber = null)
 /**
  * 3. Download Printable General Membership Application Form (PDF)
  */
-export function downloadGeneralMemberBlankPdf(chamber = null) {
+// QA1: `policy` = { youthMaxAge, lifeMemberMinYears } from the Youth Club / Membership settings (no hard-coded 40 / 3).
+export function downloadGeneralMemberBlankPdf(chamber = null, policy = {}) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // Banner
@@ -277,10 +278,10 @@ export function downloadGeneralMemberBlankPdf(chamber = null) {
   y += 4;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text('[  ] Youth Business Club (Under 40 years / 2nd Generation Entrepreneur)', 18, y);
+  doc.text(`[  ] Youth Business Club (${policy.youthMaxAge != null ? `up to age ${policy.youthMaxAge}` : 'within the Youth Club age limit'} / 2nd Generation Entrepreneur)`, 18, y);
   doc.text('[  ] Women Entrepreneur Wing (Female-owned or managed enterprise)', 18, y + 5);
   doc.text('[  ] Differently-Abled Entrepreneurs Wing (Inclusion initiative)', 18, y + 10);
-  doc.text('[  ] Life Membership (Restricted to members with 3+ years active tenure)', 18, y + 15);
+  doc.text(`[  ] Life Membership (Restricted to members with ${policy.lifeMemberMinYears != null ? `${policy.lifeMemberMinYears}+ years` : 'the minimum years of'} active tenure)`, 18, y + 15);
 
   y += 24;
   doc.setFont('helvetica', 'bold');

@@ -104,11 +104,17 @@ export default function RecentApplicationsWidget() {
                       </Link>
                       <div className="mt-0.5">
                         <ApplicationNumberBadge application={application} />
+                      {r.isStale && (
+                        <span data-testid="stale-flag" title={`Waiting longer than ${data?.staleApplicationDays ?? ''} days (Admin Settings, Policies)`}
+                          className={'ml-0 px-1.5 py-0.5 rounded text-[10px] font-bold border ' + chipTone('amber')}>Waiting too long</span>
+                      )}
                       </div>
                     </TableCell>
                     <TableCell className="py-3 px-4 text-xs font-semibold">{humanize(r.category)}</TableCell>
                     <TableCell className="py-3 px-4 text-xs font-mono">{r.submittedDate ? formatDate(r.submittedDate) : 'Not submitted'}</TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-bold tabular-nums" data-testid="days-waiting">{r.daysWaiting}</TableCell>
+                    <TableCell className="py-3 px-4 text-xs font-bold tabular-nums" data-testid="days-waiting">
+                      {r.daysWaiting}
+                    </TableCell>
                     <TableCell className="py-3 px-4 text-xs font-semibold" data-testid="stage">{r.stage}</TableCell>
                     <TableCell className="py-3 px-4">
                       <span

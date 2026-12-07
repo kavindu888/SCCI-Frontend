@@ -26,7 +26,8 @@ const DISABILITY_TYPES = [
 ];
 
 /** Youth age category from the age in years. */
-const youthAgeCategory = (age) => (age == null ? '' : age < 25 ? 'Under 25' : age <= 30 ? '25-30' : age <= 40 ? '31-40' : '');
+// QA1: the last bracket ends at the Youth Club maximum age from the settings (not a fixed 40).
+const youthAgeCategory = (age, maxAge = 40) => (age == null ? '' : age < 25 ? 'Under 25' : age <= 30 ? '25-30' : age <= maxAge ? `31-${maxAge}` : '');
 
 const BUSINESS_SECTORS = [
   'ICT & Digital Services',
@@ -259,7 +260,7 @@ export default function WingEnrollmentForm({
       if (extraData.entrepreneurshipFocus && extraData.entrepreneurshipFocus.trim()) {
         cleanedWingData.entrepreneurshipFocus = extraData.entrepreneurshipFocus.trim();
       }
-      const ageCategory = extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age);
+      const ageCategory = extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age, policy.youthMaxAge ?? 40);
       if (ageCategory) cleanedWingData.ageCategory = ageCategory;
       for (const key of ['youthBusinessType', 'youthStatus', 'educationLevel']) {
         if (extraData[key]) cleanedWingData[key] = extraData[key];
@@ -675,14 +676,14 @@ export default function WingEnrollmentForm({
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Age category
               <select data-testid="youth-age-category"
-                value={extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age)}
+                value={extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age, policy.youthMaxAge ?? 40)}
                 onChange={(e) => handleExtraChange('ageCategory', e.target.value)}
                 className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
               >
                   <option value="">Select...</option>
                   <option value="Under 25">Under 25</option>
                   <option value="25-30">25-30</option>
-                  <option value="31-40">31-40</option>
+                  <option value={`31-${policy.youthMaxAge ?? 40}`}>{`31-${policy.youthMaxAge ?? 40}`}</option>
               </select>
             </label>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">

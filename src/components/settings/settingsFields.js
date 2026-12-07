@@ -97,6 +97,19 @@ export const YOUTH_COUNT_LABELS = {
   activeYouthMembers: 'Active Youth Club members',
   outsideAgeRange: 'Outside the new age range',
   newlyOutsideAgeRange: 'Newly outside the age range',
+  overMaximumAge: 'Over the maximum age (moved or flagged at the next lifecycle run)',
+  newlyOverMaximumAge: 'Newly over the maximum age',
+};
+
+export const LIFECYCLE_COUNT_LABELS = {
+  statusChangesNextRun: 'Members the next lifecycle run would move',
+  changedByThisEdit: 'Moved differently because of this change',
+  toGrace: 'To Grace',
+  toArrears: 'To Arrears',
+  toPendingDeactivation: 'To Pending deactivation',
+  toDeactivated: 'To Deactivated',
+  expiringWithinWindow: 'Members whose validity ends within the renewal window',
+  newlyInExpiryWindow: 'Newly inside the renewal window',
 };
 
 export const ALERT_FIELDS = [

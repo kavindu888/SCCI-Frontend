@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberName, chamberShortName } from '@/lib/chamber';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -122,6 +124,7 @@ const BOTTOM_NAV_ITEMS = [
 // Light: the coloured logo with no box, tightly cropped and centred.
 function SCCILogo({ isCollapsed }) {
   const { isDark } = useTheme();
+  const { chamber } = useChamber(); // QA1: the logo's alt text is the configured chamber name
   // Transparent PNGs: used directly on the sidebar glass, no box.
   const src = isCollapsed
     ? `/brand/scci-icon-${isDark ? 'dark' : 'light'}.png`
@@ -130,7 +133,7 @@ function SCCILogo({ isCollapsed }) {
     <div className="flex w-full items-center justify-center">
       <img
         src={src}
-        alt={isCollapsed ? 'SCCI' : 'Sabaragamuwa Chamber of Commerce & Industry'}
+        alt={isCollapsed ? chamberShortName(chamber) : chamberName(chamber)}
         data-testid={isCollapsed ? 'sidebar-icon' : 'sidebar-logo'}
         className={cn('block object-contain select-none', isCollapsed ? 'h-11 w-auto' : 'h-[64px] w-auto max-w-[170px]')}
         draggable={false}

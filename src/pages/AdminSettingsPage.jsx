@@ -7,7 +7,7 @@ import LifecycleRunPanel from '@/components/settings/LifecycleRunPanel';
 import MasterListsPanel from '@/components/settings/MasterListsPanel';
 import { HistoryPanel } from '@/components/settings/SettingsSectionPanel';
 import {
-  ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, YOUTH_FIELDS,
+  ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, LIFECYCLE_COUNT_LABELS, YOUTH_FIELDS,
   chamberWarning, signatoriesWarning,
 } from '@/components/settings/settingsFields';
 import {
@@ -1192,7 +1192,7 @@ export default function AdminSettingsPage() {
                   description="Validity of a new or renewed membership, and years before Life Membership." />
               </div>
               <div id="policy-lifecycle" className="scroll-mt-28">
-                <SettingsSectionPanel section="Lifecycle" title="Membership lifecycle" icon={Sliders} fields={LIFECYCLE_FIELDS}
+                <SettingsSectionPanel section="Lifecycle" title="Membership lifecycle" icon={Sliders} fields={LIFECYCLE_FIELDS} countLabels={LIFECYCLE_COUNT_LABELS}
                   description="Active, Grace, Arrears, Deactivated, Deleted. Life Members never expire." />
               </div>
               <div id="policy-youth" className="scroll-mt-28">
