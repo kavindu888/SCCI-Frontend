@@ -51,6 +51,8 @@ function screens() {
   /** Intake Step 1 through the form (new or existing mode), then to Step 4. */
   const intakeTo = (existing, step) => async (page) => {
     await page.goto('/intake/new');
+    await page.evaluate(() => sessionStorage.clear()); // the wizard keeps its state: start a fresh intake each time
+    await page.goto('/intake/new');
     if (existing) await page.getByTestId('intake-mode-existing').click();
     await page.getByLabel('Full name').fill(`Sweep Person ${Date.now().toString().slice(-6)}`);
     await page.getByLabel('NIC / Identification').fill(randomNic());
@@ -99,9 +101,9 @@ function screens() {
     ['dash-audit-report', async (page) => { await page.goto('/'); await page.getByRole('button', { name: /report/i }).first().click(); await expect(page.getByTestId('audit-report-dialog')).toBeVisible(); }],
     ['participants-list', async (page) => page.goto('/participants')],
     ['participants-filters', async (page) => { await page.goto('/participants'); await page.getByRole('button', { name: /filter/i }).first().click(); }],
-    ['intake-new-step1', async (page) => page.goto('/intake/new')],
-    ['intake-new-corporate', async (page) => { await page.goto('/intake/new'); await page.getByRole('tab', { name: 'Register Corporate / Corporation' }).click(); }],
-    ['intake-existing-step1', async (page) => { await page.goto('/intake/new'); await page.getByTestId('intake-mode-existing').click(); }],
+    ['intake-new-step1', async (page) => { await page.goto('/intake/new'); await page.evaluate(() => sessionStorage.clear()); await page.goto('/intake/new'); }],
+    ['intake-new-corporate', async (page) => { await page.goto('/intake/new'); await page.evaluate(() => sessionStorage.clear()); await page.goto('/intake/new'); await page.getByRole('tab', { name: 'Register Corporate / Corporation' }).click(); }],
+    ['intake-existing-step1', async (page) => { await page.goto('/intake/new'); await page.evaluate(() => sessionStorage.clear()); await page.goto('/intake/new'); await page.getByTestId('intake-mode-existing').click(); }],
     ['participant-membership', part('membership')],
     ['participant-profile', part('profile')],
     ['participant-businesses', part('businesses')],
@@ -190,8 +192,9 @@ function findOverlaps() {
 for (const theme of THEMES) {
   for (const vp of VIEWPORTS) {
     test(`R1B-4: every fix-pass screen, ${theme}, ${vp.name}: screenshot, no overflow, no console error, no native dialog, no developer text, no overlap`, async ({ page }) => {
-      test.setTimeout(600_000);
+      test.setTimeout(480_000);
       await page.setViewportSize({ width: vp.width, height: vp.height });
+      page.setDefaultTimeout(20_000); // a stuck step is recorded as a problem instead of hanging the run
       const dir = join(OUT, `r1b-${theme}-${vp.name}`);
       mkdirSync(dir, { recursive: true });
       const problems = [];

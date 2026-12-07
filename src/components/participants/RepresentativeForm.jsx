@@ -233,25 +233,25 @@ export default function RepresentativeForm({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Full Name</span>
-              <span className="font-semibold text-slate-800 dark:text-slate-200">{form.watch('name') || participant?.displayName || '—'}</span>
+              <span className="font-semibold break-all text-slate-800 dark:text-slate-200">{form.watch('name') || participant?.displayName || '—'}</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">NIC / Identification</span>
-              <span className="font-mono text-slate-800 dark:text-slate-200">{form.watch('nic') || participant?.individualProfile?.nic || participant?.identifier || '—'}</span>
+              <span className="font-mono break-all text-slate-800 dark:text-slate-200">{form.watch('nic') || participant?.individualProfile?.nic || participant?.identifier || '—'}</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Contact Telephone</span>
-              <span className="text-slate-800 dark:text-slate-200">{form.watch('contactNo') || participant?.mobile || '—'}</span>
+              <span className="break-all text-slate-800 dark:text-slate-200">{form.watch('contactNo') || participant?.mobile || '—'}</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Email Address</span>
-              <span className="text-slate-800 dark:text-slate-200">{form.watch('email') || participant?.email || '—'}</span>
+              <span className="break-all text-slate-800 dark:text-slate-200">{form.watch('email') || participant?.email || '—'}</span>
             </div>
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Address</span>
-              <span className="text-slate-800 dark:text-slate-200">{form.watch('address') || participant?.address || '—'}</span>
+              <span className="break-all text-slate-800 dark:text-slate-200">{form.watch('address') || participant?.address || '—'}</span>
             </div>
           </div>
         </div>
@@ -269,7 +269,7 @@ export default function RepresentativeForm({
 
       {/* When in self mode, show Governance Role, Designation, Ownership % */}
       {mode === 'self' && (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <SelectField form={form} name="role" label="Chamber Representation Role" options={roles} required />
           <TextField form={form} name="designation" maxLength={100} label="Designation / Title" placeholder="e.g. Owner / Principal Member" />
           <TextField

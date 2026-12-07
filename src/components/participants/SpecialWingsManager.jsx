@@ -129,7 +129,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
   return (
     <div className="space-y-6">
       {/* Wing Category Selector Pills */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
         {WING_DEFINITIONS.map((w) => {
           const enrollment = enrollments.find((e) => e.wingType === w.id);
           const isEnrolled = Boolean(enrollment);
