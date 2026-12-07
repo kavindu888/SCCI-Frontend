@@ -1,3 +1,4 @@
+import { Chip } from '@/components/common/Chip';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -291,9 +292,7 @@ export default function WingsGenderAnalytics({ analytics }) {
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            Interactive Arcs
-          </span>
+          <Chip tone="grey" size="md">Interactive Arcs</Chip>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

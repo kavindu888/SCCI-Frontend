@@ -102,7 +102,7 @@ export default function RecentApplicationsWidget() {
                       <Link className="font-bold text-sm text-slate-900 dark:text-white hover:text-blue-600" to={`/applications/${r.applicationId}`}>
                         {r.applicant}
                       </Link>
-                      <div className="mt-0.5">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         <ApplicationNumberBadge application={application} />
                       {r.isStale && (
                         <span data-testid="stale-flag" title={`Waiting longer than ${data?.staleApplicationDays ?? ''} days (Admin Settings, Policies)`}

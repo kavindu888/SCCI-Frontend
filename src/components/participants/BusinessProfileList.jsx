@@ -35,6 +35,7 @@ function EditBusinessDialog({ participantId, profile }) {
     sector: profile.sector || '',
     sectorGroup: profile.sectorGroup || '',
     registeredAddress: profile.registeredAddress || '',
+    mainProducts: profile.mainProducts || '',
     dsDivision: profile.dsDivision || '',
     gnDivision: profile.gnDivision || '',
     annualTurnoverMillions: profile.annualTurnoverMillions ?? '',
@@ -250,6 +251,19 @@ function EditBusinessDialog({ participantId, profile }) {
               />
             </div>
 
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Main products / services
+              </label>
+              <input
+                type="text"
+                name="mainProducts"
+                value={formData.mainProducts}
+                onChange={handleChange}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
+              />
+            </div>
+
             <BusinessGeoFields
               participantId={participantId}
               dsDivision={formData.dsDivision}
@@ -378,8 +392,33 @@ function EditBusinessDialog({ participantId, profile }) {
 
 function ProfileDetails({ participantId, profile, onPreviewDoc }) {
   const { can } = useCurrentUser();
+  // QA2: everything entered at registration is shown (the address and the main products were saved but never displayed).
+  const employees = [
+    ['Permanent male', profile.employeesPermanentMale], ['Permanent female', profile.employeesPermanentFemale],
+    ['Temporary male', profile.employeesTemporaryMale], ['Temporary female', profile.employeesTemporaryFemale],
+  ].filter(([, n]) => n != null);
+  const facts = [
+    ['Registered / Factory / Office address', profile.registeredAddress],
+    ['Main products / services', profile.mainProducts],
+    ['Registration type', profile.registrationType ? humanize(profile.registrationType) : null],
+    ['Employees', employees.length ? employees.map(([l, n]) => `${l} ${n}`).join(', ') : null],
+    ['Annual turnover (exact)', profile.annualTurnover != null ? Number(profile.annualTurnover).toLocaleString('en-LK') : null],
+  ].filter(([, v]) => v != null && v !== '');
   return (
     <div className="grid gap-6 bg-slate-50 dark:bg-slate-900/60 p-4 md:grid-cols-2 text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">
+      {facts.length > 0 && (
+        <section className="md:col-span-2" data-testid="business-facts">
+          <h4 className="mb-2 text-sm font-semibold">Business details</h4>
+          <dl className="grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="inline font-medium text-slate-500">{label}: </dt>
+                <dd className="inline font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h4 className="text-sm font-semibold">Bank accounts</h4>

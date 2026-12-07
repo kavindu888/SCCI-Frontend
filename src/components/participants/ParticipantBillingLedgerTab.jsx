@@ -697,9 +697,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                               </Chip>
                             )}
                             {p.isHistorical && (
-                              <span data-testid="historical-payment-chip" className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#D9A021]/15 text-[#8a6410] dark:text-[#f0c766] border border-[#D9A021]/40">
-                                Historical
-                              </span>
+                              <Chip tone="amber" size="sm" data-testid="historical-payment-chip">Historical</Chip>
                             )}
                             {p.isLegacy && !p.isHistorical && (
                               <Chip tone="amber">

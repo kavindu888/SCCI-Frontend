@@ -116,9 +116,9 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
             <div className="grid gap-4 md:grid-cols-2">
               {/* Option 1: Continue Father's / Mother's Business */}
               <div className="rounded-xl border-2 border-cyan-500/60 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-xs relative flex flex-col justify-between">
-                <span className="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-600 text-white shadow-xs">
+                <Chip tone="cyan" icon="recommended" className="absolute -top-3 right-4 bg-white dark:bg-slate-900">
                   Recommended for 2nd Gen
-                </span>
+                </Chip>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />

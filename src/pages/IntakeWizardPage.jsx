@@ -1,3 +1,4 @@
+import { Chip } from '@/components/common/Chip';
 import { useEffect, useState } from 'react';
 import { FileArchive, Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -268,10 +269,7 @@ export default function IntakeWizardPage() {
                 Request No. <span className="font-mono font-bold">{summary.scciCode}</span>
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#2563EB]/10 text-[#1B3E9C] dark:text-[#93b4ff] border border-[#2563EB]/25">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-              Step {step + 1} of 5
-            </span>
+            <Chip tone="blue" size="md">Step {step + 1} of 5</Chip>
           </div>
         </div>
       )}

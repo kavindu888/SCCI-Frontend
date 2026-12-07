@@ -10,6 +10,7 @@ const REGISTRY = [
   { pattern: '/applications/new', kind: 'static', label: 'New Application', root: true },
   { pattern: '/participants', kind: 'static', label: 'Search Participants', root: true },
   { pattern: '/arrears', kind: 'static', label: 'Arrears Report', root: true },
+  { pattern: '/wings/:wingType', kind: 'static', label: 'Wing Directory', root: true },
   /* ── Sections B through H temporarily commented out pending Executive / Senior Director Approval ── */
   /*
   { pattern: '/chamber-services', kind: 'static', label: 'Chamber Services', root: true },

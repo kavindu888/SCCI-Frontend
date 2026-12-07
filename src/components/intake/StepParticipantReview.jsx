@@ -244,9 +244,9 @@ export default function StepParticipantReview({
                   <Chip tone="blue">
                     {humanize(participant.type)}
                   </Chip>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  <Chip tone="grey" className="font-mono">
                     {participant.scciCode || '—'}
-                  </span>
+                  </Chip>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Saved in Intake • Ready to proceed to business and membership application
