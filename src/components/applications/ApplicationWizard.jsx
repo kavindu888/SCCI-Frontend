@@ -58,14 +58,14 @@ function Stepper({ status, activeIndex, onSelectStep }) {
 
   return (
     <div className="rounded-xl bg-white dark:bg-[#0c0e15] border border-slate-200/80 dark:border-slate-800 shadow-xs p-2.5">
-      <ol className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto" aria-label="Application progress">
+      <ol className="grid grid-cols-2 lg:flex lg:flex-nowrap items-center justify-between gap-2" aria-label="Application progress">
         {STEPS.map((s, i) => {
           const isDone = done.includes(i);
           const isCurrentServer = current.includes(i);
           const isSelected = i === activeIndex;
 
           return (
-            <li key={s.label} className="flex items-center gap-2 flex-1 min-w-[130px]" aria-current={isSelected ? 'step' : undefined}>
+            <li key={s.label} className="flex items-center gap-2 flex-1 min-w-0 lg:min-w-[130px]" aria-current={isSelected ? 'step' : undefined}>
               <button
                 type="button"
                 onClick={() => onSelectStep(i)}
@@ -98,7 +98,7 @@ function Stepper({ status, activeIndex, onSelectStep }) {
                 </span>
 
                 <div className="min-w-0 text-left">
-                  <p className="truncate tracking-wide">
+                  <p className="tracking-wide leading-tight">
                     {s.label}
                   </p>
                 </div>
