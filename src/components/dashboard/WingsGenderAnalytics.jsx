@@ -19,10 +19,15 @@ import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import DualToneDonutChart from './DualToneDonutChart';
 import { chipTone } from '@/components/common/Chip';
+import ReportButton from '@/reports/ReportButton';
+import { makeClubReport } from '@/reports/definitions/clubReport';
 
 // P6-9: the 4 clubs from the metrics service (GET /api/dashboard/analytics `clubs`): current enrolments only, the
 // Women's Wing female only. No fallback numbers: an empty club shows 0.
 const pct = (n, total) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
+
+// R1-G: the club reports from this tab (all four clubs ticked; the dialog lets the Admin pick one or several).
+const allClubsReport = makeClubReport();
 
 export default function WingsGenderAnalytics({ analytics }) {
   const kpis = analytics?.kpis;
@@ -292,7 +297,10 @@ export default function WingsGenderAnalytics({ analytics }) {
               </p>
             </div>
           </div>
-          <Chip tone="grey" size="md">Interactive Arcs</Chip>
+          <div className="flex items-center gap-2">
+            <ReportButton report={allClubsReport} label="Club reports (Print / Export)" testId="wings-report-button" className="rounded-xl text-xs font-semibold" />
+            <Chip tone="grey" size="md">Interactive Arcs</Chip>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

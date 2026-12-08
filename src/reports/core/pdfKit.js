@@ -269,6 +269,26 @@ export async function createPdfKit(cfg) {
     kit.y += 2;
   };
 
+  /** A soft rounded box with a bold label and wrapped text (club rules, notices). */
+  kit.callout = (label, text) => {
+    const w = kit.contentWidth();
+    const lines = kit.wrap(`${label} ${text}`, w - 9, 8.2);
+    const h = lines.length * 4 + 5;
+    kit.need(h + 3);
+    kit.setFill('soft');
+    kit.setDraw('line');
+    doc.setLineWidth(0.3);
+    doc.roundedRect(MARGIN, kit.y, w, h, 2.2, 2.2, 'FD');
+    const lw = kit.width(`${label} `, 8.2, 'bold');
+    lines.forEach((l, i) => {
+      if (i === 0) {
+        kit.text(label, MARGIN + 4.5, kit.y + 5.4, { size: 8.2, weight: 'bold' });
+        kit.text(l.slice(label.length + 1), MARGIN + 4.5 + lw, kit.y + 5.4, { size: 8.2 });
+      } else kit.text(l, MARGIN + 4.5, kit.y + 5.4 + i * 4, { size: 8.2 });
+    });
+    kit.y += h + 4;
+  };
+
   kit.none = (text = 'None recorded') => {
     kit.need(8);
     kit.text(text, MARGIN, kit.y + 3, { size: 8.5, color: 'muted' });

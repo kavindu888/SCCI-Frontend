@@ -25,60 +25,43 @@ import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
 import { formatDate, humanize } from '@/lib/formatters';
 import { chipTone } from '@/components/common/Chip';
+import { WING_INFO, wingStanding } from '@/lib/wingInfo';
+import ReportButton from '@/reports/ReportButton';
+import { makeClubReport } from '@/reports/definitions/clubReport';
 
 const BASE_WING_CONFIGS = {
   YouthBusinessClub: {
-    name: 'Youth Business Club',
+    ...WING_INFO.YouthBusinessClub,
     badgeColor: chipTone('blue'),
     iconColor: chipTone('blue'),
     topBorder: 'border-t-4 border-t-blue-600 dark:border-t-blue-500',
     icon: Sparkles,
-    defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
   },
   WomensWing: {
-    name: "Women's Wing",
-    subtitle: 'Female-Led Enterprises & Women Business Leaders Network',
-    badge: 'Women Entrepreneurship',
+    ...WING_INFO.WomensWing,
     badgeColor: chipTone('red'),
     iconColor: chipTone('red'),
     topBorder: 'border-t-4 border-t-rose-600 dark:border-t-rose-500',
     icon: Award,
-    governance: 'Open Wing • Non-members welcome for business coaching & micro-trade credit • Annual Forum Subscription applies.',
-    defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
   },
   LifeMember: {
-    name: 'Life Members Wing',
-    subtitle: 'Senior Chamber Council & Accredited Distinguished Veterans',
-    badge: 'Senior Council Standing',
+    ...WING_INFO.LifeMember,
     badgeColor: chipTone('amber'),
     iconColor: chipTone('amber'),
     topBorder: 'border-t-4 border-t-amber-500',
     icon: ShieldCheck,
-    governance: 'Strict 3-Year Continuous Good Standing Rule required • Permanent lifetime chamber voting credentials & advisory roles.',
-    defaultFee: 'LKR 5,000.00 / Annual Senior Forum Subscription',
   },
   DifferentlyAbledNetwork: {
-    name: 'Differently-Abled Business Network',
-    subtitle: 'Inclusive Enterprise & Empowered Founders Network',
-    badge: 'Inclusive Enterprise',
+    ...WING_INFO.DifferentlyAbledNetwork,
     badgeColor: chipTone('green'),
     iconColor: chipTone('green'),
     topBorder: 'border-t-4 border-t-emerald-500',
     icon: Heart,
-    governance: 'Accessible grants, training subsidies, assistive trade tools & subsidized forum participation.',
-    defaultFee: 'LKR 1,000.00 / Subsidized Forum Fee',
   },
 };
 
-// R1B: the same rule as the Dashboard (a "current" enrolment): active, not alumni, no exit date in the past.
-// An exited enrolment is neither counted as Active nor shown as Active.
-const todayIso = () => new Date().toISOString().slice(0, 10);
-function standingOf(enrollment) {
-  if (!enrollment) return 'current';
-  if (enrollment.isAlumni) return 'alumni';
-  if (enrollment.isActive === false || (enrollment.exitDate && enrollment.exitDate <= todayIso())) return 'exited';
-  return 'current';
-}
+// R1B: the same rule as the Dashboard (a "current" enrolment), shared with the club reports in src/lib/wingInfo.js.
+const standingOf = (enrollment) => wingStanding(enrollment);
 
 export default function WingDirectoryPage() {
   const { wingType } = useParams();
@@ -134,6 +117,13 @@ export default function WingDirectoryPage() {
   }, [wingType, youthMaxAge]);
 
   const Icon = config.icon;
+
+  // R1-G: the Print / Export dialog for this club; it honours this page's search and filters.
+  const clubReport = useMemo(() => makeClubReport({ defaultClubs: [wingType] }), [wingType]);
+  const clubReportPageData = useMemo(
+    () => ({ search: searchTerm.trim(), gender: genderFilter, status: statusFilter }),
+    [searchTerm, genderFilter, statusFilter],
+  );
 
   // Query participants enrolled in this wing
   const { data, isLoading, refetch } = useParticipantList({
@@ -233,6 +223,14 @@ export default function WingDirectoryPage() {
         </Button>
 
         <div className="flex items-center gap-3">
+          <ReportButton
+            report={clubReport}
+            pageData={clubReportPageData}
+            label="Print / Export"
+            testId="club-report-button"
+            className="rounded-xl text-xs font-bold"
+          />
+
           <Button
             type="button"
             onClick={() => {
