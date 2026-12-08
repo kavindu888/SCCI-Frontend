@@ -1,6 +1,5 @@
-import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs } from './helpers.js';
+import { apiClient, downloadReport, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages } from './helpers.js';
 
 // Phase 5 item 6: chamber name / address / signatories come from the settings. A name change appears on the data
 // sheet PDF, the dashboard header and the login page; an empty name shows a "not configured" warning to admins.
@@ -42,13 +41,10 @@ test('P5-6: a chamber name change appears on the data sheet PDF, the dashboard a
   await expect(page.getByTestId('chamber-not-configured')).toHaveCount(0);
 
   await page.goto(`/participants/${participantId}`);
-  await page.getByRole('button', { name: 'Download Data Sheet (PDF)' }).click();
-  const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /Download Full Dossier/ }).click();
-  const download = await downloadPromise;
-  const pdf = fs.readFileSync(await download.path()).toString('latin1');
-  expect(pdf).toContain(name.toUpperCase());
-  expect(pdf).not.toContain('SABARAGAMUWA');
+  const { bytes } = await downloadReport(page, 'dossier-report-button');
+  const pdf = (await pdfPages(bytes)).join(' ');
+  expect(pdf).toContain(name);
+  expect(pdf).not.toMatch(/Sabaragamuwa/i);
   expectNoConsoleErrors(errors);
 
   // The login page reads the name and login text without signing in.

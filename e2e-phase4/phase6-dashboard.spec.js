@@ -5,6 +5,8 @@ import {
   expectNoConsoleErrors,
   login,
   openAs,
+  pdfPages,
+  reportReady,
 } from "./helpers.js";
 
 // P6-7..P6-12: every Dashboard tab shows the numbers of GET /api/dashboard/analytics (one metrics service), the
@@ -148,48 +150,47 @@ test("P6-7: Date-Range Audit Report uses the chosen range, real numbers, the cha
   try {
     const errors = await openAs(page, token);
     await page.goto("/");
-    await page.getByRole("button", { name: /Date-Range Audit Report/ }).click();
-    const dialog = page.getByTestId("audit-report-dialog");
+    await page.getByTestId("audit-report-button").click();
+    const dialog = page.getByTestId("report-dialog");
     const year = new Date().getFullYear();
     const start = `${year}-01-01`;
     const end = new Date().toISOString().slice(0, 10);
     await dialog.getByTestId("report-start").fill(start);
     await dialog.getByTestId("report-end").fill(end);
+    await reportReady(page);
     const r = await api.get(
       `/dashboard/historical-report?startDate=${start}&endDate=${end}`,
     );
-    await expect(dialog.getByTestId("report-applicationsSubmitted")).toHaveText(
-      String(r.activity.applicationsSubmitted),
-    );
-    await expect(dialog.getByTestId("report-boardApproved")).toHaveText(
-      String(r.activity.boardApproved),
-    );
-    await expect(dialog.getByTestId("report-chamberRoll")).toHaveText(
-      String(r.position.chamberRoll),
-    );
-    await expect(dialog.getByTestId("report-chamber")).toContainText(
-      chamberName,
-    );
-    await expect(dialog.getByTestId("report-signatories")).toContainText(
-      "R. Auditor, Secretary General",
-    );
-
-    const [pdf] = await Promise.all([
+    // The preview is the real PDF; its text layer carries the API numbers, the chamber name and the signatory.
+    const [dl] = await Promise.all([
       page.waitForEvent("download"),
-      dialog.getByTestId("report-pdf").click(),
+      dialog.getByTestId("report-download").click(),
     ]);
-    expect(pdf.suggestedFilename()).toBe(`Audit_Report_${start}_to_${end}.pdf`);
+    expect(dl.suggestedFilename()).toMatch(/^SCCI_Audit_Report_\d{4}-\d{2}-\d{2}\.pdf$/);
+    const { readFile } = await import("node:fs/promises");
+    const text = (await pdfPages(await readFile(await dl.path()))).join(" ");
+    expect(text).toContain(chamberName);
+    expect(text).toContain("R. Auditor");
+    expect(text).toContain("Secretary General");
+    for (const n of [r.activity.applicationsSubmitted, r.activity.boardApproved, r.position.chamberRoll]) {
+      expect(text).toContain(String(n));
+    }
+
+    // Word export is still offered.
+    await dialog.getByTestId("report-format-doc").check();
+    await reportReady(page);
     const [word] = await Promise.all([
       page.waitForEvent("download"),
-      dialog.getByTestId("report-word").click(),
+      dialog.getByTestId("report-download").click(),
     ]);
     expect(word.suggestedFilename()).toMatch(/\.doc$/);
 
     // A reversed range is refused before any request.
+    await dialog.getByTestId("report-format-pdf").check();
     await dialog.getByTestId("report-start").fill(end);
     await dialog.getByTestId("report-end").fill(start);
     await expect(dialog.getByText("The start date must be on or before the end date.")).toBeVisible();
-    await expect(dialog.getByTestId("report-pdf")).toBeDisabled();
+    await expect(dialog.getByTestId("report-download")).toBeDisabled();
     expectNoConsoleErrors(errors);
   } finally {
     await api.put("/settings/Chamber", {

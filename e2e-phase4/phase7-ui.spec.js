@@ -105,7 +105,7 @@ test('P7a-3: Dashboard shell: hero, header actions, folder tabs (colours, icon t
   expect(await hero.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('hero-dark.jpg');
   await expect(hero.getByRole('heading', { level: 1 })).toContainText('Welcome');
   await expect(page.getByTestId('dashboard-date')).toContainText('Public holidays');
-  await expect(page.getByRole('button', { name: /Date-Range Audit Report \(PDF \/ Word\)/ })).toBeVisible();
+  await expect(page.getByTestId('audit-report-button')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh analytics data' })).toBeVisible();
 
   // Holidays calendar opens from the date chip.

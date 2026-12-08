@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee, YEAR } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages, reportReady, setFee, YEAR } from './helpers.js';
 
 // QA part 2, section A (page side). The Dashboard page shows the API numbers (which the backend tests reconcile with
 // independent SQL) and they move the moment an action is done, with no stale cache: the page is kept open, an action
@@ -139,36 +139,28 @@ test('QA2-A: window focus refreshes the Dashboard without a reload', async ({ pa
 test('QA2-A: the audit report and the executive report (PDF and Word) carry the numbers of the chosen range', async ({ page }) => {
   const errors = await openAs(page, token);
   await page.goto('/');
-  await page.getByRole('button', { name: /report/i }).first().click();
-  const dialog = page.getByTestId('audit-report-dialog');
+  await page.getByTestId('audit-report-button').click();
+  const dialog = page.getByTestId('report-dialog');
   await expect(dialog).toBeVisible();
   const end = new Date().toISOString().slice(0, 10);
   const start = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);
   await dialog.getByTestId('report-start').fill(start);
   await dialog.getByTestId('report-end').fill(end);
+  await reportReady(page);
   const report = await api.get(`/dashboard/historical-report?startDate=${start}&endDate=${end}`);
-  const preview = dialog.getByTestId('report-preview');
-  for (const [key, value] of Object.entries({
-    submitted: report.activity.applicationsSubmitted, approved: report.activity.boardApproved, 'not-approved': report.activity.notApproved,
-    'new-members': report.activity.newMembers, deactivated: report.activity.deactivated, deleted: report.activity.deleted,
-  })) {
-    const cell = preview.getByTestId(`report-${key}`);
-    if (await cell.count()) await expect(cell, `report ${key}`).toHaveText(String(value));
-  }
-  const text = (await preview.innerText()).replace(/\s+/g, ' ');
-  for (const n of [report.position.chamberRoll, report.position.active, report.position.grace, report.position.arrears]) expect(text).toContain(String(n));
-
-  const [pdf] = await Promise.all([page.waitForEvent('download'), dialog.getByTestId('report-pdf').click()]);
   const { readFile } = await import('node:fs/promises');
+  const [pdf] = await Promise.all([page.waitForEvent('download'), dialog.getByTestId('report-download').click()]);
   const pdfBytes = await readFile(await pdf.path());
   expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
-  const pdfText = pdfBytes.toString('latin1');
-  expect(pdfText).toContain(String(report.position.chamberRoll));
-  const [word] = await Promise.all([page.waitForEvent('download'), dialog.getByTestId('report-word').click()]);
+  const pdfText = (await pdfPages(pdfBytes)).join(' ');
+  for (const n of [report.activity.applicationsSubmitted, report.activity.boardApproved, report.activity.newMembers, report.position.chamberRoll, report.position.active, report.position.grace, report.position.arrears]) {
+    expect(pdfText).toContain(String(n));
+  }
+  await dialog.getByTestId('report-format-doc').check();
+  await reportReady(page);
+  const [word] = await Promise.all([page.waitForEvent('download'), dialog.getByTestId('report-download').click()]);
   const wordBytes = await readFile(await word.path());
-  // A .docx is a zip ("PK") or, for the older HTML-in-Word export, HTML that mentions the numbers.
-  const isZip = wordBytes.subarray(0, 2).toString() === 'PK';
   expect(wordBytes.length).toBeGreaterThan(500);
-  if (!isZip) expect(wordBytes.toString('utf8')).toContain(String(report.position.chamberRoll));
+  if (wordBytes.subarray(0, 2).toString() !== 'PK') expect(wordBytes.toString('utf8')).toContain(String(report.position.chamberRoll));
   expectNoConsoleErrors(errors);
 });

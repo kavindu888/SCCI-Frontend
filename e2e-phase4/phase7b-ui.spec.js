@@ -30,8 +30,7 @@ test('P7b-1: Applications: header from the sidebar, quick registration, toolbar,
     await expect(page.getByPlaceholder(/Search by Name, NIC/)).toBeVisible();
     await expect(page.getByLabel('Membership standing')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Filters/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Print/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Export Excel/ })).toBeVisible();
+    await expect(page.getByTestId('applications-report-button')).toBeVisible();
 
     await page.getByPlaceholder(/Search by Name, NIC/).fill(draft.name);
     const row = page.getByTestId('participant-results-list').getByRole('listitem').filter({ hasText: draft.name });
@@ -69,7 +68,7 @@ test('P7b-2: participant detail: header numbers, tabs and actions kept, timeline
     for (const t of ['Profile', 'Businesses', 'Representatives', 'Wings', 'Applications']) {
       await expect(page.getByRole('tab', { name: t, exact: true })).toBeVisible();
     }
-    for (const b of [/Download Data Sheet/, /^Deactivate$/, /^Delete$/]) {
+    for (const b of [/Dossier \(Print \/ Export\)/, /^Deactivate$/, /^Delete$/]) {
       await expect(page.getByRole('button', { name: b }).first()).toBeVisible();
     }
     await page.getByRole('tab', { name: 'Applications', exact: true }).click();

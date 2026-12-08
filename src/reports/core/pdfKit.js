@@ -169,14 +169,14 @@ export async function createPdfKit(cfg) {
         ty += 5;
       }
     }
+    // every configured line is printed (legal status, address, contacts); the letterhead grows when there are many
     for (const line of chamberLetterheadLines(cfg.chamber)) {
       for (const l of kit.wrap(line, tw, 7.5)) {
-        if (ty > kit.y + logoH + 1) break;
         kit.text(l, tx, ty, { size: 7.5, color: 'muted' });
         ty += 3.6;
       }
     }
-    const ruleY = kit.y + logoH + 3;
+    const ruleY = Math.max(kit.y + logoH, ty - 2.2) + 3;
     kit.setDraw('primary');
     doc.setLineWidth(0.5);
     doc.line(MARGIN, ruleY, PAGE_W - MARGIN, ruleY);
@@ -190,7 +190,7 @@ export async function createPdfKit(cfg) {
   /** kicker (small caps cyan), big title, optional badges, and meta lines on the right. Returns bottom y. */
   kit.titleBlock = ({ kicker, title, badges = [], metaLines = [], metaRight = PAGE_W - MARGIN, metaLeft = null }) => {
     const top = kit.y;
-    kit.text(String(kicker || '').toUpperCase(), MARGIN, top + 3, { size: 8, weight: 'bold', color: 'accent', charSpace: 0.4 });
+    kit.text(String(kicker || '').toUpperCase(), MARGIN, top + 3, { size: 8, weight: 'bold', color: 'accent' });
     const maxTitleW = (metaLeft ?? metaRight) - MARGIN - 4;
     const titleLines = kit.wrap(title, maxTitleW, 21, 'bold').slice(0, 2);
     let ty = top + 11;

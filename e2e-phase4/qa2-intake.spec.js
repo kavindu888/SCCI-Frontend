@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, PNG, YEAR } from './helpers.js';
+import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR } from './helpers.js';
 
 // QA part 2, section B. New Intake in BOTH modes (New application and Existing member) for every category.
 // Step 1 is filled through the real form with EVERY field (optional ones too); businesses, representatives, wings and
@@ -322,24 +322,16 @@ async function runCategory(page, cat, mode) {
   // Size computed from the numbers (the engine), the primary business: 25 employees, 42 million.
   expect(primary?.sizeCategory ?? primary?.scale ?? 'n/a').not.toBe('Unclassified');
 
-  // The Data Sheet: the on-screen dossier, then the PDF.
+  // The dossier report (shared Print / Export dialog): the PDF text layer holds the real values.
   await page.goto(`/participants/${id}`);
-  await page.getByRole('button', { name: /Download Data Sheet/ }).first().click();
-  await expect(page.getByText('Official Institutional Data Sheet')).toBeVisible();
-  const dossier = norm(await page.locator('div.fixed.inset-0.z-50').innerText());
-  const sheetExpect = [['name', E.name], ['member number', memberNo], ['email', E.email], ['mobile', E.mobile], ['district', g.district], ['business', business.businessName], ['rep', reps[0].name]];
-  const sheetGaps = sheetExpect.filter(([, v]) => !dossier.includes(norm(v))).map(([l, v]) => `${l} = ${v}`);
-  expect(sheetGaps, 'values missing from the on-screen Data Sheet').toEqual([]);
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download Full Dossier \(PDF\)/ }).click()]);
-  const path = await download.path();
-  const { readFile } = await import('node:fs/promises');
-  const bytes = await readFile(path);
+  const { bytes } = await downloadReport(page, 'dossier-report-button');
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   expect(bytes.length).toBeGreaterThan(5000);
-  const pdfText = norm(bytes.toString('latin1'));
-  const pdfGaps = [['name', E.name], ['member number', memberNo], ['email', E.email]].filter(([, v]) => !pdfText.includes(norm(v))).map(([l, v]) => `${l} = ${v}`);
-  test.info().annotations.push({ type: 'pdf', description: `${bytes.length} bytes, ${pdfGaps.length} not found as plain text` });
-  expect(pdfGaps, 'values missing from the Data Sheet PDF').toEqual([]);
+  const pdfText = norm((await pdfPages(bytes)).join(' '));
+  const pdfGaps = [['name', E.name], ['member number', memberNo], ['email', E.email], ['mobile', E.mobile], ['business', business.businessName], ['rep', reps[0].name]]
+    .filter(([, v]) => !pdfText.includes(norm(v))).map(([l, v]) => `${l} = ${v}`);
+  test.info().annotations.push({ type: 'pdf', description: `${bytes.length} bytes, ${pdfGaps.length} not found in the text layer` });
+  expect(pdfGaps, 'values missing from the dossier PDF').toEqual([]);
 
   // Edit, save, reload: it persists, and the change is in the audit trail.
   await page.goto(`/participants/${id}`);

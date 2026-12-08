@@ -82,3 +82,55 @@ export async function openAs(page, token) {
 export function expectNoConsoleErrors(errors) {
   expect(errors, `console errors:\n${errors.join('\n')}`).toEqual([]);
 }
+
+// ---- Reports (R1 redesign): shared dialog helpers ----
+
+/** Waits until the report dialog's preview is the finished file (PDF page view, Excel sheet view or the Word notice). */
+export async function reportReady(page) {
+  await page.getByTestId('report-dialog').waitFor();
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('[data-testid=report-preview-loading]') &&
+      (document.querySelector('[data-testid=report-page-indicator]') ||
+        document.querySelector('[data-testid=report-xlsx-preview]') ||
+        document.querySelector('[data-testid=report-preview-error]') ||
+        document.querySelector('[data-testid=report-preview-empty]')),
+    null,
+    { timeout: 90_000 },
+  );
+  await page.waitForTimeout(700); // the debounce may still be about to rebuild after an option change
+  await page.waitForFunction(() => !document.querySelector('[data-testid=report-preview-loading]'), null, { timeout: 90_000 });
+}
+
+/** Opens a report dialog from its button, applies the optional steps, and returns the downloaded file bytes + name. */
+export async function downloadReport(page, buttonTestId, { format, steps = [] } = {}) {
+  await page.getByTestId(buttonTestId).first().click();
+  await page.getByTestId('report-dialog').waitFor();
+  if (format) await page.getByTestId(`report-format-${format}`).check();
+  await reportReady(page);
+  for (const step of steps) {
+    await step(page);
+    await reportReady(page);
+  }
+  await expect(page.getByTestId('report-download')).toBeEnabled();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('report-download').click()]);
+  const { readFile } = await import('node:fs/promises');
+  const result = { bytes: await readFile(await dl.path()), name: dl.suggestedFilename() };
+  await page.getByTestId('report-close').click();
+  await page.getByTestId('report-dialog').waitFor({ state: 'hidden' });
+  return result;
+}
+
+/** Text layer of a PDF, one string per page (what a person can select and search). */
+export async function pdfPages(buffer) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: false, disableFontFace: true, verbosity: 0 });
+  const doc = await task.promise;
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i += 1) {
+    const content = await (await doc.getPage(i)).getTextContent();
+    pages.push(content.items.map((it) => it.str).join(' ').replace(/\s+/g, ' ').trim());
+  }
+  await task.destroy();
+  return pages;
+}
