@@ -239,7 +239,8 @@ export async function createPdfKit(cfg) {
 
   // ---------------------------------------------------------------- numbered section heading
   kit.section = (number, title, o = {}) => {
-    kit.need(o.keepWith || 24);
+    kit.need(o.keepWith || 40);
+    if (kit.y > TOP_CONT + 12) kit.y += 3; // breathing room above a heading that does not start a page
     const y = kit.y;
     if (number !== null && number !== undefined) {
       kit.setFill('primary');
@@ -363,7 +364,7 @@ export async function createPdfKit(cfg) {
     const n = cards.length;
     const gapX = 4;
     const w = (kit.contentWidth() - gapX * (n - 1)) / n;
-    const h = 19;
+    const h = 22;
     kit.need(h + 5);
     cards.forEach((c, i) => {
       const x = MARGIN + i * (w + gapX);
@@ -374,8 +375,9 @@ export async function createPdfKit(cfg) {
       doc.roundedRect(x, kit.y, w, h, 2.4, 2.4, 'FD');
       const valueSize = kit.width(c.value, 17, 'bold') > w - 8 ? 12 : 17;
       kit.text(c.value, x + 4, kit.y + 9.2, { size: valueSize, weight: 'bold', color: num });
-      const lab = kit.wrap(c.label, w - 8, 7.5)[0] || '';
-      kit.text(lab, x + 4, kit.y + 15.2, { size: 7.5, color: theme.mode === 'bw' ? '#000000' : 'ink' });
+      kit.wrap(c.label, w - 8, 7.5)
+        .slice(0, 2)
+        .forEach((lab, li) => kit.text(lab, x + 4, kit.y + 14.6 + li * 3.4, { size: 7.5, color: theme.mode === 'bw' ? '#000000' : 'ink' }));
     });
     kit.y += h + 6;
   };
@@ -390,6 +392,7 @@ export async function createPdfKit(cfg) {
     const sum = widths.reduce((a, b) => a + b, 0);
     const mm = widths.map((w) => (w / sum) * tableW);
     const padX = 2.6;
+    const vPad = fontSize <= 7.8 ? 1.7 : 2.3;
     const prepared = body.map((row) =>
       row.map((cell, ci) => {
         const text = cell === null || cell === undefined || cell === '' ? '-' : safeText(cell);
@@ -411,7 +414,7 @@ export async function createPdfKit(cfg) {
         font: FONT_FAMILY,
         fontSize,
         textColor: theme.hex(theme.ink),
-        cellPadding: { top: 2.3, bottom: 2.3, left: padX, right: padX },
+        cellPadding: { top: vPad, bottom: vPad, left: padX, right: padX },
         lineWidth: 0,
         overflow: 'linebreak',
         valign: 'middle',

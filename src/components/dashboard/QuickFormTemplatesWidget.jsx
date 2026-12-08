@@ -14,6 +14,9 @@ import {
   downloadCorporateExcelTemplate,
 } from '@/lib/exportTemplates';
 import { Chip, chipTone } from '@/components/common/Chip';
+import { TEMPLATE_INFO } from '@/lib/formTemplateInfo';
+
+const info = (key) => TEMPLATE_INFO.find((t) => t.key === key);
 
 export default function QuickFormTemplatesWidget() {
   const [downloadingKey, setDownloadingKey] = useState(null);
@@ -34,29 +37,19 @@ export default function QuickFormTemplatesWidget() {
   const templates = [
     {
       key: 'assoc-xlsx',
-      title: 'Association & Workforce Roster Template',
-      format: 'Microsoft Excel Spreadsheet (.xlsx)',
-      badge: 'Association Bulk Template',
+      ...info('assoc-xlsx'),
       badgeColor: chipTone('green'),
       icon: Users,
       iconColor: ('text-[#2F9E44] ' + chipTone('green')),
-      description: 'Blank 9-column Excel roster: Full Name, NIC, Designation, Gender, Phone, Email, Address, DS Division and GN Division. The same columns the roster bulk import reads.',
-      features: ['9 columns', 'Blank (header row only)', 'Bulk import column order'],
-      fileName: 'SCCI_Association_Member_Roster_Template.xlsx',
       actionText: 'Download Association Excel (.xlsx)',
       action: downloadAssociationExcelTemplate,
     },
     {
       key: 'corp-xlsx',
-      title: 'Corporate & Organisation Intake Template',
-      format: 'Microsoft Excel Spreadsheet (.xlsx)',
-      badge: 'Corporate / Org Template',
+      ...info('corp-xlsx'),
       badgeColor: chipTone('blue'),
       icon: Building2,
       iconColor: 'bg-blue-50 text-[#2563EB] dark:bg-blue-950/40 dark:text-[#1BA3C6] border-blue-200 dark:border-blue-800',
-      description: 'Blank 19-column Excel sheet with the Corporate & Organisation intake fields: registration, legal status, sector, address and divisions, contacts, the representative, employees and turnover.',
-      features: ['19 intake fields', 'Blank (header row only)', 'Representative columns'],
-      fileName: 'SCCI_Corporate_Organisation_Template.xlsx',
       actionText: 'Download Corporate Excel (.xlsx)',
       action: downloadCorporateExcelTemplate,
     },

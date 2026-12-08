@@ -31,6 +31,8 @@ import { useChamber } from '@/hooks/useChamber';
 import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
 import { QueryBoundary } from '@/components/dashboard/DashboardStates';
 import FolderTabs from '@/components/dashboard/FolderTabs';
+import ReportButton from '@/reports/ReportButton';
+import { dashboardReport } from '@/reports/definitions/dashboardReport';
 
 // ─── Main Dashboard Page ───────────────────────────────────────────────────────
 export default function DashboardPage() {
@@ -125,6 +127,15 @@ export default function DashboardPage() {
                 <FileText className="h-4 w-4" />
                 <span>Date-Range Audit Report (PDF / Word)</span>
               </Button>
+
+              <ReportButton
+                report={dashboardReport}
+                label="Dashboard report"
+                testId="dashboard-report-button"
+                variant="outline"
+                size="default"
+                className="glass-strong h-11 px-4 rounded-xl text-xs font-semibold"
+              />
 
               <button
                 type="button"
