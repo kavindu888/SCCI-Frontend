@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CATEGORY_LABELS } from '@/lib/enums';
 import { activationRequest } from '@/lib/lifecycle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
 import {
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   Power,
   RotateCcw,
   Search,
@@ -15,20 +13,11 @@ import {
   UserPlus,
   Users,
   X,
-  FileSpreadsheet,
-  Printer,
-  Loader2,
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import ReportButton from '@/reports/ReportButton';
+import { applicationsReport } from '@/reports/definitions/applicationsReport';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/common/Common';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -36,8 +25,7 @@ import {
   useParticipantList,
   useToggleParticipantStatus,
 } from '@/hooks/useParticipants';
-import { listParticipants } from '@/api/participants.api';
-import { humanize, formatDate } from '@/lib/formatters';
+import { humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { Chip, DistrictChip, WingChip, StatusPill, wingLabel } from '@/components/common/Chip';
@@ -50,55 +38,6 @@ import { registrationValue } from '@/lib/codes';
 import { HistoricalEntryChip } from '@/components/participants/ExistingMemberPanel';
 
 const PAGE_SIZE = 10;
-
-const mapParticipantToExcelRow = (p, idx) => {
-  const standing = resolveMembershipStanding(p);
-  const ind = p.individualProfile;
-  const businesses = p.businessProfiles || [];
-  const primaryBusiness = businesses[0];
-  const wings = (p.wingEnrollments || []).map((w) => w.wingType).filter(Boolean);
-
-  const nicOrReg = ind?.nic || registrationValue(p.identifier) || '';
-  const gender = ind?.gender || '—';
-  const dob = ind?.dateOfBirth ? formatDate(ind.dateOfBirth) : '';
-  const memberNo = p.member?.membershipNo ? `#${p.member.membershipNo}` : '—';
-  const memberCategory = p.member?.category || '—';
-
-  const businessNames = businesses.map((b) => b.businessName).filter(Boolean).join(', ') || primaryBusiness?.businessName || '—';
-  const brNumbers = businesses.map((b) => b.businessRegistrationNo).filter(Boolean).join(', ') || '—';
-  const sectors = businesses.map((b) => b.sectorGroup || b.sector).filter(Boolean).join(', ') || primaryBusiness?.sectorGroup || '—';
-  const scale = primaryBusiness?.sizeCategory || '—';
-  const employees = primaryBusiness?.employeeCount != null ? primaryBusiness.employeeCount : '—';
-
-  return {
-    '#': idx + 1,
-    'Display Name': p.displayName || '',
-    'SCCI Code': p.scciCode || '',
-    'NIC / Registration No': p.identifier || '',
-    'Entity Type': humanize(p.type),
-    'Membership Standing': standing.label,
-    'Membership Number': memberNo,
-    'Category / Tier': memberCategory,
-    'Account Status': p.isActive === false ? 'Deactivated' : 'Active',
-    'NIC / Reg No': nicOrReg,
-    'Gender': gender,
-    'Date of Birth': dob,
-    'Contact Mobile': p.mobile || '',
-    'WhatsApp / Viber': p.whatsappOrViber || '',
-    'Email Address': p.email || '',
-    'Registered Address': p.address || '',
-    'District': p.district || '',
-    'DS Division': primaryBusiness?.dsDivision || '',
-    'GN Division': primaryBusiness?.gnDivision || '',
-    'Specialized Wings / Clubs': wings.join(', ') || 'General Roll',
-    'Registered Business Name': businessNames,
-    'BR Number': brNumbers,
-    'Economic Sector': sectors,
-    'Enterprise Scale': scale,
-    'Employee Headcount': employees,
-    'Registered Date': p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-GB') : '',
-  };
-};
 
 // P7d-1: the coloured type text on line 2 of a row (logo palette).
 const TYPE_TEXT = {
@@ -307,104 +246,52 @@ export default function ParticipantSearchBar({ onSelect }) {
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const [isExportingExcel, setIsExportingExcel] = useState(false);
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleExportExcel = async (scope = 'filtered') => {
-    try {
-      setIsExportingExcel(true);
-      toast.loading('Preparing full Excel report with all participant details...', { id: 'excel-export' });
-
-      let queryParams = { page: 1, pageSize: 5000 };
-
-      if (scope === 'active') {
-        queryParams.status = 'active';
-      } else if (scope === 'inactive') {
-        queryParams.status = 'inactive';
-      } else if (scope === 'all') {
-        queryParams.status = 'All';
-      } else {
-        // scope === 'filtered'
-        queryParams = {
-          page: 1,
-          pageSize: 5000,
-          search: debouncedSearch || undefined,
-          type: filters.type,
-          wing: filters.wing,
-          status: filters.status,
-          gender: filters.gender,
-          businessCategory: filters.businessCategory,
-          businessScale: filters.businessScale,
-          district: filters.district,
-          dsDivision: filters.dsDivision,
-          gnDivision: filters.gnDivision,
-          memberStatus: filters.memberStatus,
-          applicationStatus,
-          rollSector,
-          rollScale,
-          category: filters.category,
-          registeredFrom: filters.registeredFrom,
-          registeredTo: filters.registeredTo,
-        };
-      }
-
-      const res = await listParticipants(queryParams);
-      const records = res?.items ?? [];
-
-      if (records.length === 0) {
-        toast.error('No participant records found to export.', { id: 'excel-export' });
-        return;
-      }
-
-      const rows = records.map(mapParticipantToExcelRow);
-
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(rows);
-
-      // Auto-fit column widths
-      const colWidths = Object.keys(rows[0] || {}).map((key) => {
-        const maxLen = Math.max(
-          key.length,
-          ...rows.map((r) => String(r[key] || '').length)
-        );
-        return { wch: Math.min(Math.max(maxLen + 2, 10), 45) };
-      });
-      ws['!cols'] = colWidths;
-
-      const sheetName =
-        scope === 'active'
-          ? 'Active Accounts'
-          : scope === 'inactive'
-          ? 'Deactivated Accounts'
-          : scope === 'all'
-          ? 'Master Chamber Roster'
-          : 'Filtered Accounts';
-
-      XLSX.utils.book_append_sheet(wb, ws, sheetName);
-
-      const fileTag =
-        scope === 'active'
-          ? 'Active_Accounts'
-          : scope === 'inactive'
-          ? 'Deactivated_Accounts'
-          : scope === 'all'
-          ? 'Complete_Master_Roster'
-          : `Filtered_Accounts_${filters.status || 'Active'}`;
-
-      const dateStr = new Date().toISOString().split('T')[0];
-      XLSX.writeFile(wb, `SCCI_${fileTag}_${dateStr}.xlsx`);
-
-      toast.success(`Successfully exported ${records.length} accounts to Excel!`, { id: 'excel-export' });
-    } catch (err) {
-      console.error('Excel Export Error:', err);
-      toast.error('Failed to export Excel: ' + (err.message || 'Server error'), { id: 'excel-export' });
-    } finally {
-      setIsExportingExcel(false);
-    }
-  };
+  // R1-C: what the Print / Export dialog needs: the same query as this list (tab, search, filters) and a readable summary of it.
+  const reportPageData = useMemo(() => {
+    const labelled = [
+      ['Type', filters.type],
+      ['Standing', filters.memberStatus],
+      ['Wing', filters.wing],
+      ['Business sector', filters.businessCategory],
+      ['Category', filters.category],
+      ['Scale', filters.businessScale],
+      ['Gender', filters.gender],
+      ['District', filters.district],
+      ['DS division', filters.dsDivision],
+      ['GN division', filters.gnDivision],
+      ['Registered from', filters.registeredFrom],
+      ['Registered to', filters.registeredTo],
+      ['Application status', applicationStatus],
+      ['Roll sector', rollSector],
+      ['Roll scale', rollScale],
+    ];
+    const summary = labelled.filter(([, v]) => v && v !== 'All').map(([k, v]) => `${k}: ${humanize(v)}`);
+    if (debouncedSearch) summary.unshift(`Search: "${debouncedSearch}"`);
+    return {
+      tab: filters.status === 'inactive' ? 'inactive' : 'active',
+      total,
+      filterSummary: summary,
+      query: {
+        search: debouncedSearch || undefined,
+        type: filters.type,
+        wing: filters.wing,
+        status: filters.status,
+        gender: filters.gender,
+        businessCategory: filters.businessCategory,
+        businessScale: filters.businessScale,
+        district: filters.district,
+        dsDivision: filters.dsDivision,
+        gnDivision: filters.gnDivision,
+        memberStatus: filters.memberStatus,
+        applicationStatus,
+        rollSector,
+        rollScale,
+        category: filters.category,
+        registeredFrom: filters.registeredFrom,
+        registeredTo: filters.registeredTo,
+      },
+    };
+  }, [filters, debouncedSearch, applicationStatus, rollSector, rollScale, total]);
 
   if (!allowed) {
     return (
@@ -489,93 +376,9 @@ export default function ParticipantSearchBar({ onSelect }) {
           )}
         </Button>
 
-        {/* Print & Quick-Access Excel Export Dropdown */}
+        {/* R1-C: one Print / Export button: our dialog with a live preview (never the browser screen print) */}
         <div className="flex items-center gap-1.5 shrink-0 print:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handlePrint}
-            className="h-10 px-3 gap-1.5 text-xs font-semibold cursor-pointer border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 shadow-xs"
-            title="Print accounts list"
-          >
-            <Printer className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
-            <span className="hidden md:inline">Print</span>
-          </Button>
-
-          <DropdownMenu>
-            <div className="inline-flex rounded-xl shadow-xs">
-              <Button
-                type="button"
-                onClick={() => handleExportExcel('filtered')}
-                disabled={isExportingExcel}
-                className="h-10 px-3.5 rounded-r-none gap-1.5 text-xs font-semibold cursor-pointer bg-[#2F9E44] hover:bg-[#27873a] text-white border-r border-white/25"
-                title="Export current filtered view to Excel (All matching records)"
-              >
-                {isExportingExcel ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                )}
-                <span className="hidden sm:inline font-bold">Export Excel</span>
-              </Button>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  disabled={isExportingExcel}
-                  className="h-10 px-2 rounded-l-none bg-[#2F9E44] hover:bg-[#27873a] text-white cursor-pointer"
-                  title="Quick-Access Excel Export Options"
-                >
-                  <ChevronDown className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-            </div>
-            <DropdownMenuContent align="end" className="w-68 p-1.5 glass-strong rounded-xl">
-              <div className="px-2.5 py-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Quick-Access Excel Roster Exports
-              </div>
-              <DropdownMenuItem
-                onClick={() => handleExportExcel('filtered')}
-                className="gap-2.5 text-xs font-semibold py-2 cursor-pointer focus:bg-emerald-50 dark:focus:bg-emerald-950/40 text-slate-800 dark:text-slate-200"
-              >
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <div>
-                  <div className="font-bold">Export Current Filtered List</div>
-                  <div className="text-[10px] text-slate-500 font-normal">Matching current search &amp; filters ({total} accounts)</div>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => handleExportExcel('active')}
-                className="gap-2.5 text-xs font-semibold py-2 cursor-pointer focus:bg-emerald-50 dark:focus:bg-emerald-950/40 text-slate-800 dark:text-slate-200"
-              >
-                <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                <div>
-                  <div className="font-bold text-emerald-700 dark:text-emerald-400">Export All Active Accounts</div>
-                  <div className="text-[10px] text-slate-500 font-normal">Full roster of active chamber participants</div>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => handleExportExcel('inactive')}
-                className="gap-2.5 text-xs font-semibold py-2 cursor-pointer focus:bg-rose-50 dark:focus:bg-rose-950/40 text-slate-800 dark:text-slate-200"
-              >
-                <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                <div>
-                  <div className="font-bold text-rose-700 dark:text-rose-400">Export Deactivated Accounts</div>
-                  <div className="text-[10px] text-slate-500 font-normal">All deactivated &amp; dormant chamber accounts</div>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="my-1 bg-slate-200 dark:bg-slate-800" />
-              <DropdownMenuItem
-                onClick={() => handleExportExcel('all')}
-                className="gap-2.5 text-xs font-semibold py-2 cursor-pointer focus:bg-blue-50 dark:focus:bg-blue-950/40 text-slate-800 dark:text-slate-200"
-              >
-                <Users className="h-4 w-4 text-blue-600 dark:text-sky-400 shrink-0" />
-                <div>
-                  <div className="font-bold text-blue-700 dark:text-sky-400">Export Master Chamber Roster</div>
-                  <div className="text-[10px] text-slate-500 font-normal">Combined Active + Deactivated directory</div>
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ReportButton report={applicationsReport} pageData={reportPageData} label="Print / Export" testId="applications-report-button" className="h-10 px-3.5 text-xs font-semibold rounded-xl" />
         </div>
       </div>
 
