@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  FileText,
   Calendar,
   Building2,
   FileSpreadsheet,
@@ -11,10 +10,8 @@ import {
   AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import RecentApplicationsWidget from '@/components/dashboard/RecentApplicationsWidget';
 import SriLankanCalendarModal from '@/components/dashboard/SriLankanCalendarModal';
-import ExecutiveReportDialog from '@/components/dashboard/ExecutiveReportDialog';
 import DashboardKpiCards from '@/components/dashboard/DashboardKpiCards';
 import AwaitingDecisionCard from '@/components/dashboard/AwaitingDecisionCard';
 import ModernExecutiveChartsSection from '@/components/dashboard/ModernExecutiveChartsSection';
@@ -33,6 +30,7 @@ import { QueryBoundary } from '@/components/dashboard/DashboardStates';
 import FolderTabs from '@/components/dashboard/FolderTabs';
 import ReportButton from '@/reports/ReportButton';
 import { dashboardReport } from '@/reports/definitions/dashboardReport';
+import { auditReport } from '@/reports/definitions/auditReport';
 
 // ─── Main Dashboard Page ───────────────────────────────────────────────────────
 export default function DashboardPage() {
@@ -41,7 +39,6 @@ export default function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'overview');
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [executiveReportOpen, setExecutiveReportOpen] = useState(false);
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -118,15 +115,14 @@ export default function DashboardPage() {
                 </span>
               </button>
 
-              <Button
-                type="button"
-                onClick={() => setExecutiveReportOpen(true)}
-                className="gap-1.5 h-11 px-4 rounded-xl text-xs font-semibold bg-primary text-white cursor-pointer"
-                title="Generate comprehensive date-range executive audit report across all 4 pillars (PDF & Word)"
-              >
-                <FileText className="h-4 w-4" />
-                <span>Date-Range Audit Report (PDF / Word)</span>
-              </Button>
+              <ReportButton
+                report={auditReport}
+                label="Date-Range Audit Report"
+                testId="audit-report-button"
+                variant="default"
+                size="default"
+                className="h-11 px-4 rounded-xl text-xs font-semibold bg-primary text-white"
+              />
 
               <ReportButton
                 report={dashboardReport}
@@ -217,12 +213,6 @@ export default function DashboardPage() {
 
       </div>
 
-      {/* Official Comprehensive Executive Report Dialog (Word / Print / PDF) */}
-      <ExecutiveReportDialog
-        open={executiveReportOpen}
-        onOpenChange={setExecutiveReportOpen}
-        user={user}
-      />
     </div>
   );
 }
