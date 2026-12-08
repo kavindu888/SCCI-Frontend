@@ -20,6 +20,7 @@ export const applicationsReport = {
   sectionsLabel: 'Parts to include',
   sectionNoun: 'part',
   formats: ['pdf', 'xlsx'],
+  charts: true,
   signatureOptional: true,
   defaults: { scope: 'view' },
   dataKey: (o) => o.scope,

@@ -64,13 +64,13 @@ function patternCanvas(kind, fg, bg) {
  * Horizontal bar chart as a PNG data URL. Colour uses the brand palette; B&W uses grey shades PLUS hatching and always
  * prints the value at the end of each bar, so it is readable on a mono printer.
  */
-export function renderBarChartPng({ title, items, mode, seriesIndex = 0, width = 640 }) {
+export function renderBarChartPng({ title, items, mode, width = 640 }) {
   const theme = getTheme(mode);
-  const rows = items.slice(0, 14);
+  const rows = items.slice(0, 12);
   const scale = 2;
-  const rowH = 26;
-  const top = title ? 38 : 14;
-  const height = top + rows.length * rowH + 14;
+  const rowH = 24;
+  const top = title ? 34 : 12;
+  const height = top + rows.length * rowH + 30;
   const canvas = document.createElement('canvas');
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -78,39 +78,54 @@ export function renderBarChartPng({ title, items, mode, seriesIndex = 0, width =
   g.scale(scale, scale);
   g.fillStyle = '#FFFFFF';
   g.fillRect(0, 0, width, height);
-  g.strokeStyle = theme.line;
-  g.lineWidth = 1;
-  g.strokeRect(0.5, 0.5, width - 1, height - 1);
   g.textBaseline = 'middle';
   if (title) {
     g.fillStyle = theme.ink;
-    g.font = '600 14px "Segoe UI", Arial, sans-serif';
-    g.fillText(title, 14, 20);
+    g.font = '600 13px "Segoe UI", Arial, sans-serif';
+    g.fillText(title, 10, 16);
   }
-  const labelW = 190;
-  const valueW = 60;
-  const barX = 14 + labelW;
-  const barMax = width - barX - valueW - 12;
+  const labelW = 200;
+  const barX = 10 + labelW;
+  const barMax = width - barX - 50;
   const max = Math.max(1, ...rows.map((r) => Number(r.value) || 0));
+  const nice = Math.max(4, Math.ceil(max / 4) * 4);
+  const plotH = rows.length * rowH;
+  // light grey gridlines + tick labels
+  g.font = '10px "Segoe UI", Arial, sans-serif';
+  g.textAlign = 'center';
+  for (let i = 0; i <= 4; i += 1) {
+    const x = barX + (barMax * i) / 4;
+    g.strokeStyle = '#DDDDDD';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + plotH); g.stroke();
+    g.fillStyle = '#666666';
+    g.fillText(String(Math.round((nice * i) / 4)), x, top + plotH + 12);
+  }
+  // thin axes
+  g.strokeStyle = '#222222';
+  g.beginPath(); g.moveTo(barX, top); g.lineTo(barX, top + plotH); g.lineTo(barX + barMax, top + plotH); g.stroke();
+  const fillStyle = mode === 'bw' ? g.createPattern(patternCanvas('hatch-fwd', '#000000', '#8C8C8C'), 'repeat') : theme.primary;
   rows.forEach((r, i) => {
     const y = top + i * rowH;
-    const idx = (seriesIndex + (mode === 'bw' ? i : 0)) % theme.chart.length;
+    g.textAlign = 'right';
     g.fillStyle = theme.ink;
     g.font = '12px "Segoe UI", Arial, sans-serif';
     let label = String(r.label ?? '');
-    while (g.measureText(label).width > labelW - 8 && label.length > 3) label = `${label.slice(0, -2)}…`;
-    g.fillText(label, 14, y + rowH / 2);
-    const w = Math.max(1, ((Number(r.value) || 0) / max) * barMax);
-    const kind = theme.patterns[idx];
-    const base = theme.chart[idx];
-    g.fillStyle = kind === 'solid' ? base : g.createPattern(patternCanvas(kind, '#000000', base), 'repeat');
-    g.fillRect(barX, y + 4, w, rowH - 9);
-    g.strokeStyle = mode === 'bw' ? '#000000' : base;
-    g.lineWidth = 1;
-    g.strokeRect(barX + 0.5, y + 4.5, w, rowH - 10);
+    if (g.measureText(label).width > labelW - 8) {
+      while (g.measureText(`${label}...`).width > labelW - 8 && label.length > 3) label = label.slice(0, -1);
+      label = `${label}...`;
+    }
+    g.fillText(label, barX - 8, y + rowH / 2);
+    const w = ((Number(r.value) || 0) / nice) * barMax;
+    if (w > 0) {
+      g.fillStyle = fillStyle;
+      g.fillRect(barX, y + 5, w, rowH - 10);
+      if (mode === 'bw') { g.strokeStyle = '#000000'; g.strokeRect(barX + 0.5, y + 5.5, w, rowH - 11); }
+    }
+    g.textAlign = 'left';
     g.fillStyle = theme.ink;
     g.font = '600 12px "Segoe UI", Arial, sans-serif';
-    g.fillText(Number(r.value ?? 0).toLocaleString('en-US'), barX + w + 6, y + rowH / 2);
+    g.fillText(Number(r.value ?? 0).toLocaleString('en-US'), barX + w + 5, y + rowH / 2);
   });
   return { dataUrl: canvas.toDataURL('image/png'), width, height };
 }
@@ -227,30 +242,28 @@ export async function createXlsxKit(cfg) {
 
     /** KPI cells: label above, big value below. Each KPI spans `span` columns. */
     s.kpis = (items, span = 2) => {
+      const hair = { style: 'hair', color: { argb: argb(theme.line) } };
       items.forEach((k, i) => {
         const c0 = 1 + i * span;
         if (c0 + span - 1 > n) return;
-        const tint = theme.tints[k.tone || 'blue'];
-        const lab = ws.getCell(s.row, c0);
-        const val = ws.getCell(s.row + 1, c0);
+        const val = ws.getCell(s.row, c0);
+        const lab = ws.getCell(s.row + 1, c0);
         if (span > 1) { ws.mergeCells(s.row, c0, s.row, c0 + span - 1); ws.mergeCells(s.row + 1, c0, s.row + 1, c0 + span - 1); }
-        lab.value = k.label;
-        lab.font = { size: 8.5, bold: true, color: { argb: argb(theme.headFg) } };
-        lab.fill = fill(theme.headBg);
-        lab.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
-        val.value = typeof k.value === 'number' ? k.value : k.value;
+        val.value = k.value;
         if (typeof k.value === 'number') val.numFmt = Number.isInteger(k.value) ? '#,##0' : '#,##0.0';
-        val.font = { size: 18, bold: true, color: { argb: argb(tint[2]) } };
-        val.fill = fill(tint[0]);
+        val.font = { size: 18, bold: true, color: { argb: argb(theme.ink) } };
         val.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        lab.value = k.label;
+        lab.font = { size: 8.5, color: { argb: argb(theme.muted) } };
+        lab.alignment = { vertical: 'top', horizontal: 'left', wrapText: true, indent: 1 };
         for (let q = c0; q < c0 + span; q += 1) {
-          ws.getCell(s.row, q).fill = fill(theme.headBg);
-          ws.getCell(s.row + 1, q).fill = fill(tint[0]);
-          ws.getCell(s.row + 1, q).border = { bottom: { style: 'thin', color: { argb: argb(tint[1]) } } };
+          ws.getCell(s.row, q).border = { top: hair };
+          ws.getCell(s.row + 1, q).border = { bottom: hair };
         }
+        if (i > 0) { ws.getCell(s.row, c0).border = { ...ws.getCell(s.row, c0).border, left: hair }; ws.getCell(s.row + 1, c0).border = { ...ws.getCell(s.row + 1, c0).border, left: hair }; }
       });
       rowHeight(s.row, 30);
-      rowHeight(s.row + 1, 32);
+      rowHeight(s.row + 1, 26);
       s.row += 3;
     };
 

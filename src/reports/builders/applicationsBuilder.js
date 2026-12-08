@@ -22,7 +22,9 @@ export function applicationRecord(p) {
     memberNo: p.member?.membershipNo || '',
     category: p.member ? formatCategory(p.member.category) : 'Not a member',
     standing: standing?.tag || standing?.label || '',
-    account: p.isActive === false ? 'Deactivated' : 'Active',
+    // Account state: the participant record's own flag (what the Active / Deactivated tabs filter on). A prospect without a
+    // membership has no account state of its own, so it is "Not applicable" instead of a misleading "Active".
+    account: p.isActive === false ? 'Deactivated' : p.member ? 'Active' : 'Not applicable',
     idNo: ind?.nic || org?.registrationNo || p.identifier || '',
     gender: ind?.gender || '',
     dateOfBirth: ind?.dateOfBirth || '',
@@ -78,7 +80,7 @@ export async function buildApplicationsXlsx({ ctx, data, options, pageData }) {
     };
     const byCategory = countBy(rows, 'category');
     breakdown('1  By membership category', 'Category', byCategory);
-    s.chart({ title: 'By membership category', items: byCategory });
+    if (options.includeCharts) s.chart({ title: 'By membership category', items: byCategory });
     breakdown('2  By status', 'Status', countBy(rows, 'standing'));
     breakdown('3  By enterprise scale (primary business)', 'Scale', countBy(rows.filter((r) => r.scale), 'scale'));
     breakdown('4  By participant type', 'Type', countBy(rows, 'type'));
@@ -105,7 +107,7 @@ export async function buildApplicationsReport({ ctx, data, options, pageData }) 
         : 'Active accounts (current list)'
       : { active: 'All active accounts', inactive: 'All deactivated accounts', all: 'Whole roster' }[options.scope];
   const title = options.scope === 'view' ? (pageData.tab === 'inactive' ? 'Deactivated Accounts' : 'Active Accounts') : scopeLabel;
-  const kit = await createPdfKit({ reportName: 'Applications Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy });
+  const kit = await createPdfKit({ reportName: 'Applications Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy, orientation: 'landscape' });
   const filters = options.scope === 'view' ? pageData.filterSummary || [] : [];
 
   kit.letterhead();
@@ -132,18 +134,20 @@ export async function buildApplicationsReport({ ctx, data, options, pageData }) 
       { value: num(withBusiness), label: 'With a registered business', tone: 'cyan' },
     ]);
     if (rows.length) {
-      const byCategory = countBy(rows, 'category').slice(0, 8);
-      const byStanding = countBy(rows, 'standing').slice(0, 8);
+      const byCategory = countBy(rows, 'category');
+      const byStanding = countBy(rows, 'standing');
       const byScale = countBy(rows.filter((r) => r.scale), 'scale');
       const byType = countBy(rows, 'type');
-      kit.pair(
-        (b) => kit.barChart({ title: 'By membership category', items: byCategory, ...b }),
-        (b) => kit.barChart({ title: 'By status', items: byStanding, ...b, seriesIndex: 1 }),
-      );
-      kit.pair(
-        (b) => kit.donutChart({ title: 'By enterprise scale (primary business)', items: byScale.length ? byScale : [], ...b, height: 46 }),
-        (b) => kit.donutChart({ title: 'By participant type', items: byType, ...b, height: 46 }),
-      );
+      kit.summaryTable({ items: byCategory, head: ['Membership category', 'Accounts', '% of total'] });
+      kit.gap(2);
+      kit.summaryTable({ items: byStanding, head: ['Status', 'Accounts', '% of total'] });
+      kit.gap(2);
+      if (byScale.length) { kit.summaryTable({ items: byScale, head: ['Enterprise scale (primary business)', 'Accounts', '% of total'] }); kit.gap(2); }
+      kit.summaryTable({ items: byType, head: ['Participant type', 'Accounts', '% of total'] });
+      if (options.includeCharts) {
+        if (kit.canChart()) kit.barChart({ title: 'By membership category', items: byCategory.slice(0, 10) });
+        if (kit.canChart()) kit.barChart({ title: 'By status', items: byStanding.slice(0, 10) });
+      }
       kit.note(`Percentages are of the ${num(rows.length)} accounts in this report. Scale is the primary business' enterprise size from the Scale settings.`);
     } else kit.none('No accounts match this selection.');
   }

@@ -249,3 +249,72 @@ test('R1-9: the print fallback hides the app chrome (sidebar, header, buttons)',
   await expect(page.locator('aside').first()).toBeHidden();
   await expect(page.getByTestId('applications-report-button')).toBeHidden();
 });
+
+// ---- design revision: plain tables, optional restrained charts, landscape lists, no mid-word breaks ----
+
+const SAMPLE_LETTERHEAD = /Chartered Non-Profit|Companies Act No|Chamber Building|\+94 45 222 2345|secretariat@saborachamber|saborachamber\.lk|SCCI Secretariat/i;
+
+test('R1-10: Applications list is A4 landscape, no word is broken across lines, header repeats, Account is a real state', async ({ page }) => {
+  await openAs(page, token);
+  await page.goto('/participants');
+  const { bytes } = await downloadReport(page, 'applications-report-button');
+  expect(bytes.toString('latin1')).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+841\.\d+\s+595\.\d+\s*\]/); // landscape A4
+  const pages = await pdfPages(bytes);
+  const words = new Set(pages.join(' ').split(' '));
+  const list = await api.get('/participants?page=1&pageSize=5000&status=active');
+  const missing = [];
+  for (const p of list.items) {
+    const tokens = [p.displayName, p.district, p.dsDivision, p.gnDivision, p.email, p.scciCode, p.member?.membershipNo]
+      .filter(Boolean).join(' ').split(/\s+/).filter((t) => t.length >= 5 && /^[A-Za-z0-9@._()/-]+$/.test(t));
+    tokens.forEach((t) => { if (!words.has(t) && !words.has(t.replace(/^\(|\)$/g, ''))) missing.push(t); });
+  }
+  expect([...new Set(missing)], 'words that are not whole in the text layer (broken across lines)').toEqual([]);
+  const text = pages.join(' ');
+  if (list.items.some((p) => !p.member)) expect(text).toContain('Not applicable');
+  // header row repeats on continuation pages
+  expect(pages.filter((t) => /Request No\./.test(t)).length).toBeGreaterThan(1);
+});
+
+test('R1-11: charts are OFF by default (tables only); "Include charts" adds at most 2 flat bar charts, never a donut', async ({ page }) => {
+  await openAs(page, token);
+  await page.goto('/');
+  const off = (await pdfPages((await downloadReport(page, 'dashboard-report-button')).bytes)).join(' ');
+  expect(off).not.toContain('Members by lifecycle status'); // chart title only exists when charts are on
+  expect(off).toContain('% of total'); // the plain Summary table is there
+  const on = await downloadReport(page, 'dashboard-report-button', { steps: [async (p) => p.getByTestId('report-include-charts').check()] });
+  const onText = (await pdfPages(on.bytes)).join(' ');
+  expect(onText).toContain('Members by lifecycle status');
+  const titles = ['Members by lifecycle status', 'Businesses by sector', 'Applications submitted per month'].filter((t) => onText.includes(t));
+  expect(titles.length).toBeLessThanOrEqual(2);
+  expect(onText).not.toMatch(/On the roll vs lapsed|Gender split by club/); // donut charts are gone
+  await page.getByTestId('dashboard-report-button').first().click();
+  await expect(page.getByTestId('report-include-charts')).toBeChecked(); // remembered
+});
+
+test('R1-12: with Chamber info empty none of the sample letterhead lines appear in any PDF or Excel (they only exist in Settings)', async ({ page }) => {
+  await api.put('/settings/Chamber', { value: { ...chamber, name: '', shortName: '', legalStatus: '', headOffice: '', hotline: '', email: '', website: '', province: '', loginText: '' }, reason: 'R1 reports e2e: empty chamber' });
+  await openAs(page, token);
+  await page.goto('/');
+  const pdf = (await pdfPages((await downloadReport(page, 'dashboard-report-button')).bytes)).join(' ');
+  expect(pdf).not.toMatch(SAMPLE_LETTERHEAD);
+  expect(pdf).not.toMatch(/Hotline:|Email:|Web:/);
+  const wb = await loadWorkbook((await downloadReport(page, 'dashboard-report-button', { format: 'xlsx' })).bytes);
+  let text = '';
+  wb.eachSheet((ws) => ws.eachRow((r) => r.eachCell((c) => { text += ` ${c.value}`; })));
+  expect(text).not.toMatch(SAMPLE_LETTERHEAD);
+  // ...and they do appear when an admin enters them in Settings
+  await api.put('/settings/Chamber', { value: { ...chamber, name: 'R1 Test Chamber', legalStatus: 'Chartered Non-Profit Business Chamber under Companies Act No. 07 of 2007', headOffice: 'SCCI Secretariat, Chamber Building, Ratnapura, Sri Lanka', hotline: '011 555 0100', email: 'secretariat@r1test.invalid', website: 'https://r1test.invalid' }, reason: 'R1 reports e2e: filled chamber' });
+  await page.reload();
+  const filled = (await pdfPages((await downloadReport(page, 'dashboard-report-button', { format: 'pdf' })).bytes)).join(' ');
+  expect(filled).toContain('Companies Act No. 07 of 2007');
+  expect(filled).toContain('Chamber Building');
+});
+
+test('R1-13: Excel Summary has no chart picture by default; "Include charts" adds one restrained chart picture', async ({ page }) => {
+  await openAs(page, token);
+  await page.goto('/participants');
+  const off = await loadWorkbook((await downloadReport(page, 'applications-report-button', { format: 'xlsx' })).bytes);
+  const on = await loadWorkbook((await downloadReport(page, 'applications-report-button', { format: 'xlsx', steps: [async (p) => p.getByTestId('report-include-charts').check()] })).bytes);
+  const pics = (wb) => wb.getWorksheet('Summary').getImages().length;
+  expect(pics(on)).toBe(pics(off) + 1);
+});

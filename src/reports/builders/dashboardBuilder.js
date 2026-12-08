@@ -6,15 +6,6 @@ import { DASHBOARD_TABS } from '../definitions/dashboardReport';
 import { TEMPLATE_INFO } from '@/lib/formTemplateInfo';
 import { formatCategory, humanize } from '@/lib/formatters';
 
-const CHART_SERIES = 0;
-
-/** A table drawn beside a chart card (same top, no page split); returns its height for kit.pair. */
-function sideTable(kit, box, cfg) {
-  const y0 = kit.y;
-  kit.table({ ...cfg, x: box.x, width: box.width });
-  return kit.y - y0 - 6;
-}
-
 function tabOverview(kit, { analytics: a, awaiting, activity }, options) {
   const k = a.kpis;
   kit.section(1, 'Key figures');
@@ -46,31 +37,16 @@ function tabOverview(kit, { analytics: a, awaiting, activity }, options) {
   kit.note(`Deletion audit trail: ${num(k.purgedRecords)} purged records are held (Administrators only).`);
 
   kit.section(3, 'Membership lifecycle');
-  kit.pair(
-    (b) =>
-      kit.barChart({
-        title: 'Members by lifecycle status',
-        items: [
-          { label: 'Active', value: k.active },
-          { label: 'Grace', value: k.grace },
-          { label: 'Arrears', value: k.arrears },
-          { label: 'Pending deactivation', value: k.pendingDeactivation },
-          { label: 'Deactivated', value: k.deactivated },
-        ],
-        seriesIndex: CHART_SERIES,
-        ...b,
-      }),
-    (b) =>
-      kit.donutChart({
-        title: 'On the roll vs lapsed',
-        items: [
-          { label: 'On the roll', value: k.chamberRoll },
-          { label: 'Lapsed', value: k.lapsed },
-        ],
-        height: 52,
-        ...b,
-      }),
-  );
+  const life = [
+    { label: 'Active', value: k.active },
+    { label: 'Grace', value: k.grace },
+    { label: 'Arrears', value: k.arrears },
+    { label: 'Pending deactivation', value: k.pendingDeactivation },
+    { label: 'Deactivated', value: k.deactivated },
+  ];
+  kit.summaryTable({ items: life, head: ['Status', 'Members', '% of total'] });
+  kit.note(`On the chamber roll (Active + Grace): ${num(k.chamberRoll)} (${pct(k.chamberRoll && k.chamberRoll + k.lapsed ? (k.chamberRoll / (k.chamberRoll + k.lapsed)) * 100 : 0)}). Lapsed: ${num(k.lapsed)}.`);
+  if (options.includeCharts && kit.canChart()) kit.barChart({ title: 'Members by lifecycle status', items: life });
 
   kit.section(4, 'Intake velocity, last 12 months');
   const velocity = a.velocity ?? [];
@@ -82,6 +58,7 @@ function tabOverview(kit, { analytics: a, awaiting, activity }, options) {
       align: ['left', 'right', 'right'],
       fontSize: 7.8,
     });
+    if (options.includeCharts && kit.canChart()) kit.lineChart({ title: 'Applications submitted per month', labels: velocity.map((m) => String(m.month).slice(0, 3)), values: velocity.map((m) => Number(m.submitted) || 0) });
   } else kit.none();
 
   kit.section(5, 'Applications waiting for a decision');
@@ -108,25 +85,19 @@ function tabOverview(kit, { analytics: a, awaiting, activity }, options) {
 
 }
 
-function tabSectors(kit, { analytics: a }) {
+function tabSectors(kit, { analytics: a }, options) {
   const sectors = a.sectors ?? [];
   const scales = a.scales ?? [];
   const cross = a.crossTab ?? { columns: [], rows: [], columnTotals: [], total: 0 };
   kit.section(1, 'Sector composition (chamber-roll businesses)');
   if (sectors.length) {
-    kit.pair(
-      (b) => kit.barChart({ title: 'Businesses by sector', items: sectors.map((s) => ({ label: s.label, value: s.count })), ...b, height: 14 + Math.max(sectors.length, 4) * 8.2 }),
-      (b) => sideTable(kit, b, { head: ['Sector', 'Count', 'Share'], body: sectors.map((s) => [s.label, num(s.count), pct(s.percent)]), widths: [4, 1.6, 1.8], align: ['left', 'right', 'right'] }),
-    );
+    kit.summaryTable({ items: sectors.map((x) => ({ label: x.label, value: x.count, percent: x.percent })), head: ['Sector', 'Businesses', '% of total'] });
+    if (options.includeCharts && kit.canChart()) kit.barChart({ title: 'Businesses by sector', items: sectors.map((x) => ({ label: x.label, value: x.count })) });
   } else kit.none();
 
   kit.section(2, 'Enterprise scale distribution');
-  if (scales.length) {
-    kit.pair(
-      (b) => kit.donutChart({ title: 'Businesses by scale', items: scales.map((s) => ({ label: s.label, value: s.count })), height: 56, ...b }),
-      (b) => sideTable(kit, b, { head: ['Scale', 'Count', 'Share'], body: scales.map((s) => [s.label, num(s.count), pct(s.percent)]), widths: [4, 1.6, 1.8], align: ['left', 'right', 'right'] }),
-    );
-  } else kit.none();
+  if (scales.length) kit.summaryTable({ items: scales.map((x) => ({ label: x.label, value: x.count, percent: x.percent })), head: ['Scale', 'Businesses', '% of total'] });
+  else kit.none();
 
   kit.section(3, 'Sector by scale');
   if (cross.rows.length) {
@@ -167,24 +138,6 @@ function tabWings(kit, { analytics: a }) {
     });
     kit.note('Club enrolments include non-member affiliates; percentages are of the chamber roll.');
   } else kit.none();
-
-  kit.section(2, 'Gender split by club');
-  for (let i = 0; i < clubs.length; i += 2) {
-    const [c1, c2] = [clubs[i], clubs[i + 1]];
-    const donut = (c) => (b) =>
-      kit.donutChart({
-        title: c.name,
-        items: [
-          { label: 'Male', value: c.male },
-          { label: 'Female', value: c.female },
-          ...(c.notRecorded ? [{ label: 'Not recorded', value: c.notRecorded }] : []),
-        ],
-        height: 42,
-        ...b,
-      });
-    if (c2) kit.pair(donut(c1), donut(c2));
-    else kit.pair(donut(c1), () => 0);
-  }
 }
 
 function tabAlerts(kit, { analytics: a }) {
@@ -309,18 +262,17 @@ const xlsxTabs = {
       }
     } else s.none('Applications waiting for a decision are not available to this account.');
   },
-  sectors(s, { analytics: a }) {
+  sectors(s, { analytics: a }, options) {
     s.heading('1  Businesses by sector (chamber roll)');
     const sectors = a.sectors ?? [];
     if (sectors.length) {
       s.table({ head: ['Sector', 'Businesses', 'Share'], rows: sectors.map((x) => [x.label, x.count, x.percent]), types: ['text', 'int', 'pct'] });
-      s.chart({ title: 'Businesses by sector', items: sectors.map((x) => ({ label: x.label, value: x.count })) });
+      if (options.includeCharts) s.chart({ title: 'Businesses by sector', items: sectors.map((x) => ({ label: x.label, value: x.count })) });
     } else s.none();
     s.heading('2  Enterprise scale distribution');
     const scales = a.scales ?? [];
     if (scales.length) {
       s.table({ head: ['Scale', 'Businesses', 'Share'], rows: scales.map((x) => [x.label, x.count, x.percent]), types: ['text', 'int', 'pct'] });
-      s.chart({ title: 'Businesses by scale', items: scales.map((x) => ({ label: x.label, value: x.count })), seriesIndex: 1 });
     } else s.none();
     s.heading('3  Sector by scale');
     const c = a.crossTab;
@@ -343,7 +295,6 @@ const xlsxTabs = {
         rows: clubs.map((c) => [c.name, c.total, c.male, c.female, c.notRecorded, c.onChamberRoll]),
         types: ['text', 'int', 'int', 'int', 'int', 'int'],
       });
-      s.chart({ title: 'Current enrolments by club', items: clubs.map((c) => ({ label: c.name, value: c.total })) });
       s.note('Club enrolments include non-member affiliates; percentages are of the chamber roll.');
     } else s.none();
   },
@@ -401,7 +352,7 @@ export async function buildDashboardXlsx({ ctx, data, options }) {
   const life = [['Active', k.active], ['Grace', k.grace], ['Arrears', k.arrears], ['Pending deactivation', k.pendingDeactivation], ['Deactivated', k.deactivated]];
   const total = life.reduce((x, y) => x + (Number(y[1]) || 0), 0) || 1;
   s.table({ head: ['Status', 'Members', 'Share'], rows: life.map(([l, v]) => [l, v, ((Number(v) || 0) / total) * 100]), types: ['text', 'int', 'pct'] });
-  s.chart({ title: 'Members by lifecycle status', items: life.map(([label, value]) => ({ label, value })) });
+  if (options.includeCharts) s.chart({ title: 'Members by lifecycle status', items: life.map(([label, value]) => ({ label, value })) });
   s.note(`Sheets in this workbook: ${chosen.map((t) => t.label).join(', ') || 'none'}.`);
   s.row += 1;
   await s.signature({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });

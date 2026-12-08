@@ -34,6 +34,7 @@ function loadSaved(report) {
     signatureMode: 'blank',
     sealMode: 'blank',
     includeSignature: report.signatureOptional ? false : true,
+    includeCharts: false,
     ...(report.defaults || {}),
   };
   try {
@@ -241,6 +242,13 @@ export default function ReportDialog({ open, onOpenChange, report, pageData }) {
               <Radio name="mode" value="colour" current={options.mode} onChange={(v) => set({ mode: v })} testId="report-mode-colour">Colour</Radio>
               <Radio name="mode" value="bw" current={options.mode} onChange={(v) => set({ mode: v })} testId="report-mode-bw">Black &amp; white</Radio>
             </Group>
+
+            {report.charts && (
+              <label className="flex items-center gap-2 text-xs font-semibold">
+                <input type="checkbox" checked={Boolean(options.includeCharts)} onChange={(e) => set({ includeCharts: e.target.checked })} data-testid="report-include-charts" />
+                Include charts
+              </label>
+            )}
 
             {report.signatureOptional && (
               <label className="flex items-center gap-2 text-xs font-semibold">

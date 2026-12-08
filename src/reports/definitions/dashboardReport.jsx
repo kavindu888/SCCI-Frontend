@@ -18,6 +18,7 @@ export const dashboardReport = {
   sectionsLabel: 'Dashboard tabs to include',
   sectionNoun: 'tab',
   formats: ['pdf', 'xlsx'],
+  charts: true,
   defaults: { startDate: presetRange('last-12')[0], endDate: presetRange('last-12')[1] },
   signatureOptional: false,
   dataKey: (o) => `${o.startDate}|${o.endDate}`,

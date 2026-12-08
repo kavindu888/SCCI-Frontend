@@ -68,7 +68,11 @@ export async function createPdfKit(cfg) {
   const autoTableMod = await import('jspdf-autotable');
   const autoTable = autoTableMod.default || autoTableMod.autoTable;
   const theme = getTheme(cfg.mode);
-  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+  const landscape = cfg.orientation === 'landscape';
+  const PAGE_W = landscape ? 297 : 210;
+  const PAGE_H = landscape ? 210 : 297;
+  const BOTTOM = PAGE_H - 20;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait', compress: true });
   await registerPdfFonts(doc);
   const logo = await loadLogo(cfg.mode);
   doc.setProperties({ title: cfg.reportName, creator: 'SCCI Membership System', subject: cfg.reportName });
@@ -379,27 +383,28 @@ export async function createPdfKit(cfg) {
     kit.y = y + 6;
   };
 
-  // ---------------------------------------------------------------- KPI cards
+  // ---------------------------------------------------------------- key figures strip (no card backgrounds)
   kit.kpis = (cards) => {
     const n = cards.length;
-    const gapX = 4;
-    const w = (kit.contentWidth() - gapX * (n - 1)) / n;
-    const h = 22;
+    const w = kit.contentWidth() / n;
+    const h = 19;
     kit.need(h + 5);
+    const y0 = kit.y;
+    kit.setDraw('line');
+    doc.setLineWidth(0.2);
+    doc.line(MARGIN, y0, MARGIN + kit.contentWidth(), y0);
+    doc.line(MARGIN, y0 + h, MARGIN + kit.contentWidth(), y0 + h);
     cards.forEach((c, i) => {
-      const x = MARGIN + i * (w + gapX);
-      const [fill, border, num] = theme.tints[c.tone || 'blue'];
-      doc.setFillColor(...theme.hex(fill));
-      doc.setDrawColor(...theme.hex(border));
-      doc.setLineWidth(0.3);
-      doc.roundedRect(x, kit.y, w, h, 2.4, 2.4, 'FD');
-      const valueSize = kit.width(c.value, 17, 'bold') > w - 8 ? 12 : 17;
-      kit.text(c.value, x + 4, kit.y + 9.2, { size: valueSize, weight: 'bold', color: num });
-      kit.wrap(c.label, w - 8, 7.5)
+      const x = MARGIN + i * w;
+      if (i > 0) doc.line(x, y0 + 3, x, y0 + h - 3);
+      const pad = i === 0 ? 0 : 4;
+      const valueSize = kit.width(c.value, 17, 'bold') > w - pad - 4 ? 12 : 17;
+      kit.text(c.value, x + pad, y0 + 8.6, { size: valueSize, weight: 'bold', color: 'ink' });
+      kit.wrap(c.label, w - pad - 4, 7.5)
         .slice(0, 2)
-        .forEach((lab, li) => kit.text(lab, x + 4, kit.y + 14.6 + li * 3.4, { size: 7.5, color: theme.mode === 'bw' ? '#000000' : 'ink' }));
+        .forEach((lab, li) => kit.text(lab, x + pad, y0 + 12.8 + li * 3.3, { size: 7.5, color: 'muted' }));
     });
-    kit.y += h + 6;
+    kit.y = y0 + h + 6;
   };
 
   // ---------------------------------------------------------------- tables
@@ -407,11 +412,33 @@ export async function createPdfKit(cfg) {
    * head: ['Name', ...]; body: [[...], ...]; widths: relative weights; align: per-column 'left'|'right'|'center';
    * badgeCols: column indexes drawn as status pills. Header repeats on every page and rows never split across pages.
    */
-  kit.table = ({ head, body, widths, align = [], badgeCols = [], fontSize = 8, x = MARGIN, width, totalRow = false }) => {
+  kit.table = ({ head, body, widths, align = [], badgeCols = [], fontSize: fontSize0 = 8, x = MARGIN, width, totalRow = false }) => {
     const tableW = width || kit.contentWidth();
-    const sum = widths.reduce((a, b) => a + b, 0);
-    const mm = widths.map((w) => (w / sum) * tableW);
     const padX = 2.6;
+    const sum = widths.reduce((a, b) => a + b, 0);
+    // Smallest width each column needs so that no word is broken: the longest word in the header and every cell.
+    const minWidths = (fs) =>
+      head.map((h, ci) => {
+        let m = 0;
+        safeText(h).split(/\s+/).forEach((t) => { m = Math.max(m, kit.width(t, fs - 0.2, 'bold')); });
+        body.forEach((row) => {
+          const cell = row[ci];
+          const text = cell === null || cell === undefined || cell === '' ? '-' : safeText(cell);
+          if (badgeCols.includes(ci)) m = Math.max(m, kit.width(text, 6.8, 'bold') + 3);
+          else text.split(/\s+/).forEach((t) => { m = Math.max(m, kit.width(t, fs)); });
+        });
+        return m + padX * 2 + 1.2;
+      });
+    let fontSize = fontSize0;
+    let mins = minWidths(fontSize);
+    while (mins.reduce((a, b) => a + b, 0) > tableW && fontSize > 6) {
+      fontSize -= 0.2;
+      mins = minWidths(fontSize);
+    }
+    const minSum = mins.reduce((a, b) => a + b, 0);
+    const mm = minSum <= tableW
+      ? mins.map((m, i) => m + ((tableW - minSum) * widths[i]) / sum)
+      : widths.map((w) => (w / sum) * tableW);
     const vPad = fontSize <= 7.8 ? 1.7 : 2.3;
     const prepared = body.map((row) =>
       row.map((cell, ci) => {
@@ -464,6 +491,11 @@ export async function createPdfKit(cfg) {
           doc.setDrawColor(...theme.hex(theme.line));
           doc.setLineWidth(0.12);
           doc.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height);
+          if (totalRow && d.row.index === body.length - 1) {
+            doc.setDrawColor(...theme.hex(theme.ink));
+            doc.setLineWidth(0.35);
+            doc.line(d.cell.x, d.cell.y, d.cell.x + d.cell.width, d.cell.y);
+          }
           if (d.cell.raw_badge && d.cell.raw_badge !== '-') {
             const tone = toneForStatus(d.cell.raw_badge);
             kit.badge(d.cell.raw_badge, d.cell.x + padX - 1, d.cell.y + (d.cell.height - 4.6) / 2, tone, { size: 6.8 });
@@ -520,100 +552,100 @@ export async function createPdfKit(cfg) {
     }
   };
 
-  /** Horizontal bar chart inside a card. items: [{label, value, display?}]. */
-  kit.barChart = ({ title, items, valueFormat, seriesIndex = 0, x = MARGIN, width, height }) => {
-    const w = width || kit.contentWidth();
-    const rows = items.length ? items : [];
-    const h = height || 12 + Math.max(1, rows.length) * 8.2;
-    const draw = (box) => {
-      kit.text(title, box.x + 5, box.y + 7, { size: 8.8, weight: 'semi', color: 'ink' });
-      const max = Math.max(1, ...rows.map((r) => r.value));
-      const labelW = 38;
-      const barX = box.x + 5 + labelW;
-      const barMax = box.w - 5 - labelW - 22;
-      rows.forEach((r, i) => {
-        const by = box.y + 14 + i * 8.2;
-        kit.text(kit.wrap(r.label, labelW - 2, 7.5)[0], box.x + 5, by + 2.9, { size: 7.5, color: 'ink' });
-        const bw = Math.max(r.value > 0 ? 1.6 : 0.01, (r.value / max) * barMax);
-        if (r.value > 0) paintSeries(seriesIndex, (style) => doc.roundedRect(barX, by, bw, 3.8, 1.4, 1.4, style), { x: barX, y: by, w: bw, h: 3.8 });
-        kit.text(r.display ?? (valueFormat ? valueFormat(r.value) : String(r.value)), barX + bw + 2, by + 3, { size: 7.5, weight: 'semi', color: 'ink' });
-      });
-      if (!rows.length) kit.text('No data for this selection', box.x + 5, box.y + 15, { size: 8, color: 'muted' });
-    };
-    kit.need(h + 3);
-    kit.setFill('#FFFFFF');
+  kit.chartCount = 0;
+  /** True while this report may still draw a chart (at most 2 per report). */
+  kit.canChart = () => kit.chartCount < 2;
+  const seriesIdx = theme.mode === 'bw' ? 1 : 0;
+
+  /** Summary table: Measure | Count | % of total, thin total row. items: [{label, value, percent?}]. */
+  kit.summaryTable = ({ items, head = ['Measure', 'Count', '% of total'], totalLabel = 'Total', width = 120 }) => {
+    const total = items.reduce((a, b) => a + (Number(b.value) || 0), 0);
+    const pct = (v) => (total > 0 ? `${((v / total) * 100).toFixed(1).replace(/\.0$/, '')}%` : '-');
+    const custom = items.some((i) => i.percent !== undefined);
+    const body = items.map((i) => [i.label, Number(i.value ?? 0).toLocaleString('en-US'), i.percent !== undefined ? `${Number(i.percent).toFixed(1).replace(/\.0$/, '')}%` : pct(Number(i.value) || 0)]);
+    body.push([totalLabel, total.toLocaleString('en-US'), custom ? '' : total > 0 ? '100%' : '-']);
+    kit.table({ head, body, widths: [5, 1.4, 1.6], align: ['left', 'right', 'right'], fontSize: 8, totalRow: true, width: Math.min(width, kit.contentWidth()) });
+  };
+
+  const axisFrame = (box, maxV, rows) => {
     kit.setDraw('line');
+    doc.setLineWidth(0.12);
+    for (let g = 0; g <= 4; g += 1) {
+      const gx = box.barX + (box.barMax * g) / 4;
+      doc.line(gx, box.top, gx, box.top + rows);
+      kit.text(String(Math.round((maxV * g) / 4)), gx, box.top + rows + 3.6, { size: 6.4, color: 'muted', align: 'center' });
+    }
+    kit.setDraw('ink');
     doc.setLineWidth(0.3);
-    doc.roundedRect(x, kit.y, w, h, 2.4, 2.4, 'S');
-    draw({ x, y: kit.y, w, h });
-    kit.y += h + 5;
+    doc.line(box.barX, box.top, box.barX, box.top + rows);
+    doc.line(box.barX, box.top + rows, box.barX + box.barMax, box.top + rows);
+  };
+
+  /** Restrained horizontal bar chart: flat bars, thin axes, light gridlines, value labels at the bar ends. */
+  kit.barChart = ({ title, items, valueFormat, x = MARGIN, width }) => {
+    const rows = items.slice(0, 12);
+    if (!rows.length) return 0;
+    const w = Math.min(width || kit.contentWidth(), 170);
+    const rowH = 6.4;
+    const h = 11 + rows.length * rowH + 8;
+    kit.need(h + 3);
+    kit.chartCount += 1;
+    const top = kit.y + 10;
+    kit.text(title, x, kit.y + 4.5, { size: 8.8, weight: 'semi', color: 'ink' });
+    const labelW = 52;
+    const barX = x + labelW;
+    const barMax = w - labelW - 16;
+    const maxV = Math.max(1, ...rows.map((r) => Number(r.value) || 0));
+    const nice = Math.max(4, Math.ceil(maxV / 4) * 4);
+    axisFrame({ barX, barMax, top }, nice, rows.length * rowH);
+    rows.forEach((r, i) => {
+      const by = top + i * rowH + 1.2;
+      kit.text(kit.wrap(r.label, labelW - 3, 7.5)[0], barX - 2, by + 3, { size: 7.5, color: 'ink', align: 'right' });
+      const bw = Math.max(0.01, ((Number(r.value) || 0) / nice) * barMax);
+      if (r.value > 0) paintSeries(seriesIdx, (style) => doc.rect(barX, by, bw, rowH - 2.4, style), { x: barX, y: by, w: bw, h: rowH - 2.4 });
+      kit.text(valueFormat ? valueFormat(r.value) : String(r.value), barX + bw + 1.6, by + 3, { size: 7.5, weight: 'semi', color: 'ink' });
+    });
+    kit.y += h + 3;
     return h;
   };
 
-  /** Donut + legend inside a card. items: [{label, value}]. total shown in the legend as "Label n (p%)". */
-  kit.donutChart = ({ title, items, x = MARGIN, width, height: minHeight = 40 }) => {
-    const w = width || kit.contentWidth();
-    const height = Math.max(minHeight, 16 + items.length * 5.6);
-    const total = items.reduce((a, b) => a + b.value, 0);
-    kit.need(height + 3);
-    kit.setFill('#FFFFFF');
+  /** Simple line for a monthly trend: thin axes, light gridlines, small markers, values above the points. */
+  kit.lineChart = ({ title, labels, values, width }) => {
+    if (!values.length) return 0;
+    const w = Math.min(width || kit.contentWidth(), 170);
+    const h = 56;
+    kit.need(h + 3);
+    kit.chartCount += 1;
+    const x = MARGIN + 8;
+    const top = kit.y + 10;
+    const plotW = w - 14;
+    const plotH = 34;
+    const maxV = Math.max(4, Math.ceil(Math.max(...values) / 4) * 4);
+    kit.text(title, MARGIN, kit.y + 4.5, { size: 8.8, weight: 'semi', color: 'ink' });
     kit.setDraw('line');
-    doc.setLineWidth(0.3);
-    doc.roundedRect(x, kit.y, w, height, 2.4, 2.4, 'S');
-    kit.text(title, x + 5, kit.y + 7, { size: 8.8, weight: 'semi', color: 'ink' });
-    const cx = x + 20;
-    const cy = kit.y + 8 + (height - 8) / 2;
-    const R = Math.min(15, (height - 14) / 2);
-    const r = R * 0.62;
-    if (total <= 0) {
-      kit.text('No data', cx - 6, cy, { size: 8, color: 'muted' });
-    } else {
-      let a0 = -Math.PI / 2;
-      items.forEach((it, i) => {
-        if (it.value <= 0) return;
-        const frac = it.value / total;
-        const a1 = a0 + frac * Math.PI * 2 - (frac < 1 ? 0.012 : 0);
-        const pts = [];
-        const steps = Math.max(4, Math.ceil(frac * 90));
-        for (let s = 0; s <= steps; s += 1) {
-          const a = a0 + ((a1 - a0) * s) / steps;
-          pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
-        }
-        for (let s = steps; s >= 0; s -= 1) {
-          const a = a0 + ((a1 - a0) * s) / steps;
-          pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-        }
-        const segs = pts.slice(1).map((p, k) => [p[0] - pts[k][0], p[1] - pts[k][1]]);
-        paintSeries(
-          i,
-          (style) => doc.lines(segs, pts[0][0], pts[0][1], [1, 1], style, true),
-          { x: cx - R, y: cy - R, w: R * 2, h: R * 2 },
-        );
-        a0 += frac * Math.PI * 2;
-      });
+    doc.setLineWidth(0.12);
+    for (let g = 0; g <= 4; g += 1) {
+      const gy = top + plotH - (plotH * g) / 4;
+      doc.line(x, gy, x + plotW, gy);
+      kit.text(String(Math.round((maxV * g) / 4)), x - 1.5, gy + 1, { size: 6.4, color: 'muted', align: 'right' });
     }
-    // legend
-    const lx = x + 42;
-    const rowH = Math.min(6.2, (height - 12) / Math.max(1, items.length));
-    items.forEach((it, i) => {
-      const ly = kit.y + 12 + i * rowH;
-      paintSeries(i, (style) => doc.rect(lx, ly - 2.6, 3.2, 3.2, style), { x: lx, y: ly - 2.6, w: 3.2, h: 3.2 });
-      const pct = total > 0 ? Math.round((it.value / total) * 100) : 0;
-      kit.text(`${it.label} ${it.value} (${pct}%)`, lx + 5.5, ly, { size: 7.8, color: 'ink' });
+    kit.setDraw('ink');
+    doc.setLineWidth(0.3);
+    doc.line(x, top, x, top + plotH);
+    doc.line(x, top + plotH, x + plotW, top + plotH);
+    const step = values.length > 1 ? plotW / (values.length - 1) : 0;
+    const pts = values.map((v, i) => [x + (values.length > 1 ? i * step : plotW / 2), top + plotH - (v / maxV) * plotH]);
+    doc.setDrawColor(...theme.hex(theme.mode === 'bw' ? '#000000' : theme.primary));
+    doc.setLineWidth(0.5);
+    pts.slice(1).forEach((p, i) => doc.line(pts[i][0], pts[i][1], p[0], p[1]));
+    doc.setFillColor(...theme.hex(theme.mode === 'bw' ? '#000000' : theme.primary));
+    pts.forEach((p, i) => {
+      doc.circle(p[0], p[1], 0.7, 'F');
+      kit.text(String(values[i]), p[0], p[1] - 1.8, { size: 6.4, weight: 'semi', color: 'ink', align: 'center' });
+      kit.text(String(labels[i]), p[0], top + plotH + 3.8, { size: 6.2, color: 'muted', align: 'center' });
     });
-    kit.y += height + 5;
-    return height;
-  };
-
-  /** Two cards side by side: kit.pair((x,w)=>..., (x,w)=>...). Both draw starting at the same y; y moves past the taller. */
-  kit.pair = (leftFn, rightFn) => {
-    const gapX = 5;
-    const w = (kit.contentWidth() - gapX) / 2;
-    const y0 = kit.y;
-    const hl = leftFn({ x: MARGIN, width: w });
-    kit.y = y0;
-    const hr = rightFn({ x: MARGIN + w + gapX, width: w });
-    kit.y = y0 + Math.max(hl, hr) + 5;
+    kit.y += h + 3;
+    return h;
   };
 
   // ---------------------------------------------------------------- photo box (35 x 45 mm)

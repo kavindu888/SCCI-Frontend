@@ -105,7 +105,7 @@ export async function buildClubXlsx({ ctx, data, options, pageData }) {
       rows: summaries.map((c) => [c.name, c.enrolled, c.male, c.female, c.members, c.affiliates, c.alumni, c.exited]),
       types: ['text', 'int', 'int', 'int', 'int', 'int', 'int', 'int'],
     });
-    s.chart({ title: 'Current enrolments by club', items: summaries.map((c) => ({ label: c.name, value: c.enrolled })) });
+    if (options.includeCharts) s.chart({ title: 'Current enrolments by club', items: summaries.map((c) => ({ label: c.name, value: c.enrolled })) });
     s.note('Club enrolments include non-member affiliates. Counts follow the Wing Directory page.');
     s.row += 1;
     summaries.forEach((c) => { s.note(`${c.name}: ${c.rule} Fee: ${c.fee}.`); });
@@ -128,7 +128,7 @@ export async function buildClubXlsx({ ctx, data, options, pageData }) {
 export async function buildClubReport({ ctx, data, options, pageData }) {
   const clubs = WING_ORDER.filter((w) => options.sections.includes(w));
   const parts = options.parts || ['rules', 'chart', 'members'];
-  const kit = await createPdfKit({ reportName: 'Club Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy });
+  const kit = await createPdfKit({ reportName: 'Club Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy, orientation: 'landscape' });
   const filters = pageData || {};
   clubs.forEach((wing, i) => {
     const items = data.lists.find((l) => l.wing === wing)?.items ?? [];
@@ -152,10 +152,11 @@ export async function buildClubReport({ ctx, data, options, pageData }) {
     }
     if (parts.includes('chart')) {
       const unknown = Math.max(0, items.length - c.male - c.female);
-      kit.pair(
-        (b) => kit.donutChart({ title: 'Gender split', items: [{ label: 'Male', value: c.male }, { label: 'Female', value: c.female }, ...(unknown ? [{ label: 'Not recorded', value: unknown }] : [])], height: 44, ...b }),
-        (b) => kit.barChart({ title: 'Standing', items: [{ label: 'Active', value: c.enrolled }, { label: 'Alumni', value: c.alumni }, { label: 'Exited', value: c.exited }], ...b, height: 44 }),
-      );
+      kit.summaryTable({ items: [{ label: 'Male', value: c.male }, { label: 'Female', value: c.female }, ...(unknown ? [{ label: 'Not recorded', value: unknown }] : [])], head: ['Gender', 'Members', '% of total'] });
+      kit.gap(2);
+      const standing = [{ label: 'Active', value: c.enrolled }, { label: 'Alumni', value: c.alumni }, { label: 'Exited', value: c.exited }];
+      kit.summaryTable({ items: standing, head: ['Standing', 'Members', '% of total'] });
+      if (options.includeCharts && kit.canChart()) kit.barChart({ title: 'Standing', items: standing });
     }
     if (parts.includes('members')) {
       n += 1;

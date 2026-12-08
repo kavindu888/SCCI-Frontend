@@ -6,7 +6,7 @@ import { WING_ORDER, WING_INFO } from '@/lib/wingInfo';
 // club, honouring the page's search and filters) and by the Dashboard "Wings & Gender Split" tab (default: all clubs).
 export const CLUB_PARTS = [
   { id: 'rules', label: 'Rules and key figures' },
-  { id: 'chart', label: 'Charts (gender split, standing)' },
+  { id: 'chart', label: 'Summary tables (gender, standing)' },
   { id: 'members', label: 'Member table' },
 ];
 
@@ -19,6 +19,7 @@ export function makeClubReport({ defaultClubs = WING_ORDER } = {}) {
     sectionsLabel: 'Clubs to include',
     sectionNoun: 'club',
     formats: ['pdf', 'xlsx'],
+    charts: true,
     signatureOptional: true,
     defaults: { sections: defaultClubs, parts: CLUB_PARTS.map((p) => p.id) },
     dataKey: (o) => [...o.sections].sort().join(','),
