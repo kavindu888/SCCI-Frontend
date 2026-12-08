@@ -24,7 +24,8 @@ import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
 import { useSettings } from '@/hooks/useSettings';
 import { activationRequest } from '@/lib/lifecycle';
 import { askDialog } from '@/components/common/AppDialog';
-import OfficialDataSheetModal from '@/components/participants/OfficialDataSheetModal';
+import ReportButton from '@/reports/ReportButton';
+import { dossierReport } from '@/reports/definitions/dossierReport';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
 import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
@@ -472,7 +473,6 @@ export default function ParticipantDetailPage() {
   const { can } = useCurrentUser();
   const [approvalTarget, setApprovalTarget] = useState(null); // application whose quick approval dialog is open
   const [expandedAppId, setExpandedAppId] = useState(null);
-  const [isDataSheetModalOpen, setIsDataSheetModalOpen] = useState(false);
   const [isAssociationBulkImportOpen, setIsAssociationBulkImportOpen] = useState(false);
   const [isExportingRoster, setIsExportingRoster] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
@@ -595,17 +595,8 @@ export default function ParticipantDetailPage() {
               </Button>
             )}
 
-            {/* Official Comprehensive Data Sheet PDF Generator (Available for Individual, Corporate & Association) */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsDataSheetModalOpen(true)}
-              className="h-8 text-xs gap-1.5 font-semibold border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 bg-blue-50/50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 cursor-pointer shadow-xs"
-              title="Download official comprehensive PDF data sheet containing all saved details"
-            >
-              <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-              <span>Download Data Sheet (PDF)</span>
-            </Button>
+            {/* R1-B: membership dossier. Our report dialog with a live preview (PDF), never the browser screen print. */}
+            <ReportButton report={dossierReport} pageData={participant} label="Dossier (Print / Export)" testId="dossier-report-button" className="h-8 text-xs font-semibold" />
 
             {/* Corporate & Association ONLY: Company Staff / Member Excel Upload */}
             {canManage && (participant.type === 'Association' || participant.type === 'Organisation') && (
@@ -1268,12 +1259,7 @@ export default function ParticipantDetailPage() {
         />
       )}
 
-      {/* Official Data Sheet Modal */}
-      <OfficialDataSheetModal
-        isOpen={isDataSheetModalOpen}
-        onClose={() => setIsDataSheetModalOpen(false)}
-        participant={participant}
-      />
+
 
       {/* Association Roster Bulk Import Modal */}
       <BulkImportModal

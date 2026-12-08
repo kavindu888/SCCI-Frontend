@@ -70,7 +70,7 @@ export async function imageSize(src) {
 }
 
 /** Any uploaded image (signature, seal, photo) as a PNG data URL, optionally greyscale, plus its size. Null when unreadable. */
-export async function prepareImage(src, { grey = false, maxPx = 900 } = {}) {
+export async function prepareImage(src, { grey = false, maxPx = 900, aspect = 0 } = {}) {
   if (!src) return null;
   try {
     const img = new Image();
@@ -80,16 +80,32 @@ export async function prepareImage(src, { grey = false, maxPx = 900 } = {}) {
       img.onerror = reject;
       img.src = src;
     });
-    const scale = Math.min(1, maxPx / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.max(1, Math.round(img.naturalWidth * scale));
-    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    // aspect (width / height) > 0 centre-crops the image to that ratio (a passport photo box), otherwise it is kept whole
+    let sx = 0;
+    let sy = 0;
+    let sw = img.naturalWidth;
+    let sh = img.naturalHeight;
+    if (aspect > 0) {
+      if (sw / sh > aspect) {
+        const nw = sh * aspect;
+        sx = (sw - nw) / 2;
+        sw = nw;
+      } else {
+        const nh = sw / aspect;
+        sy = (sh - nh) / 2;
+        sh = nh;
+      }
+    }
+    const scale = Math.min(1, maxPx / Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw * scale));
+    const h = Math.max(1, Math.round(sh * scale));
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
     if (grey) {
       const d = ctx.getImageData(0, 0, w, h);
       for (let i = 0; i < d.data.length; i += 4) {

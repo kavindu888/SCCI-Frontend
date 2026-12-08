@@ -13,5 +13,6 @@ export function presetRange(preset) {
 
 export const num = (n) => (n === null || n === undefined || n === '' ? '-' : Number(n).toLocaleString('en-US'));
 export const pct = (n) => `${Number(n ?? 0).toFixed(1).replace(/\.0$/, '')}%`;
+export const amt = (n) => (n === null || n === undefined || n === '' ? '-' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 export const money = (n) => (n === null || n === undefined || n === '' ? '-' : `LKR ${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 export const dmy = (v) => (v ? fmtDate(String(v).length === 10 ? `${v}T00:00:00` : v) : '');
