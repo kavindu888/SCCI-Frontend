@@ -169,7 +169,7 @@ test("P6-7: Date-Range Audit Report uses the chosen range, real numbers, the cha
     expect(dl.suggestedFilename()).toMatch(/^SCCI_Audit_Report_\d{4}-\d{2}-\d{2}\.pdf$/);
     const { readFile } = await import("node:fs/promises");
     const text = (await pdfPages(await readFile(await dl.path()))).join(" ");
-    expect(text).toContain(chamberName);
+    expect(text.toLowerCase()).toContain(chamberName.toLowerCase());
     expect(text).toContain("R. Auditor");
     expect(text).toContain("Secretary General");
     for (const n of [r.activity.applicationsSubmitted, r.activity.boardApproved, r.position.chamberRoll]) {

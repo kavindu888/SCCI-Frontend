@@ -93,6 +93,7 @@ export async function reportReady(page) {
       !document.querySelector('[data-testid=report-preview-loading]') &&
       (document.querySelector('[data-testid=report-page-indicator]') ||
         document.querySelector('[data-testid=report-xlsx-preview]') ||
+        document.querySelector('[data-testid=report-doc-notice]') ||
         document.querySelector('[data-testid=report-preview-error]') ||
         document.querySelector('[data-testid=report-preview-empty]')),
     null,

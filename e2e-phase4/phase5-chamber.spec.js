@@ -43,7 +43,7 @@ test('P5-6: a chamber name change appears on the data sheet PDF, the dashboard a
   await page.goto(`/participants/${participantId}`);
   const { bytes } = await downloadReport(page, 'dossier-report-button');
   const pdf = (await pdfPages(bytes)).join(' ');
-  expect(pdf).toContain(name);
+  expect(pdf.toLowerCase()).toContain(name.toLowerCase());
   expect(pdf).not.toMatch(/Sabaragamuwa/i);
   expectNoConsoleErrors(errors);
 

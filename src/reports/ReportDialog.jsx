@@ -290,7 +290,7 @@ export default function ReportDialog({ open, onOpenChange, report, pageData }) {
                 {result.format === 'pdf' && <PdfPreview bytes={result.bytes} />}
                 {result.format === 'xlsx' && <XlsxPreview bytes={result.bytes} />}
                 {result.format === 'doc' && (
-                  <p className="m-4 text-xs text-slate-600 dark:text-slate-300">Preview not available for Word. Download to view it.</p>
+                  <p className="m-4 text-xs text-slate-600 dark:text-slate-300" data-testid="report-doc-notice">Preview not available for Word. Download to view it.</p>
                 )}
               </Suspense>
             )}

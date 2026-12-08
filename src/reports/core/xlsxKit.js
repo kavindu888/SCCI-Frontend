@@ -352,6 +352,7 @@ export async function createXlsxKit(cfg) {
       const seal = sealMode === 'print' && sealImage ? await prepareImage(sealImage, { grey, maxPx: 500 }) : null;
       [groups[0], groups[2]].forEach((g, i) => {
         const x = slots[i];
+        if (!x) return; // only one signatory configured: one line, same as the PDF
         for (let c = g[0]; c <= g[1]; c += 1) ws.getCell(lineRow, c).border = { top: { style: 'thin', color: { argb: argb(theme.ink) } } };
         const merge = (r) => { if (g[1] > g[0]) ws.mergeCells(r, g[0], r, g[1]); };
         merge(nameRow);
