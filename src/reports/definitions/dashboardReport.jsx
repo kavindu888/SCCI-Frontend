@@ -17,7 +17,7 @@ export const dashboardReport = {
   sections: DASHBOARD_TABS,
   sectionsLabel: 'Dashboard tabs to include',
   sectionNoun: 'tab',
-  formats: ['pdf'],
+  formats: ['pdf', 'xlsx'],
   defaults: { startDate: presetRange('last-12')[0], endDate: presetRange('last-12')[1] },
   signatureOptional: false,
   dataKey: (o) => `${o.startDate}|${o.endDate}`,
@@ -46,7 +46,7 @@ export const dashboardReport = {
     );
   },
   async build(args) {
-    const { buildDashboardReport } = await import('../builders/dashboardBuilder');
-    return buildDashboardReport(args);
+    const b = await import('../builders/dashboardBuilder');
+    return args.format === 'xlsx' ? b.buildDashboardXlsx(args) : b.buildDashboardReport(args);
   },
 };

@@ -268,3 +268,146 @@ export async function buildDashboardReport({ ctx, data, options }) {
   });
   return kit.finish();
 }
+
+// ---------- Excel ----------
+const TW = [34, 14, 14, 14, 14, 14, 14, 14];
+
+const xlsxTabs = {
+  overview(s, { analytics: a, awaiting, activity }, options) {
+    const x = activity?.activity;
+    s.heading(`1  Activity from ${dmy(options.startDate)} to ${dmy(options.endDate)}`);
+    if (x) {
+      s.table({
+        head: ['Measure', 'Count'],
+        rows: [
+          ['Applications submitted', x.applicationsSubmitted], ['Applications approved by the Board', x.boardApproved], ['Applications not approved', x.notApproved],
+          ['New members (joined in the period)', x.newMembers], ['Deactivated during the period', x.deactivated], ['Records deleted', x.deleted],
+          ['Net growth (new - deactivated - deleted)', x.netGrowth],
+        ],
+        types: ['text', 'int'],
+      });
+    } else s.none('Activity for this date range is not available.');
+    s.heading('2  Intake velocity, last 12 months');
+    const v = a.velocity ?? [];
+    if (v.length) s.table({ head: ['Month', 'Applications submitted', 'Approved by the Board'], rows: v.map((m) => [`${m.month} ${m.year}`, m.submitted, m.approved]), types: ['text', 'int', 'int'] });
+    else s.none();
+    s.heading('3  Applications waiting for a decision');
+    if (awaiting) {
+      s.table({
+        head: ['Stage', 'Applications'],
+        rows: [['Pending eligibility', awaiting.pendingEligibility], ['Under review', awaiting.underReview], ['Committee approved (awaiting Board)', awaiting.committeeApproved], ['Needs more information', awaiting.needsMoreInformation], ['Total open', awaiting.total]],
+        types: ['text', 'int'],
+        total: true,
+      });
+      if ((awaiting.rows ?? []).length) {
+        s.table({
+          head: ['Applicant', 'Request No.', 'Category', 'Stage', 'Days waiting', 'Eligibility'],
+          rows: awaiting.rows.map((r) => [r.applicant, r.requestNo, formatCategory(r.category), r.stage, r.daysWaiting, r.eligibility]),
+          types: ['text', 'text', 'text', 'text', 'int', 'text'],
+          filter: true,
+        });
+      }
+    } else s.none('Applications waiting for a decision are not available to this account.');
+  },
+  sectors(s, { analytics: a }) {
+    s.heading('1  Businesses by sector (chamber roll)');
+    const sectors = a.sectors ?? [];
+    if (sectors.length) {
+      s.table({ head: ['Sector', 'Businesses', 'Share'], rows: sectors.map((x) => [x.label, x.count, x.percent]), types: ['text', 'int', 'pct'] });
+      s.chart({ title: 'Businesses by sector', items: sectors.map((x) => ({ label: x.label, value: x.count })) });
+    } else s.none();
+    s.heading('2  Enterprise scale distribution');
+    const scales = a.scales ?? [];
+    if (scales.length) {
+      s.table({ head: ['Scale', 'Businesses', 'Share'], rows: scales.map((x) => [x.label, x.count, x.percent]), types: ['text', 'int', 'pct'] });
+      s.chart({ title: 'Businesses by scale', items: scales.map((x) => ({ label: x.label, value: x.count })), seriesIndex: 1 });
+    } else s.none();
+    s.heading('3  Sector by scale');
+    const c = a.crossTab;
+    if (c?.rows?.length) {
+      s.table({
+        head: ['Sector', ...c.columns, 'Total'],
+        rows: [...c.rows.map((r) => [r.sector, ...r.cells, r.total]), ['Total', ...c.columnTotals, c.total]],
+        types: ['text', ...c.columns.map(() => 'int'), 'int'],
+        total: true,
+      });
+    } else s.none();
+    s.note(`${num(a.kpis?.rollBusinesses)} businesses of ${num(a.kpis?.chamberRoll)} chamber-roll members are counted; ${num(a.kpis?.rollWithoutBusiness)} have no business recorded.`);
+  },
+  wings(s, { analytics: a }) {
+    const clubs = a.clubs ?? [];
+    s.heading('1  Clubs and wings');
+    if (clubs.length) {
+      s.table({
+        head: ['Club / wing', 'Enrolled', 'Male', 'Female', 'Not recorded', 'On the chamber roll'],
+        rows: clubs.map((c) => [c.name, c.total, c.male, c.female, c.notRecorded, c.onChamberRoll]),
+        types: ['text', 'int', 'int', 'int', 'int', 'int'],
+      });
+      s.chart({ title: 'Current enrolments by club', items: clubs.map((c) => ({ label: c.name, value: c.total })) });
+      s.note('Club enrolments include non-member affiliates; percentages are of the chamber roll.');
+    } else s.none();
+  },
+  alerts(s, { analytics: a }) {
+    const al = a.alerts;
+    s.heading(`1  ${al.expiryAlertDays}-day validity register`);
+    if (!al.showExpiryAlerts) s.none('Expiry alerts are switched off in Admin Settings.');
+    else if (al.expiring?.length) {
+      s.table({
+        head: ['Member No.', 'Member', 'Category', 'Status', 'Valid until', 'Days left'],
+        rows: al.expiring.map((m) => [m.membershipNo, m.displayName, formatCategory(m.category), humanize(m.status), m.validUntil, m.daysRemaining]),
+        types: ['text', 'text', 'text', 'text', 'date', 'int'],
+        filter: true,
+      });
+      s.note('A negative number of days means the validity has already ended.');
+    } else s.none(`No membership ends within the next ${al.expiryAlertDays} days.`);
+    s.heading('2  Youth age-out register');
+    if (!al.showYouthAgeOutAlerts) s.none('Youth age-out alerts are switched off in Admin Settings.');
+    else if (al.ageOut?.length) {
+      s.table({
+        head: ['Member', 'SCCI ID', 'Date of birth', 'Age', 'Ages out on', 'Days left'],
+        rows: al.ageOut.map((m) => [m.displayName, m.scciCode, m.dateOfBirth, m.currentAge, m.ageOutDate, m.hasAgedOut ? null : m.daysUntilAgeOut]),
+        types: ['text', 'text', 'date', 'int', 'date', 'int'],
+        filter: true,
+      });
+    } else s.none('No Youth Club member is near the age limit.');
+  },
+  templates(s) {
+    s.heading('1  Official blank templates');
+    s.table({
+      head: ['Template', 'Purpose', 'Format', 'File name'],
+      rows: TEMPLATE_INFO.map((t) => [t.title, `${t.purpose} ${t.description}`, t.format, t.fileName]),
+      types: ['text', 'text', 'text', 'text'],
+      wrap: [1],
+    });
+  },
+};
+
+/** Excel: Summary sheet (key figures, lifecycle chart, authorisation) + one sheet per ticked tab. */
+export async function buildDashboardXlsx({ ctx, data, options }) {
+  const { createXlsxKit } = await import('../core/xlsxKit');
+  const kit = await createXlsxKit({ reportName: 'Dashboard Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy });
+  const a = data.analytics;
+  const k = a.kpis;
+  const chosen = DASHBOARD_TABS.filter((t) => options.sections.includes(t.id));
+  const meta = [`Data as of ${fmtDate(a.asOf)}`];
+  const s = kit.sheet({ name: 'Summary', widths: [36, 14, 14, 14, 14, 14, 14, 14], kicker: 'Dashboard report', title: 'Chamber Dashboard', meta });
+  s.kpis([
+    { value: k.chamberRoll, label: 'Chamber roll (Active + Grace)', tone: 'blue' },
+    { value: k.intakePipeline, label: 'Intake pipeline (open applications)', tone: 'gold' },
+    { value: Number(k.youthPercent ?? 0), label: `Next-gen youth % (${num(k.youthOnRoll)} on the roll)`, tone: 'cyan' },
+    { value: Number(k.womenPercent ?? 0), label: `Women's wing % (${num(k.womenOnRoll)} on the roll)`, tone: 'green' },
+  ], 2);
+  s.heading('1  Members by lifecycle status');
+  const life = [['Active', k.active], ['Grace', k.grace], ['Arrears', k.arrears], ['Pending deactivation', k.pendingDeactivation], ['Deactivated', k.deactivated]];
+  const total = life.reduce((x, y) => x + (Number(y[1]) || 0), 0) || 1;
+  s.table({ head: ['Status', 'Members', 'Share'], rows: life.map(([l, v]) => [l, v, ((Number(v) || 0) / total) * 100]), types: ['text', 'int', 'pct'] });
+  s.chart({ title: 'Members by lifecycle status', items: life.map(([label, value]) => ({ label, value })) });
+  s.note(`Sheets in this workbook: ${chosen.map((t) => t.label).join(', ') || 'none'}.`);
+  s.row += 1;
+  await s.signature({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });
+  chosen.forEach((tab) => {
+    const t = kit.sheet({ name: tab.label.replace(/&/g, 'and'), widths: tab.id === 'templates' ? [30, 80, 12, 38] : TW, kicker: 'Dashboard report', title: tab.label, meta: [...meta, ...(tab.id === 'overview' ? [`Activity range ${dmy(options.startDate)} to ${dmy(options.endDate)}`] : [])] });
+    xlsxTabs[tab.id](t, data, options);
+  });
+  return kit.finish();
+}

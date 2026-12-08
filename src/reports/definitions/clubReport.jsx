@@ -18,7 +18,7 @@ export function makeClubReport({ defaultClubs = WING_ORDER } = {}) {
     sections: WING_ORDER.map((id) => ({ id, label: WING_INFO[id].name })),
     sectionsLabel: 'Clubs to include',
     sectionNoun: 'club',
-    formats: ['pdf'],
+    formats: ['pdf', 'xlsx'],
     signatureOptional: true,
     defaults: { sections: defaultClubs, parts: CLUB_PARTS.map((p) => p.id) },
     dataKey: (o) => [...o.sections].sort().join(','),
@@ -49,8 +49,8 @@ export function makeClubReport({ defaultClubs = WING_ORDER } = {}) {
       );
     },
     async build(args) {
-      const { buildClubReport } = await import('../builders/clubBuilder');
-      return buildClubReport(args);
+      const b = await import('../builders/clubBuilder');
+      return args.format === 'xlsx' ? b.buildClubXlsx(args) : b.buildClubReport(args);
     },
   };
 }

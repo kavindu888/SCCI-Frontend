@@ -84,6 +84,47 @@ export function clubFilterNotes(pageData) {
   return out.length ? out.join(', ') : 'none';
 }
 
+/** Excel: Summary sheet (one row per club + chart) and one Members sheet per club. */
+export async function buildClubXlsx({ ctx, data, options, pageData }) {
+  const { createXlsxKit } = await import('../core/xlsxKit');
+  const clubs = WING_ORDER.filter((w) => options.sections.includes(w));
+  const kit = await createXlsxKit({ reportName: 'Club Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy });
+  const summaries = clubs.map((wing) => clubSummary(wing, data.lists.find((l) => l.wing === wing)?.items ?? [], data.youth, pageData || {}));
+  const meta = [`Search and filters: ${clubFilterNotes(pageData)}`];
+  const s = kit.sheet({ name: 'Summary', widths: [34, 12, 12, 12, 12, 14, 12, 12], kicker: 'Club report', title: clubs.length === 1 ? summaries[0].name : 'Clubs and wings', meta });
+  s.kpis([
+    { value: summaries.reduce((a, c) => a + c.enrolled, 0), label: 'Current enrolments', tone: 'blue' },
+    { value: summaries.reduce((a, c) => a + c.male, 0), label: 'Male', tone: 'gold' },
+    { value: summaries.reduce((a, c) => a + c.female, 0), label: 'Female', tone: 'green' },
+    { value: clubs.length, label: 'Clubs in this report', tone: 'cyan' },
+  ], 2);
+  s.heading('1  Clubs');
+  if (summaries.length) {
+    s.table({
+      head: ['Club / wing', 'Enrolled', 'Male', 'Female', 'Members', 'Non-member affiliates', 'Alumni', 'Exited'],
+      rows: summaries.map((c) => [c.name, c.enrolled, c.male, c.female, c.members, c.affiliates, c.alumni, c.exited]),
+      types: ['text', 'int', 'int', 'int', 'int', 'int', 'int', 'int'],
+    });
+    s.chart({ title: 'Current enrolments by club', items: summaries.map((c) => ({ label: c.name, value: c.enrolled })) });
+    s.note('Club enrolments include non-member affiliates. Counts follow the Wing Directory page.');
+    s.row += 1;
+    summaries.forEach((c) => { s.note(`${c.name}: ${c.rule} Fee: ${c.fee}.`); });
+  } else s.none();
+  if (options.includeSignature) await s.signature({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });
+  summaries.forEach((c) => {
+    const m = kit.sheet({ name: c.name, widths: [5, 28, 11, 16, 20, 10, 12, 12, 12, 18, 18, 30], kicker: 'Club report', title: `${c.name}: members`, meta: [...meta, `${num(c.rows.length)} members listed`] });
+    if (!c.rows.length) { m.none('No members match this selection.'); return; }
+    m.table({
+      head: ['#', 'Name', 'Type', 'NIC', 'SCCI ID', 'Gender', 'Standing', 'Years in club', 'Enrolled', 'Club fee', 'Phone', 'Enterprise'],
+      rows: c.rows.map((r, i) => [i + 1, r.name, r.type, r.nic, r.scciId, r.gender, r.standing, r.years, r.enrolled, r.fee, r.phone, r.enterprise]),
+      types: ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'dec', 'date', 'text', 'text', 'text'],
+      filter: true,
+      freeze: true,
+    });
+  });
+  return kit.finish();
+}
+
 export async function buildClubReport({ ctx, data, options, pageData }) {
   const clubs = WING_ORDER.filter((w) => options.sections.includes(w));
   const parts = options.parts || ['rules', 'chart', 'members'];

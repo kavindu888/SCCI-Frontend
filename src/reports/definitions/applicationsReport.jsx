@@ -19,7 +19,7 @@ export const applicationsReport = {
   ],
   sectionsLabel: 'Parts to include',
   sectionNoun: 'part',
-  formats: ['pdf'],
+  formats: ['pdf', 'xlsx'],
   signatureOptional: true,
   defaults: { scope: 'view' },
   dataKey: (o) => o.scope,
@@ -49,7 +49,7 @@ export const applicationsReport = {
     );
   },
   async build(args) {
-    const { buildApplicationsReport } = await import('../builders/applicationsBuilder');
-    return buildApplicationsReport(args);
+    const b = await import('../builders/applicationsBuilder');
+    return args.format === 'xlsx' ? b.buildApplicationsXlsx(args) : b.buildApplicationsReport(args);
   },
 };

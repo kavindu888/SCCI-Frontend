@@ -51,6 +51,51 @@ const countBy = (rows, key) => {
   return [...map.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
 };
 
+const SUMMARY_WIDTHS = [30, 14, 14, 14, 14, 14, 14, 14];
+
+/** Excel: Summary sheet (KPIs, breakdown tables, chart) + Details sheet (every column, filter, frozen header). */
+export async function buildApplicationsXlsx({ ctx, data, options, pageData }) {
+  const { createXlsxKit } = await import('../core/xlsxKit');
+  const rows = data.rows.map(applicationRecord);
+  const title = options.scope === 'view' ? (pageData.tab === 'inactive' ? 'Deactivated Accounts' : 'Active Accounts') : { active: 'All active accounts', inactive: 'All deactivated accounts', all: 'Whole roster' }[options.scope];
+  const filters = options.scope === 'view' ? pageData.filterSummary || [] : [];
+  const meta = [`Search and filters: ${filters.length ? filters.join('; ') : 'none'}`, `${num(rows.length)} accounts`];
+  const kit = await createXlsxKit({ reportName: 'Applications Report', mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy });
+  if (options.sections.includes('summary')) {
+    const s = kit.sheet({ name: 'Summary', widths: SUMMARY_WIDTHS, kicker: 'Applications report', title, meta });
+    const members = rows.filter((r) => r.memberNo).length;
+    s.kpis([
+      { value: rows.length, label: 'Accounts in this report', tone: 'blue' },
+      { value: members, label: 'With a member number', tone: 'green' },
+      { value: rows.length - members, label: 'Not (yet) members', tone: 'gold' },
+      { value: rows.filter((r) => r.business).length, label: 'With a registered business', tone: 'cyan' },
+    ], 2);
+    const breakdown = (heading, key, list) => {
+      s.heading(heading);
+      if (!list.length) { s.none(); return; }
+      const total = list.reduce((a, b) => a + b.value, 0) || 1;
+      s.table({ head: [key, 'Accounts', 'Share'], rows: list.map((x) => [x.label, x.value, (x.value / total) * 100]), types: ['text', 'int', 'pct'] });
+    };
+    const byCategory = countBy(rows, 'category');
+    breakdown('1  By membership category', 'Category', byCategory);
+    s.chart({ title: 'By membership category', items: byCategory });
+    breakdown('2  By status', 'Status', countBy(rows, 'standing'));
+    breakdown('3  By enterprise scale (primary business)', 'Scale', countBy(rows.filter((r) => r.scale), 'scale'));
+    breakdown('4  By participant type', 'Type', countBy(rows, 'type'));
+    if (options.includeSignature) await s.signature({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });
+  }
+  if (options.sections.includes('details')) {
+    const widths = [5, 28, 10, 15, 15, 20, 18, 11, 16, 11, 14, 26, 28, 16, 16, 16, 26, 22, 14, 16, 12, 8, 12, 12, 12, 12];
+    const s = kit.sheet({ name: 'Details', widths, kicker: 'Applications report', title: `${title}: details`, meta });
+    const head = ['#', 'Name', 'Type', 'Request No.', 'Member No.', 'Category', 'Status', 'Account', 'NIC / Reg. No.', 'Gender', 'Mobile', 'Email', 'Address', 'District', 'DS Division', 'GN Division', 'Wings / clubs', 'Business', 'BR No.', 'Sector', 'Scale', 'Staff', 'Turnover (Mn)', 'Registered', 'Member since', 'Valid until'];
+    const r = rows.map((x, i) => [i + 1, x.name, x.type, x.requestNo, x.memberNo, x.category, x.standing, x.account, x.idNo, x.gender, x.mobile, x.email, x.address, x.district, x.ds, x.gn, x.wings, x.business, x.brNo, x.sector, x.scale, x.employees, x.turnoverMn, x.registered, x.joinDate, x.validUntil]);
+    const types = ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'int', 'dec', 'date', 'date', 'date'];
+    if (rows.length) s.table({ head, rows: r, types, filter: true, freeze: true });
+    else s.none('No accounts match this selection.');
+  }
+  return kit.finish();
+}
+
 export async function buildApplicationsReport({ ctx, data, options, pageData }) {
   const rows = data.rows.map(applicationRecord);
   const scopeLabel =
