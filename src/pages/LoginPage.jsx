@@ -152,14 +152,7 @@ export default function LoginPage({ onLogin, setToken }) {
         } else {
           setStoredAvatar(null);
         }
-        localStorage.setItem('scci_membership_token', token);
-        localStorage.setItem('token', token);
-        localStorage.setItem('authToken', token);
-        localStorage.setItem('access_token', token);
-        localStorage.setItem('accessToken', token);
-        localStorage.setItem('scci_token', token);
-        sessionStorage.setItem('token', token);
-
+        // SEC-R1: the token is kept under ONE key (setAuthToken above). It used to be copied to six more keys.
         if (typeof setToken === 'function') setToken(token);
         if (typeof onLogin === 'function') onLogin({ token, user: decodeUser(token) });
         navigate(redirectTo, { replace: true });
@@ -192,14 +185,7 @@ export default function LoginPage({ onLogin, setToken }) {
     }, 750);
 
     setTimeout(() => {
-      localStorage.setItem('scci_membership_token', tok);
-      localStorage.setItem('token', tok);
-      localStorage.setItem('authToken', tok);
-      localStorage.setItem('access_token', tok);
-      localStorage.setItem('accessToken', tok);
-      localStorage.setItem('scci_token', tok);
-      sessionStorage.setItem('token', tok);
-
+      // SEC-R1: one storage key only (see setAuthToken above).
       if (typeof setToken === 'function') setToken(tok);
       if (typeof onLogin === 'function') onLogin({ token: tok, user: decodeUser(tok) });
       navigate(redirectTo, { replace: true });

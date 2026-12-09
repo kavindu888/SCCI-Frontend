@@ -15,6 +15,10 @@ export const clearToken = () => {
     sessionStorage.removeItem(key);
   });
   localStorage.removeItem(AVATAR_KEY);
+  // SEC-R1: personal data this browser remembered for convenience (applicant names, the half-filled intake form) must not
+  // outlive the session on a shared computer.
+  localStorage.removeItem('scci_recent_applications');
+  ['scci_intake_wizard', 'intake_wizard_state', 'scci_breadcrumb_trail'].forEach((key) => sessionStorage.removeItem(key));
 };
 
 export const getStoredAvatar = () => localStorage.getItem(AVATAR_KEY) || null;

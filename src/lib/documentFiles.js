@@ -67,7 +67,9 @@ export function downloadDocument(doc) {
   let href = url;
   let ext = '';
   if (url.startsWith('data:')) {
-    const mime = url.slice(5, url.indexOf(';'));
+    const declared = url.slice(5, url.indexOf(';'));
+    // SEC-R1: never build a blob with a caller-declared type such as text/html (a blob URL shares this site's origin).
+    const mime = /^(application\/pdf|image\/(png|jpe?g|webp))$/i.test(declared) ? declared : 'application/octet-stream';
     ext = mime.includes('pdf') ? '.pdf' : mime.includes('jpeg') ? '.jpg' : mime.includes('png') ? '.png' : '';
     const bytes = atob(url.slice(url.indexOf(',') + 1));
     const arr = new Uint8Array(bytes.length);

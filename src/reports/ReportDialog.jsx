@@ -3,6 +3,13 @@ import { Download, FileSpreadsheet, FileText, Loader2, Printer, RefreshCw } from
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useReportContext } from './useReportContext';
+import client from '@/api/client';
+
+// SEC-R1: reports are built in the browser, so the server is told when one is downloaded or printed (who / which report / format,
+// never the content). Fire and forget: a failure here must never block the report.
+const recordExport = (report, format, action) => {
+  client.post('/audit/export', { report, format, action }).catch(() => {});
+};
 
 // One shared report dialog for every Print / Export button: options on the left, LIVE PREVIEW on the right.
 // The preview is the real generated file (same generator, same bytes as Download and Print). pdf.js / ExcelJS / jsPDF /
@@ -165,6 +172,7 @@ export default function ReportDialog({ open, onOpenChange, report, pageData }) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+    recordExport(report.fileName, result.format, 'download');
   };
   const print = () => {
     if (!result || result.format !== 'pdf') return;
@@ -187,6 +195,7 @@ export default function ReportDialog({ open, onOpenChange, report, pageData }) {
     };
     frameRef.current = frame;
     document.body.appendChild(frame);
+    recordExport(report.fileName, 'pdf', 'print');
   };
 
   const allIds = report.sections.map((s) => s.id);

@@ -36,8 +36,11 @@ export default function DocumentPreviewModal({
   const identifier = doc.identifier || doc.fileReference || doc.nic || doc.registrationNo || 'SCCI-DOC-VERIFIED';
   const date = doc.date || doc.createdAt || new Date().toISOString();
 
+  // SEC-R1: an uploaded file is only ever shown or downloaded as a PDF, PNG, JPG or WebP. A data URL that declares any other
+  // type (text/html, svg, ...) is treated as unknown, so the browser never renders it as a page.
+  const SAFE_DATA_URL = /^data:(application\/pdf|image\/(png|jpe?g|webp));base64,/i;
   const hasValidScheme =
-    url.startsWith('data:') ||
+    (url.startsWith('data:') ? SAFE_DATA_URL.test(url) : false) ||
     url.startsWith('blob:') ||
     url.startsWith('http://') ||
     url.startsWith('https://');
@@ -89,7 +92,8 @@ Status: Verified & Stored in Chamber Archives
     if (url.startsWith('data:')) {
       try {
         const parts = url.split(',');
-        const mime = parts[0].match(/:(.*?);/)?.[1] || 'application/octet-stream';
+        const declared = parts[0].match(/:(.*?);/)?.[1] || '';
+        const mime = /^(application\/pdf|image\/(png|jpe?g|webp))$/i.test(declared) ? declared : 'application/octet-stream';
         const bstr = atob(parts[1]);
         let n = bstr.length;
         const u8arr = new Uint8Array(n);
