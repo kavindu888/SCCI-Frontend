@@ -1,3 +1,4 @@
+import './zodConfig' // SEC-R1: first, before any schema is built (keeps the CSP free of 'unsafe-eval')
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

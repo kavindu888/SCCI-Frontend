@@ -31,7 +31,7 @@ export default function PdfPreview({ bytes }) {
     (async () => {
       try {
         const lib = await loadPdfjs();
-        task = lib.getDocument({ data: new Uint8Array(bytes.slice(0)) });
+        task = lib.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }) /* SEC-R1: no eval, so the CSP needs no 'unsafe-eval' */;
         const loaded = await task.promise;
         if (cancelled) return;
         setDoc(loaded);
