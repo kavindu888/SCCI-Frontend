@@ -1,18 +1,20 @@
-# R1: reports redesign (frontend)
+# Release 1: DEV_SD -> main (frontend (SCCI-Frontend))
 
-One design system and one Print / Export dialog for all reports (dashboard 5 tabs, participant dossier, applications list, club/wing, date-range audit). PDF (jsPDF) with live pdf.js preview, Excel (ExcelJS) with logo, styles, frozen header, filters, print setup and typed data, Word kept for the audit report. Colour and Black & white, signature and seal options, chamber details from Settings only, English-only static Plus Jakarta Sans fonts.
+Use for the single PR `DEV_SD` -> `main`. `DEV_SD` is fast-forwarded to `feature/bulk-member-sheet` (tag `r1-synced-final`) first; nobody else pushed to `DEV_SD`, so it contains everything.
 
-* New packages: exceljs 4.4.0 (MIT), pdfjs-dist 6.5.438 (Apache-2.0); fonts OFL. All lazy-loaded when the dialog opens; main chunk 2,902.71 kB -> 2,527.82 kB.
-* Removed: the old Data Sheet modal, the browser Print and quick Export Excel on the Applications page, the old executive report dialog.
-* Excel summary charts are embedded pictures, not native charts.
-* Tests: backend 341 passed; new `reports-r1.spec.js` 9 passed; full Playwright 131 passed, 6 failed before fixes (causes in `REPORTS_REDESIGN_R1.md`), affected specs re-run green.
-* Not verified: opening the Excel files in Excel (not installed here).
-* Details, E8 findings and GO/NO-GO: `REPORTS_REDESIGN_R1.md`.
+## Scope
+* All Release 1 work (phases 4 to 9): approval flow (Intake, Submit, Committee, Board, Approved) with SCCI-A / SCCI-M numbering, size engine, Admin-only actions, settings, geo master lists, scale, existing paper-file members.
+* **Reports redesign:** one Print / Export dialog for all reports, PDF with live preview (pdf.js), Excel export. New packages: exceljs 4.4.0 (MIT), pdfjs-dist 6.5.438 (Apache-2.0), fonts OFL; lazy-loaded.
+* **Security review:** `SECURITY_REVIEW_R1.md` (backend) and `SECURITY_REVIEW_R1_FRONTEND.md`: 0 Critical, 0 High; 9 Medium and 11 Low fixed; open items listed, none blocks. New section "DEV_SD and bulk member sheet" (zip-bomb and row caps fixed).
+* **Bulk member sheet** (Associate / Corporate registrations): upload, replace, delete, download and preview of the details sheet (.xlsx .csv .pdf .png .jpg .jpeg, 10 MB, magic-byte check, template header check with warning, GUID file names, audit events). Backend + frontend card in the intake steps.
 
-## Security review and data hygiene (added after `r1-reports-redesigned`)
+## What came in from DEV_SD
+Nothing: `DEV_SD` equals `main` (backend fef7412, frontend 912cce3) and is already contained in the branch. No files, migrations, endpoints, packages or settings arrived. Details: `LATEST_BRANCH_SYNC_R1.md`.
 
-* **Security review done** (`SECURITY_REVIEW_R1.md` backend, `SECURITY_REVIEW_R1_FRONTEND.md` frontend; tag `r1-security-reviewed`): 0 Critical, 0 High; 9 Medium and 11 Low fixed; remaining items listed as OPEN with recommendations. Production data hygiene check: `PRODUCTION_DATA_HYGIENE_R1.md`.
-* **14 new migrations** (`main` has 2, the release has 16; the last is `SecurityEvents`, an additive audit table). Production does not apply them by itself: use `docker compose ... run --rm api migrate` or `Database__MigrateOnStartup=true` (see the deploy checklist, section 2).
-* **Everybody is signed out once at release** (tokens now carry a password stamp; old tokens get 401 and the app returns to the sign-in page).
-* **Set `Jwt__ExpireMinutes=480`** (8-hour sessions) in the server `.env`.
-* `SCCI_ALLOW_DEFAULT_ADMIN` no longer works in Production; the first admin comes only from `SCCI_ADMIN_USER` / `SCCI_ADMIN_PASSWORD`.
+## Deploy notes (backend first, then frontend)
+1. **Backend:** **15 new migrations** (`main` has 2, the release 17; the last is `RegistrationDocuments`). Production does not apply them by itself: `docker compose ... run --rm api migrate` or `Database__MigrateOnStartup=true`.
+2. **Persistent uploads volume:** `Storage__UploadsPath=/data/uploads` (set in the image); compose binds `/opt/scci/uploads/prod`; create it owned by UID 1654, mode 700; add it to the 3-2-1 backup; do a restore test (section 13 of `RELEASE_R1_DEPLOY_CHECKLIST.md`).
+3. Set `Jwt__ExpireMinutes=480`. First admin only from `SCCI_ADMIN_USER` / `SCCI_ADMIN_PASSWORD`.
+4. **Everybody is signed out once at release** (tokens carry a password stamp).
+5. **Frontend** after the backend: build with `VITE_API_BASE_URL` set to the API URL.
+6. Nothing seeds data in Production (`PRODUCTION_DATA_HYGIENE_R1.md`).
