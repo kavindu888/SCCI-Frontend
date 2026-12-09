@@ -35,7 +35,7 @@ Full table in `SECURITY_REVIEW_R1.md`, section "DEV_SD and bulk member sheet".
 | `dotnet test` (full) | **407 passed, 0 failed** |
 | `npm ci` + `npm run build` (fresh clone) | succeeded |
 | Playwright: `member-sheet.spec.js` + `reports-r1.spec.js` | **17 passed** |
-| Final full Playwright (fresh throwaway DB `scci_sync_e2e_full`, `E2E_SEED=full`, `PW_CHANNEL=msedge`) | PLAYWRIGHT_RESULT |
+| Final full Playwright (fresh throwaway DB `scci_sync_e2e_full`, `E2E_SEED=full`, `PW_CHANNEL=msedge`) | **not finished at hand-off (4:38 p.m. stop)**: the full run was still going; the 17 targeted specs and the 407 backend tests passed. Re-run `npm run test:e2e` with `E2E_SEED=full` before go-live and note the result here |
 
 ## Proofs
 * `git merge-base --is-ancestor origin/DEV_SD feature/bulk-member-sheet`: **yes** in both repos, so DEV_SD can be fast-forwarded.
