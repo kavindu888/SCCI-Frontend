@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import CategorySpecificFormFields, { CategoryDataDisplay } from '@/components/applications/CategorySpecificFormFields';
 import { Section, ProposerPicker } from '@/components/applications/DecisionSections';
 import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import MemberSheetCard from '@/components/intake/MemberSheetCard';
 import ReasonsToJoinInput from '@/components/applications/ReasonsToJoinInput';
 import { SelectField } from '@/components/common/FormFields';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -282,6 +283,9 @@ export default function StepApplication({
           </div>
           <ParticipantDocumentsTab participant={participant} canManage={isDraft && can(P.AttachDocument)} />
         </div>
+
+        {/* Association and Corporate only: the filled official template (renders nothing for an individual) */}
+        <MemberSheetCard participant={participant} canManage={isDraft && can(P.AttachDocument)} />
 
         {/* Step Navigation */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60">

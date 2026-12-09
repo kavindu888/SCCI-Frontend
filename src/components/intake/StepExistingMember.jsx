@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Section } from '@/components/applications/DecisionSections';
+import MemberSheetCard, { MemberSheetReview } from '@/components/intake/MemberSheetCard';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useSaveExistingMember } from '@/hooks/useParticipants';
 import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
@@ -76,6 +77,8 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
           {field('existing-paper', 'Paper file reference (optional)',
             <Input id="existing-paper" autoCase={false} value={value.paperFileReference} onChange={set('paperFileReference')} placeholder="e.g. Cabinet 3 / File 12" />)}
         </div>
+        {/* Association and Corporate only (renders nothing for an individual) */}
+        <MemberSheetCard participant={participant} />
         {error && <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>}
         <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800/60">
           <Button type="button" variant="outline" onClick={onBack} className="gap-2">
@@ -168,6 +171,7 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
             </div>
           ))}
         </dl>
+        <MemberSheetReview participant={participant} />
         <p className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
           <FileArchive className="h-4 w-4" /> Saved directly as a member with a "Historical entry" mark. No Committee, Board or fee invoice.
         </p>

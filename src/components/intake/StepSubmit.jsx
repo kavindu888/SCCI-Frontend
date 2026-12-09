@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApplicationStatusBadge } from '@/components/common/Common';
 import { Section } from '@/components/applications/DecisionSections';
+import { MemberSheetReview } from '@/components/intake/MemberSheetCard';
 import { ApprovalPanel } from '@/components/applications/ApplicationWorkflow';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { normalizeStatus } from '@/lib/applicationStatus';
@@ -29,6 +30,7 @@ function Summary({ application, participant }) {
           <dd className="text-sm font-semibold text-slate-900 dark:text-white">{v}</dd>
         </div>
       ))}
+      <MemberSheetReview participant={participant} />
     </dl>
   );
 }
