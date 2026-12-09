@@ -12,8 +12,8 @@ The five step names and the progress bar are unchanged.
 
 ## What it does
 - "Download blank template (Associate|Corporate)": the same files as the Dashboard (Official Blank Templates).
-- Accepts .xlsx .xls .csv .pdf .png .jpg .jpeg, max 10 MB; extension + MIME type checked in the browser (`src/lib/memberSheet.js`) and on the API.
-- Excel/CSV: first sheet, header row compared with the template of that type; mismatch saves the file and shows "Please use the official SCCI template". Row count shown. (.xls is stored but cannot be read: no row count, no header check.)
+- Accepts .xlsx .csv .pdf .png .jpg .jpeg, max 10 MB; extension + MIME type checked in the browser (`src/lib/memberSheet.js`) and on the API.
+- Excel/CSV: first sheet, header row compared with the template of that type; mismatch saves the file and shows "Please use the official SCCI template". Row count shown. Legacy .xls is not accepted (save it as .xlsx).
 - Saved view: Preview (table for Excel/CSV, inline for PDF/image), Download (original name), Replace (old file deleted), Delete (confirm).
 
 ## Files

@@ -1,15 +1,14 @@
 // The "Member / Organisation Details Sheet": the filled official template (or a scan) kept with a registration.
-// Same rule as the API (Services/MemberSheets.cs): Excel (.xlsx, .xls), CSV, PDF, PNG or JPG, at most 10 MB; the
+// Same rule as the API (Services/MemberSheets.cs): Excel (.xlsx), CSV, PDF, PNG or JPG, at most 10 MB; the
 // file name and the type the browser reports must agree.
 
 export const MEMBER_SHEET_MAX_BYTES = 10 * 1024 * 1024;
-export const MEMBER_SHEET_ACCEPT = '.xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg';
+export const MEMBER_SHEET_ACCEPT = '.xlsx,.csv,.pdf,.png,.jpg,.jpeg';
 export const WRONG_TEMPLATE_WARNING = 'Please use the official SCCI template';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const TYPES = {
   xlsx: [XLSX],
-  xls: ['application/vnd.ms-excel'],
   csv: ['text/csv', 'application/vnd.ms-excel', 'text/plain'],
   pdf: ['application/pdf'],
   png: ['image/png'],
@@ -25,7 +24,7 @@ export const memberSheetTemplateFor = (participantType) =>
 export function checkMemberSheetFile(file) {
   if (!file) return 'Choose the file to upload.';
   const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (!TYPES[ext]) return `"${file.name}" is not accepted. Upload an Excel (.xlsx, .xls), CSV, PDF, PNG or JPG file.`;
+  if (!TYPES[ext]) return `"${file.name}" is not accepted. Upload an Excel (.xlsx), CSV, PDF, PNG or JPG file.`;
   if (!TYPES[ext].includes((file.type || '').toLowerCase())) {
     return `"${file.name}": the file type (${file.type || 'unknown'}) does not match its .${ext} name.`;
   }

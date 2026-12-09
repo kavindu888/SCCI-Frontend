@@ -65,6 +65,10 @@ async function exerciseCard(page, { headers, wrongHeaders, label, template }) {
   await expect(page.getByTestId('member-sheet-error')).toContainText('not accepted');
   await expect(page.getByTestId('member-sheet-saved')).toHaveCount(0);
 
+  // legacy .xls is not accepted either
+  await input.setInputFiles({ name: 'old.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('x') });
+  await expect(page.getByTestId('member-sheet-error')).toContainText('not accepted');
+
   // a sheet that is not the official template is saved with the warning
   await input.setInputFiles({ name: 'wrong-columns.xlsx', mimeType: XLSX, buffer: await sheet(wrongHeaders, 2) });
   await expect(page.getByTestId('member-sheet-saved')).toBeVisible();
