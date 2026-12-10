@@ -1,3 +1,4 @@
+import PoweredBy from '@/components/common/PoweredBy';
 import { useEffect, useState } from 'react';
 import { useChamber } from '@/hooks/useChamber';
 import { chamberName, chamberShortName } from '@/lib/chamber';
@@ -711,6 +712,9 @@ export default function AppShell() {
               <Outlet />
             </div>
           </main>
+          <footer className="px-4 pb-3 text-center text-slate-500 dark:text-slate-400">
+            <PoweredBy />
+          </footer>
         </div>
 
         {/* Quick Find Command Palette */}

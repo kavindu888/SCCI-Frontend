@@ -1,3 +1,4 @@
+import PoweredBy from '@/components/common/PoweredBy';
 import React, { useState, useEffect, useRef, useContext } from 'react';
 import { ThemeContext } from '@/context/ThemeContext';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
@@ -592,6 +593,7 @@ export default function LoginPage({ onLogin, setToken }) {
               {publicChamber?.loginText?.trim() && (
                 <div data-testid="login-text" className="mt-1 font-normal">{publicChamber.loginText}</div>
               )}
+              <PoweredBy className="mt-2" />
             </div>
           </motion.div>
 
