@@ -23,7 +23,7 @@ import ReportButton from '@/reports/ReportButton';
 import { makeClubReport } from '@/reports/definitions/clubReport';
 
 // P6-9: the 4 clubs from the metrics service (GET /api/dashboard/analytics `clubs`): current enrolments only, the
-// Women's Wing female only. No fallback numbers: an empty club shows 0.
+// Women Entrepreneurs' Wing female only. No fallback numbers: an empty club shows 0.
 const pct = (n, total) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
 
 // R1-G: the club reports from this tab (all four clubs ticked; the dialog lets the Admin pick one or several).
@@ -101,7 +101,7 @@ export default function WingsGenderAnalytics({ analytics }) {
 
   const womenWing = wings.find(
     (w) => w.code === 'WomensWing' || w.name?.toLowerCase().includes('women')
-  ) ?? { name: "Women's Wing", male: 0, female: 0, total: 0, onChamberRoll: 0 };
+  ) ?? { name: "Women Entrepreneurs' Wing", male: 0, female: 0, total: 0, onChamberRoll: 0 };
 
   const lifeMemberWing = wings.find(
     (w) => w.code === 'LifeMember' || w.name?.toLowerCase().includes('life')
@@ -164,7 +164,7 @@ export default function WingsGenderAnalytics({ analytics }) {
     },
     {
       wingCode: 'WomensWing',
-      title: "Women's Wing",
+      title: "Women Entrepreneurs' Wing",
       value: womenWing.total,
       badgeText: `${womenWing.onChamberRoll} on roll (${kpis?.womenPercent ?? 0}%)`,
       badgeStyle: chipTone('red'),
@@ -520,7 +520,7 @@ export default function WingsGenderAnalytics({ analytics }) {
                   Register Specialized Club Affiliate (Non-Chamber Member)
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Allows individuals to enroll in Youth, Women's, or other clubs without full Chamber membership.
+                  Allows individuals to enroll in the Youth Business Club, the Women Entrepreneurs' Wing or other clubs without full Chamber membership.
                 </p>
               </div>
               <button

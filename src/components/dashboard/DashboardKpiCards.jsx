@@ -52,11 +52,11 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
     {
       testId: 'women',
       color: '#D9A021',
-      title: "Women's Wing",
+      title: "Women Entrepreneurs' Wing",
       value: `${k.womenPercent ?? 0}%`,
       badgeText: 'of chamber roll',
-      subtitle: "Women's Wing (female members)",
-      footer: `${k.womenOnRoll ?? 0} on the roll in the Women's Wing`,
+      subtitle: "Women Entrepreneurs' Wing (female members)",
+      footer: `${k.womenOnRoll ?? 0} on the roll in the Women Entrepreneurs' Wing`,
       icon: Award,
     },
   ];

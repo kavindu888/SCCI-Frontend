@@ -228,7 +228,7 @@ async function runCategory(page, cat, mode) {
   if (cat.kind === 'individual') await api.put(`/participants/${id}`, { nicDocumentUrl: PDF_DATA_URL, nicDocumentName: 'nic-copy.pdf' });
   await expect(api.post(`/participants/${id}/documents`, { label: 'Fourth', fileName: 'fourth.pdf', fileData: PDF_DATA_URL })).rejects.toThrow(/400/);
 
-  // Wings: a woman and a young man enrol in the Youth Business Club / Women's Wing; others in the Differently-Abled Network.
+  // Wings: a woman and a young man enrol in the Youth Business Club / Women Entrepreneurs' Wing; others in the Differently-Abled Network.
   const wings = [];
   if (cat.kind === 'individual') {
     if (cat.gender === 'Female') wings.push('WomensWing');
@@ -300,7 +300,7 @@ async function runCategory(page, cat, mode) {
       ['name with initials', E.initials, 'profile'], ['spouse', E.spouse, 'profile'], ['spouse contact', E.spouseContact, 'profile'],
       ['entrepreneur category', E.tick1, 'profile'], ['business challenge', E.tick2, 'profile'], ['service required', E.tick3, 'profile'], ['committee interest', E.tick4, 'profile'],
       ['language', 'Sinhala', 'profile'], ['method', 'WhatsApp', 'profile'], ['NIC copy', 'NIC copy', 'documents']);
-    for (const w of wings) expectations.push([`wing ${w}`, w === 'WomensWing' ? ['women wing', "women's wing"].map(norm) : 'Differently', 'wings']);
+    for (const w of wings) expectations.push([`wing ${w}`, w === 'WomensWing' ? ["women entrepreneurs' wing"].map(norm) : 'Differently', 'wings']);
   } else {
     expectations.push(['registration number', E.reg, 'profile'], ['legal name', E.legalName, 'profile'], ['brand', E.brand, 'profile'],
       ['incorporation date', dateVariants(E.incorporated), 'profile'], ['branches', E.branches, 'profile'], ['contact name', E.contact.name, 'representatives'],

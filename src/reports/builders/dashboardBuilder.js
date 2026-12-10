@@ -14,7 +14,7 @@ function tabOverview(kit, { analytics: a, awaiting, activity }, options) {
     { value: num(k.chamberRoll), label: 'Chamber roll (Active + Grace)', tone: 'blue' },
     { value: num(k.intakePipeline), label: 'Intake pipeline (open applications)', tone: 'gold' },
     { value: pct(k.youthPercent), label: `Next-gen youth (${num(k.youthOnRoll)} on the roll)`, tone: 'cyan' },
-    { value: pct(k.womenPercent), label: `Women's wing (${num(k.womenOnRoll)} on the roll)`, tone: 'green' },
+    { value: pct(k.womenPercent), label: `Women Entrepreneurs' Wing (${num(k.womenOnRoll)} on the roll)`, tone: 'green' },
   ]);
 
   kit.section(2, `Activity from ${dmy(options.startDate)} to ${dmy(options.endDate)}`);
@@ -126,7 +126,7 @@ function tabWings(kit, { analytics: a }) {
   kit.section(1, 'Clubs and wings');
   kit.kpis([
     { value: pct(k.youthPercent), label: 'Next-gen youth (% of the roll)', tone: 'cyan' },
-    { value: pct(k.womenPercent), label: "Women's wing (% of the roll)", tone: 'green' },
+    { value: pct(k.womenPercent), label: "Women Entrepreneurs' Wing (% of the roll)", tone: 'green' },
     { value: num(clubs.reduce((s, c) => s + c.total, 0)), label: 'Current club enrolments', tone: 'blue' },
     { value: num(clubs.length), label: 'Clubs and wings', tone: 'gold' },
   ]);
@@ -397,7 +397,7 @@ export async function buildDashboardXlsx({ ctx, data, options }) {
     { value: k.chamberRoll, label: 'Chamber roll (Active + Grace)', tone: 'blue' },
     { value: k.intakePipeline, label: 'Intake pipeline (open applications)', tone: 'gold' },
     { value: Number(k.youthPercent ?? 0), label: `Next-gen youth % (${num(k.youthOnRoll)} on the roll)`, tone: 'cyan' },
-    { value: Number(k.womenPercent ?? 0), label: `Women's wing % (${num(k.womenOnRoll)} on the roll)`, tone: 'green' },
+    { value: Number(k.womenPercent ?? 0), label: `Women Entrepreneurs' Wing % (${num(k.womenOnRoll)} on the roll)`, tone: 'green' },
   ], 2);
   s.heading('1  Members by lifecycle status');
   const life = [['Active', k.active], ['Grace', k.grace], ['Arrears', k.arrears], ['Pending deactivation', k.pendingDeactivation], ['Deactivated', k.deactivated]];

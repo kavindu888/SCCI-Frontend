@@ -38,7 +38,7 @@ test('P4c-6: header state and membership state agree, also after deactivation', 
   expectNoConsoleErrors(errors);
 });
 
-test("P4c-6: the Wings tab blocks the Women's Wing for a male member and an exit date before the enrolled date", async ({ page }) => {
+test("P4c-6: the Wings tab blocks the Women Entrepreneurs' Wing for a male member and an exit date before the enrolled date", async ({ page }) => {
   const errors = await openAs(page, token);
   const male = await individual('Male');
   await page.goto(`/participants/${male.id}`);
@@ -47,7 +47,7 @@ test("P4c-6: the Wings tab blocks the Women's Wing for a male member and an exit
   await page.getByTestId('wing-chip-WomensWing').click();
   await page.getByRole('button', { name: 'Enrol Applicant' }).click();
   await expect(page.getByTestId('womens-wing-blocked')).toHaveText(
-    "The Women's Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.",
+    "The Women Entrepreneurs' Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.",
   );
   await expect(page.getByRole('button', { name: 'Enrol in Wing' })).toBeDisabled();
 
@@ -62,7 +62,7 @@ test("P4c-6: the Wings tab blocks the Women's Wing for a male member and an exit
   await page.getByLabel('Graduation / Exit Date').fill('2024-05-01');
   await expect(page.getByRole('button', { name: 'Enrol in Wing' })).toBeEnabled();
 
-  // A female member can enrol in the Women's Wing.
+  // A female member can enrol in the Women Entrepreneurs' Wing.
   const female = await individual('Female');
   await page.goto(`/participants/${female.id}`);
   await page.getByRole('tab', { name: 'Wings' }).click();

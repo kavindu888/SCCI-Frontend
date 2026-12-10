@@ -45,7 +45,7 @@ const BUSINESS_SECTORS = [
 
 
 const WOMENS_WING_FEMALE_ONLY =
-  "The Women's Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.";
+  "The Women Entrepreneurs' Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.";
 const LIFE_BY_REQUEST = 'Life Membership is requested by the member. Open the member\'s profile and use "Life Membership request".';
 const EXIT_BEFORE_ENROLLED = 'The exit date cannot be before the enrolled date.';
 
@@ -201,7 +201,7 @@ export default function WingEnrollmentForm({
   }, [participant]);
 
   // ─── Gender check for Women Entrepreneurs' Wing ───────────────────────────
-  // P4c-6: the Women's Wing is for female members only (the API refuses it too).
+  // P4c-6: the Women Entrepreneurs' Wing is for female members only (the API refuses it too).
   const womensWingBlocked =
     wingType === 'WomensWing' &&
     participant?.type === 'Individual' &&

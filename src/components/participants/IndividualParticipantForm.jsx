@@ -1,3 +1,4 @@
+import { wingSpelling } from '@/lib/fees';
 import { useState, useRef } from 'react';
 import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
 import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, CheckCircle2, Eye, Trash2 } from 'lucide-react';
@@ -383,7 +384,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
                 key={role}
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full bg-blue-500/10 text-blue-600 dark:text-cyan-300 border border-blue-500/30"
               >
-                {role}
+                {wingSpelling(role)}
                 <button
                   type="button"
                   onClick={() => handleRemoveRole(role)}
@@ -444,7 +445,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
                   )}
                 >
                   {isSelected ? '✓ ' : '+ '}
-                  {role}
+                  {wingSpelling(role)}
                 </button>
               );
             })}

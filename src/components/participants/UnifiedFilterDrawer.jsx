@@ -248,7 +248,7 @@ export default function UnifiedFilterDrawer({
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: 'All', label: 'All Chamber Wings' },
-                  { id: 'WomensWing', label: "Women's Wing" },
+                  { id: 'WomensWing', label: "Women Entrepreneurs' Wing" },
                   { id: 'YouthBusinessClub', label: 'Youth Business Club' },
                   { id: 'DifferentlyAbledNetwork', label: 'Differently-Abled Network' },
                   { id: 'LifeMember', label: 'Life Member Wing' },

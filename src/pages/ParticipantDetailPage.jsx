@@ -1,3 +1,4 @@
+import { wingSpelling } from '@/lib/fees';
 import { Fragment, useState } from 'react';
 import { CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, ORGANISATION_TYPES } from '@/lib/clientForm';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -159,7 +160,7 @@ function ProfileTab({ participant: p }) {
             )}
             {details.businessChallenges?.length > 0 && <InfoItem label="Business challenges">{details.businessChallenges.join(', ')}</InfoItem>}
             {details.servicesRequired?.length > 0 && <InfoItem label="Services required">{details.servicesRequired.join(', ')}</InfoItem>}
-            {details.committeeInterests?.length > 0 && <InfoItem label="Committee interests">{details.committeeInterests.join(', ')}</InfoItem>}
+            {details.committeeInterests?.length > 0 && <InfoItem label="Committee interests">{wingSpelling(details.committeeInterests.join(', '))}</InfoItem>}
             {details.communicationLanguage && <InfoItem label="Communication language">{details.communicationLanguage}</InfoItem>}
             {details.communicationMethod && <InfoItem label="Communication method">{details.communicationMethod}</InfoItem>}
             {details.majorMarkets?.length > 0 && <InfoItem label="Major markets">{details.majorMarkets.join(', ')}</InfoItem>}

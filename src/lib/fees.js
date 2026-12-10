@@ -14,6 +14,9 @@ export const FEE_LINE_NAMES = {
   LifeMember: 'Life Members Wing',
 };
 
+/** Older saved answers say "Women Entrepreneurs Wing"; show the wing's real name without changing the stored text. */
+export const wingSpelling = (text) => String(text ?? '').replaceAll('Women Entrepreneurs Wing', "Women Entrepreneurs' Wing");
+
 /** Old category values (kept readable) map onto the 3 main lines. */
 export const normalizeCategory = (category) => {
   if (['IndividualWomen', 'IndividualGeneral', 'Individual'].includes(category)) return 'IndividualNormal';

@@ -70,7 +70,7 @@ export const SERVICES_REQUIRED = opts([
 ]);
 
 export const COMMITTEE_INTERESTS = opts([
-  ['Women Entrepreneurs Wing'], ['Youth Business Club'], ['Trade Fair Committee'], ['Foreign Tour Committee'],
+  ['Women Entrepreneurs Wing', "Women Entrepreneurs' Wing"], ['Youth Business Club'], ['Trade Fair Committee'], ['Foreign Tour Committee'],
   ['CSR & Community Committee'], ['Export Development Committee'], ['Gem & Jewellery Committee'],
 ]);
 

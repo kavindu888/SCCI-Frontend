@@ -1,5 +1,6 @@
 // Participant dossier (membership file). Every word and number comes from the participant record, its history or the
 // Chamber settings; unchosen sections do not appear and an empty section says "None recorded".
+import { wingSpelling } from '@/lib/fees';
 import { createPdfKit, fmtDateTime, standardMeta } from '../core/pdfKit';
 import { prepareImage } from '../core/assets';
 import { amt, dmy, money, num } from '../core/common';
@@ -118,7 +119,7 @@ const SECTION_FNS = {
     const div = join([p.dsDivision && `DS ${p.dsDivision}`, p.gnDivision && `GN ${p.gnDivision}`], ', ');
     if (div) rows.push(['Divisions', div]);
     if (clean(p.serviceRegional)) rows.push(['Region', p.serviceRegional]);
-    const roles = chamberRoles(p.chamberRoles);
+    const roles = wingSpelling(chamberRoles(p.chamberRoles));
     if (roles) rows.push(['Chamber roles', roles]);
     if (p.parentParticipant) rows.push(['Linked sponsor', join([p.parentParticipant.displayName, p.parentParticipant.identifier && `(${p.parentParticipant.identifier})`], ' ')]);
     if ((p.secondGenAffiliates || []).length) rows.push(['Next-gen affiliates', `${p.secondGenAffiliates.length} enrolled`]);

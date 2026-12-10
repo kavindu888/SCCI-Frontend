@@ -195,7 +195,7 @@ test('FIX-10: a registered club affiliate shows in the wing list, search finds i
   // A woman: the Wings tab names the wing the way everything else does.
   await api.post(`/participants/${res.participantId}/wing-enrollments`, { wingType: 'WomensWing', enrolledDate: new Date().toISOString().slice(0, 10) });
   await page.goto(`/participants/${res.participantId}?tab=wings`);
-  await expect(page.locator('body')).toContainText("Women's Wing");
+  await expect(page.locator('body')).toContainText("Women Entrepreneurs' Wing");
   await expect(page.locator('body')).not.toContainText('Women Wing');
   expectNoConsoleErrors(errors);
 });
