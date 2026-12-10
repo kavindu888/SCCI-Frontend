@@ -1,5 +1,7 @@
 # Phase 4: membership flow
 
+> **Partly superseded (2026-12-10):** the BR-008 fee lock was removed and the BR-016 residence rule is now a warning only. See SETTINGS_ALL_WORK_R1.md in SCCI-Backend.
+
 Release 1 scope: Dashboard, New Intake, Applications (Active and Deactivated), Admin Settings. Admin role only.
 
 ## Progress / Remaining

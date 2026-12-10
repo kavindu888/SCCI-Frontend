@@ -1,5 +1,7 @@
 # Phase 5 changes (release/r1-phase5)
 
+> **Partly superseded (2026-12-10):** the BR-008 fee lock was removed and the BR-016 residence rule is now a warning only. See SETTINGS_ALL_WORK_R1.md in SCCI-Backend.
+
 Branch `release/r1-phase5`, created from `release/r1-phase4`. One commit per item (`P5-<n>`). The same file is kept in
 SCCI-Backend and SCCI-Frontend.
 

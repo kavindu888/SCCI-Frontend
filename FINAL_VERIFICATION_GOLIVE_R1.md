@@ -69,7 +69,7 @@ The frontend repository has no CI workflow.
   no font.
 * No file over 25 MB in either history (largest: `bg-video.mp4`, 7.9 MB). Every asset path found in the code is tracked.
 * The login page is dark in both theme settings, by design. The video has no poster image.
-* The test build had no `VITE_API_BASE_URL` and used `/api`. Production (Vercel) must set it.
+* The test build had no `VITE_API_BASE_URL` and used `/api`. The production build must set it.
 
 ## Tests
 
