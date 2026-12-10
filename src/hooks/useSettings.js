@@ -29,7 +29,9 @@ export function useSaveSettings(section) {
     mutationFn: (payload) => saveSettings(section, payload),
     onSuccess: (data) => {
       queryClient.setQueryData(settingsKey(section), data);
-      queryClient.invalidateQueries({ queryKey: settingsHistoryKey(section) });
+      // A setting drives dashboards, lists and forms: everything on screen is read again from the server (this
+      // section's value and change history included), so the change takes effect at once.
+      queryClient.invalidateQueries();
     },
   });
 }

@@ -214,6 +214,8 @@ export default function SettingsSectionPanel({ section, title, description, icon
   const [errors, setErrors] = useState({});
   const [previewResult, setPreviewResult] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
+  // Part 1: the outcome of the last action stays next to the Save button until the form is changed (a toast alone was missed).
+  const [status, setStatus] = useState(null); // { ok: boolean, text }
 
   useEffect(() => {
     if (settings.value) setDraft(settings.value);
@@ -225,40 +227,60 @@ export default function SettingsSectionPanel({ section, title, description, icon
   const change = (path, value) => {
     setDraft((d) => setPath(d, path, value));
     setPreviewResult(null);
+    setStatus(null);
     if (errors[path]) setErrors(({ [path]: _, ...rest }) => rest);
   };
 
+  const fail = (text) => {
+    setStatus({ ok: false, text });
+    toast.error(text);
+  };
+
   const onPreview = async () => {
+    setStatus(null);
     try {
       const r = await preview.mutateAsync(draft);
       setPreviewResult(r);
       setErrors(r.valid ? {} : r.errors || {});
     } catch (err) {
-      toast.error(apiErrorMessage(err));
+      fail(apiErrorMessage(err));
     }
   };
 
   const onSave = async (e) => {
     e.preventDefault();
+    setStatus(null);
+    const invalid = (fieldErrors) => {
+      setErrors(fieldErrors);
+      const messages = Object.values(fieldErrors);
+      fail(messages.length === 1 ? messages[0] : `${messages.length} settings need correcting: ${messages.join(' ')}`);
+    };
     try {
       // Inline validation first (the dry run checks every field and saves nothing).
       const check = await preview.mutateAsync(draft);
       if (!check.valid) {
-        setErrors(check.errors || {});
-        const n = Object.keys(check.errors || {}).length;
-        toast.error(n === 1 ? Object.values(check.errors)[0] : `${n} settings need correcting.`);
+        invalid(check.errors || {});
         return;
       }
-      const saved = await save.mutateAsync({ value: draft, reason, version: settings.version });
-      onSaved?.(saved);
+      const before = settings.version;
+      const saved = await save.mutateAsync({ value: draft, reason, version: before });
+      setDraft(saved.value);
       setErrors({});
       setReason('');
       setPreviewResult(null);
+      if (saved.version === before) {
+        setStatus({ ok: true, text: 'Nothing to save: these are already the saved values.' });
+        return;
+      }
+      onSaved?.(saved);
+      setStatus({ ok: true, text: `${title} saved (version ${saved.version}).` });
       toast.success(`${title} saved.`);
     } catch (err) {
       const fieldsErr = err.response?.data?.error?.fields;
       if (fieldsErr) setErrors(fieldsErr);
-      toast.error(apiErrorMessage(err));
+      fail(apiErrorMessage(err));
+      // Someone else saved first (409): load their values, so the next Save works.
+      if (err.response?.status === 409) settings.refetch();
     }
   };
 
@@ -311,6 +333,38 @@ export default function SettingsSectionPanel({ section, title, description, icon
                 {generalError}
               </p>
             )}
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {dirty && (
+                <span data-testid={`settings-unsaved-${section}`} className="mr-auto text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                  Not saved yet: press {confirmAfterPreview ? 'Confirm and save' : 'Save'} to keep your changes.
+                </span>
+              )}
+              <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => setShowHistory((s) => !s)}>
+                <History className="h-3.5 w-3.5" /> Change history
+              </Button>
+              <LoadingButton type="button" variant="outline" size="sm" className="gap-1.5 text-xs" loading={preview.isPending} onClick={onPreview}>
+                <Eye className="h-3.5 w-3.5" /> Preview impact
+              </LoadingButton>
+              <LoadingButton
+                type="submit"
+                size="sm"
+                className="gap-1.5 text-xs"
+                loading={save.isPending}
+                disabled={!dirty || (confirmAfterPreview && !previewResult?.valid)}
+                title={confirmAfterPreview && !previewResult?.valid ? 'Preview the impact first' : undefined}
+              >
+                <Save className="h-3.5 w-3.5" /> {confirmAfterPreview ? 'Confirm and save' : 'Save'}
+              </LoadingButton>
+            </div>
+            {status && (
+              <p
+                role={status.ok ? 'status' : 'alert'}
+                data-testid={`settings-save-${status.ok ? 'success' : 'error'}-${section}`}
+                className={`text-right text-xs font-semibold ${status.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600'}`}
+              >
+                {status.text}
+              </p>
+            )}
             {previewResult && (
               <div data-testid={`settings-preview-${section}`} className="rounded-xl border border-[color:var(--glass-border)] p-3 space-y-2 text-xs">
                 <p className="font-bold">{previewResult.valid ? 'Preview: nothing is saved yet.' : 'Preview: some values need correcting.'}</p>
@@ -334,24 +388,6 @@ export default function SettingsSectionPanel({ section, title, description, icon
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => setShowHistory((s) => !s)}>
-                <History className="h-3.5 w-3.5" /> Change history
-              </Button>
-              <LoadingButton type="button" variant="outline" size="sm" className="gap-1.5 text-xs" loading={preview.isPending} onClick={onPreview}>
-                <Eye className="h-3.5 w-3.5" /> Preview impact
-              </LoadingButton>
-              <LoadingButton
-                type="submit"
-                size="sm"
-                className="gap-1.5 text-xs"
-                loading={save.isPending}
-                disabled={!dirty || (confirmAfterPreview && !previewResult?.valid)}
-                title={confirmAfterPreview && !previewResult?.valid ? 'Preview the impact first' : undefined}
-              >
-                <Save className="h-3.5 w-3.5" /> {confirmAfterPreview ? 'Confirm and save' : 'Save'}
-              </LoadingButton>
-            </div>
             {showHistory && <HistoryPanel section={section} />}
           </form>
         )}
