@@ -4,28 +4,28 @@ export const WING_ORDER = ['YouthBusinessClub', 'WomensWing', 'LifeMember', 'Dif
 export const WING_INFO = {
   YouthBusinessClub: {
     name: 'Youth Business Club',
-    defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
+    defaultFee: 'Entrance fee once, then a yearly subscription',
   },
   WomensWing: {
-    name: "Women's Wing",
+    name: "Women Entrepreneurs' Wing",
     subtitle: 'Female-Led Enterprises & Women Business Leaders Network',
     badge: 'Women Entrepreneurship',
-    governance: 'Open Wing • Non-members welcome for business coaching & micro-trade credit • Annual Forum Subscription applies.',
-    defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
+    governance: 'Open Wing • Non-members welcome for business coaching & micro-trade credit • A yearly subscription applies.',
+    defaultFee: 'Entrance fee once, then a yearly subscription',
   },
   LifeMember: {
     name: 'Life Members Wing',
     subtitle: 'Senior Chamber Council & Accredited Distinguished Veterans',
     badge: 'Senior Council Standing',
     governance: 'Strict 3-Year Continuous Good Standing Rule required • Permanent lifetime chamber voting credentials & advisory roles.',
-    defaultFee: 'LKR 5,000.00 / Annual Senior Forum Subscription',
+    defaultFee: 'Life Membership fee (one time). No yearly fee.',
   },
   DifferentlyAbledNetwork: {
     name: 'Differently-Abled Business Network',
     subtitle: 'Inclusive Enterprise & Empowered Founders Network',
     badge: 'Inclusive Enterprise',
     governance: 'Accessible grants, training subsidies, assistive trade tools & subsidized forum participation.',
-    defaultFee: 'LKR 1,000.00 / Subsidized Forum Fee',
+    defaultFee: 'Entrance fee once, then a yearly subscription',
   },
 };
 

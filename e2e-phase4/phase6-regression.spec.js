@@ -111,19 +111,16 @@ test('P6-14 regression: Dashboard tabs, Intake to Approved, participant detail f
     await saveSection('Signatories', 'Signatories and seal', 'Name (signatory 2)', `T. Treasurer ${stamp}`);
     await reloadAndCheck(/Signatures & Chamber Seal/, 'Signatories', 'Name (signatory 2)', `T. Treasurer ${stamp}`);
 
-    // Fees: a schedule for a far year saves and is listed after a reload.
-    await openSettings(/Category & Club Fee Matrix/);
-    await page.getByRole('button', { name: 'Add Fee Schedule' }).click();
-    const form = page.locator('form').filter({ has: page.getByLabel('Effective from (optional)') });
-    await form.locator('select').first().selectOption('Association');
-    await form.locator('input[type="number"]').first().fill('2099');
-    await page.getByLabel('Entrance Fee (1-Time) *').fill('2100');
-    await page.getByLabel('Subscription Amount *').fill('1100');
-    await page.getByRole('button', { name: 'Save Fee Schedule' }).click();
-    await expect(page.getByText(/fee schedule (added|updated) successfully/i)).toBeVisible();
+    // Fees: a saved amount is still there after a reload.
+    await openSettings(/Fee Matrix/);
+    await page.getByRole('button', { name: 'Edit Association' }).click();
+    await page.getByLabel('Entrance fee (one time)').fill('2100');
+    await page.getByLabel('Yearly subscription').fill('1100');
+    await page.getByTestId('fee-edit-dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Association saved.' })).toBeVisible();
     await page.reload();
-    await page.getByRole('button', { name: /Category & Club Fee Matrix/ }).click();
-    await expect(page.getByText('2099').first()).toBeVisible();
+    await page.getByRole('button', { name: /Fee Matrix/ }).click();
+    await expect(page.getByTestId('fee-row-Association')).toContainText('2,100');
 
     // Enterprise scale: the "to be confirmed" flag (no business changes tier); preview, then confirm.
     await openSettings(/Enterprise Scale Thresholds/);

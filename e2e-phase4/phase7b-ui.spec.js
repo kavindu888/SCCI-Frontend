@@ -152,7 +152,7 @@ test('P7b-3: Admin Settings shell: hero, 8 folder tabs (colours, icon tiles, edg
     expect(await tab.evaluate((el) => el.style.getPropertyValue('--tab-color'))).toBe(colours[i % 4]);
   }
   await expect(page.getByTestId('admin-tab-profile')).toHaveClass(/folder-tab-active/);
-  await page.getByRole('button', { name: /Category & Club Fee Matrix/ }).click();
+  await page.getByRole('button', { name: /Fee Matrix/ }).click();
   await expect(page.getByTestId('admin-tab-fees')).toHaveAttribute('aria-current', 'page');
 
   await page.setViewportSize({ width: 1000, height: 800 });
@@ -171,7 +171,7 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
     security: /Verify current password/, // the new-password fields appear after the current password is verified
     metadata: /Chamber details/,
     signatories: /Signatories and seal/,
-    fees: /Entrance Fee/,
+    fees: /Entrance fee/,
     scale: /Enterprise Scale/,
     policy: /Membership lifecycle/,
     users: /User/,

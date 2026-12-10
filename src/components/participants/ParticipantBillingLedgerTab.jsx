@@ -47,7 +47,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     refetchOnMount: 'always',
     staleTime: 0,
   });
-  const schedules = useMemo(() => feeSettingsData?.schedules ?? [], [feeSettingsData]);
+  const schedules = useMemo(() => feeSettingsData?.lines ?? [], [feeSettingsData]);
 
   const [isInitializing, setIsInitializing] = useState(false);
 
@@ -99,28 +99,26 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const categoryDisplayName = useMemo(() => {
     switch (participantCategory) {
       case 'Corporate':
-        return 'Corporate Enterprise';
+        return 'Corporate';
       case 'Association':
-        return 'Trade Association & Guild';
+        return 'Association';
       case 'YouthBusinessClub':
         return 'Youth Business Club Affiliate';
       case 'WomensWing':
         return "Women Entrepreneurs' Wing Affiliate";
       case 'DifferentlyAbledNetwork':
-        return 'Differently-Abled Network Affiliate';
+        return 'Differently-Abled Business Network Affiliate';
       case 'LifeMember':
         return 'Life Member';
       default:
-        return 'Individual (General Membership)';
+        return 'Individual';
     }
   }, [participantCategory]);
 
   // Helper to resolve the configured fee schedule from Admin Settings
-  const resolveFeeAmount = (feeType, targetYear) => {
-    const yr = parseInt(targetYear, 10) || new Date().getFullYear();
-
+  const resolveFeeAmount = (feeType) => {
     const source = feeSourceOf(feeType);
-    return source ? findFee(schedules, source[0], yr)[source[1]] : null; // other charges: the amount is typed in
+    return source ? findFee(schedules, source[0])[source[1]] : null; // other charges: the amount is typed in
   };
 
   // P5-2: the fee schedule is the only source. No active fee: no amount and "No fee set for <category> <year>".
@@ -206,7 +204,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     setIsInitializing(true);
     try {
       await initializeParticipantBilling(participant.id);
-      toast.success('Billing account & initial fee schedules generated successfully');
+      toast.success('Billing account & initial bills generated successfully');
       if (onUpdated) onUpdated();
     } catch (err) {
       toast.error(err?.response?.data?.error?.message || 'Failed to initialize billing');
@@ -246,7 +244,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
         case 'DifferentlyAbledNetwork':
           return 'DifferentlyAbledNetworkSubscription';
         case 'LifeMember':
-          return 'LifeMemberSubscription';
+          return 'LifeMemberEntranceFee';
         default:
           return 'AnnualFee';
       }
@@ -324,7 +322,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const feeNotice = (() => {
     const source = feeSourceOf(paymentForm.paymentType);
     if (!source) return null;
-    return findFee(schedules, source[0], parseInt(paymentForm.year, 10) || new Date().getFullYear()).message;
+    return findFee(schedules, source[0]).message;
   })();
 
   // Check if the currently selected fee type is a 1-Time Entrance Fee
@@ -707,6 +705,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                         </td>
                         <td className="py-3 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
                           {p.receiptNo || '-'}
+                          {p.recordedBy && <span className="block font-sans font-normal text-[10px] text-slate-500">Recorded by {p.recordedBy}</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-bold text-slate-900 dark:text-white font-mono">
                           {formatCurrency(p.amount)}
@@ -906,11 +905,8 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                       value="LifeMemberEntranceFee"
                       disabled={recordedEntranceTypes.has('LifeMemberEntranceFee')}
                     >
-                      Life Members Wing Enrolment Fee (1-Time)
+                      Life Membership fee (one time)
                       {recordedEntranceTypes.has('LifeMemberEntranceFee') ? ' ── [Already In Ledger]' : ''}
-                    </option>
-                    <option value="LifeMemberSubscription">
-                      Life Members Wing Annual Subscription Fee
                     </option>
                   </optgroup>
                 </select>

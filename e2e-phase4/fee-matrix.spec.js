@@ -1,18 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, expectNoConsoleErrors, login, openAs } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, setFee } from './helpers.js';
 
-// Fee matrix: after Save, the screen shows what was saved (amounts, tenure, status) at once, in the matrix of the chosen
-// year and in the "other years" tables, and it matches the API.
+// Admin Settings, Fees: 3 main categories and 4 clubs; change history; payment status; Dashboard blocks; Life Membership.
 
 let token;
 let api;
-
-const CORPORATE = 'Corporate Enterprise';
-const GENERAL = 'Individual (General Membership)';
-
-const row = (category, year, entranceFee, annualFee) => ({
-  category, year, entranceFee, annualFee, isActive: true, billingTenure: 'Annual', feeGroup: 'Category',
-});
 
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext();
@@ -20,153 +12,137 @@ test.beforeAll(async ({ playwright }) => {
   api = apiClient(request, token);
 });
 
-// Every test starts from the same rows, so the order of the tests does not matter.
-test.beforeEach(async () => {
-  const schedules = [2022, 2023, 2025, YEAR, YEAR + 1].flatMap((year) =>
-    ['Corporate', 'IndividualNormal'].map((category) => row(category, year, 5000, 2500)));
-  await api.put('/admin/settings/fees', { schedules });
-});
-
-const saved = async (category, year) =>
-  (await api.get('/admin/settings/fees')).schedules.find((s) => s.category === category && s.year === year);
+async function approved(name) {
+  const { appId, participantId } = await draftApplication(api, { category: 'Corporate', name });
+  await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Fees e2e' });
+  for (const stage of ['Committee', 'Board']) {
+    await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'F-1', overrideReason: 'Fees e2e' });
+  }
+  const p = await api.get(`/participants/${participantId}`);
+  return { participantId, name, member: p.member };
+}
 
 async function openFees(page) {
   const errors = await openAs(page, token);
   await page.goto('/admin/settings');
-  await page.getByRole('button', { name: /Category & Club Fee Matrix/ }).click();
-  await expect(page.getByTestId('fee-matrix')).toBeVisible();
+  await page.getByTestId('admin-tab-fees').click();
+  await expect(page.getByTestId('fees-panel')).toBeVisible();
   return errors;
 }
 
-const matrixRow = (page, category) => page.getByTestId(`fee-matrix-row-${category}`);
-const otherRow = (page, name, year) =>
-  page.getByRole('row').filter({ hasText: name }).filter({ has: page.getByRole('cell', { name: String(year), exact: true }) });
-const dialog = (page) => page.locator('form').filter({ has: page.getByLabel('Effective from (optional)') });
-const tenure = (page) => dialog(page).locator('select').nth(1);
-const save = (page) => page.getByRole('button', { name: 'Save Fee Schedule' }).click();
-const success = (page) => page.getByRole('status').filter({ hasText: /fee schedule (updated|added)/i });
-
-async function fillFees(page, entrance, annual) {
-  await page.getByLabel('Entrance Fee (1-Time) *').fill(entrance);
-  await page.getByLabel('Subscription Amount *').fill(annual);
-}
-
-test('FEE-1: editing a row of another year updates the table at once', async ({ page }) => {
+test('FEES-1: three main categories and four clubs, one amount for Life Membership, nothing else', async ({ page }) => {
   const errors = await openFees(page);
-  await otherRow(page, CORPORATE, 2022).getByRole('button', { name: /Edit/ }).click();
-  await fillFees(page, '5100', '2600');
-  await save(page);
+  const panel = page.getByTestId('fees-panel');
+  await expect(panel.locator('[data-testid^="fee-row-"]')).toHaveCount(7);
+  for (const code of ['IndividualNormal', 'Corporate', 'Association', 'YouthBusinessClub', 'WomensWing', 'DifferentlyAbledNetwork', 'LifeMember']) {
+    await expect(page.getByTestId(`fee-row-${code}`)).toBeVisible();
+  }
+  await expect(page.getByTestId('fee-row-LifeMember')).toContainText('Life Membership fee (one time)');
+  await expect(page.getByTestId('fee-row-LifeMember')).toContainText('No yearly fee');
+  for (const gone of ['Monthly', 'Quarterly', 'Effective from', 'Fee Matrix for', 'Add Fee Schedule', 'Approved Trade Association']) {
+    await expect(panel).not.toContainText(gone);
+  }
+  await expect(panel.getByRole('button', { name: /Delete/ })).toHaveCount(0);
 
-  await expect(success(page)).toBeVisible();
-  await expect(otherRow(page, CORPORATE, 2022)).toContainText('5,100.00');
-  await expect(otherRow(page, CORPORATE, 2022)).toContainText('2,600.00');
-  expect(await saved('Corporate', 2022)).toMatchObject({ entranceFee: 5100, annualFee: 2600 });
-  // The same category in another year is untouched.
-  await expect(otherRow(page, CORPORATE, 2023)).toContainText('5,000.00');
+  await page.getByRole('button', { name: 'Edit Life Members Wing' }).click();
+  const dialog = page.getByTestId('fee-edit-dialog');
+  await expect(dialog.getByLabel('Life Membership fee (one time)')).toBeVisible();
+  await expect(dialog.getByLabel('Yearly subscription')).toHaveCount(0);
   expectNoConsoleErrors(errors);
 });
 
-test('FEE-2: editing a row of the matrix year updates the matrix at once', async ({ page }) => {
+test('FEES-2: edit, save, reload; change history shows who and when', async ({ page }) => {
+  await setFee(api, 'YouthBusinessClub', 1000, 500);
   const errors = await openFees(page);
-  await matrixRow(page, 'Corporate').getByRole('button', { name: /Edit/ }).click();
-  await fillFees(page, '11100', '4100');
-  await save(page);
+  await page.getByRole('button', { name: 'Edit Youth Business Club' }).click();
+  const dialog = page.getByTestId('fee-edit-dialog');
+  await dialog.getByLabel('Entrance fee (one time)').fill('1250.50');
+  await dialog.getByLabel('Yearly subscription').fill('650');
+  await dialog.getByLabel('Reason (optional)').fill('Fees e2e change');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Youth Business Club saved.' })).toBeVisible();
+  await expect(page.getByTestId('fee-row-YouthBusinessClub')).toContainText('1,250.50');
+  await page.reload();
+  await page.getByTestId('admin-tab-fees').click();
+  await expect(page.getByTestId('fee-row-YouthBusinessClub')).toContainText('650');
 
-  await expect(success(page)).toBeVisible();
-  await expect(matrixRow(page, 'Corporate')).toContainText('11,100.00');
-  await expect(matrixRow(page, 'Corporate')).toContainText('4,100.00');
-  expect(await saved('Corporate', YEAR)).toMatchObject({ entranceFee: 11100, annualFee: 4100 });
+  await page.getByRole('button', { name: 'Change history' }).click();
+  const first = page.getByTestId('fee-history-row').first();
+  await expect(first).toContainText('Youth Business Club');
+  await expect(first).toContainText('Yearly subscription 500 -> 650');
+  await expect(first).toContainText('Reason: Fees e2e change', { ignoreCase: true });
+  await expect(first).toContainText(/\d{2}\/\d{2}\/\d{4}.*(AM|PM) by .+/i);
+  await expect(first).toContainText(/issued bills? unchanged/);
+  expect((await feeLine(api, 'YouthBusinessClub')).yearlyFee).toBe(650);
+  await setFee(api, 'YouthBusinessClub', 1000, 500);
   expectNoConsoleErrors(errors);
 });
 
-test('FEE-3: a changed tenure shows in the matrix and in the other years table', async ({ page }) => {
-  const errors = await openFees(page);
-  await expect(matrixRow(page, 'IndividualNormal')).toContainText('/ Annual');
-  await matrixRow(page, 'IndividualNormal').getByRole('button', { name: /Edit/ }).click();
-  await tenure(page).selectOption('Monthly');
-  await save(page);
-  await expect(matrixRow(page, 'IndividualNormal')).toContainText('/ Monthly');
-  expect(await saved('IndividualNormal', YEAR)).toMatchObject({ billingTenure: 'Monthly' });
+test('FEES-3: Payment status lists paid and unpaid members; the Dashboard shows the same numbers', async ({ page }) => {
+  const stamp = Date.now().toString().slice(-6);
+  const paid = await approved(`Fees Paid ${stamp}`);
+  const unpaid = await approved(`Fees Unpaid ${stamp}`);
+  for (const bill of paid.member.payments) {
+    await api.post(`/members/${paid.member.id}/payments/${bill.id}/record`, { receiptNo: `FEE-${stamp}`, paymentMethod: 'Cash' });
+  }
 
-  await otherRow(page, GENERAL, 2023).getByRole('button', { name: /Edit/ }).click();
-  await tenure(page).selectOption('Monthly');
-  await save(page);
-  await expect(otherRow(page, GENERAL, 2023)).toContainText('/ Monthly');
-  await expect(otherRow(page, GENERAL, 2022)).toContainText('/ Annual');
+  const errors = await openFees(page);
+  await page.getByRole('button', { name: 'Payment status' }).click();
+  const dialog = page.getByTestId('payment-status-dialog');
+  await dialog.getByLabel('Search member').fill(stamp);
+  const rows = dialog.getByTestId('payment-status-table').locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: paid.name })).toContainText('Paid');
+  await expect(rows.filter({ hasText: paid.name })).toContainText(/admin/i);
+  await expect(rows.filter({ hasText: unpaid.name })).toContainText('Not paid');
+  await expect(dialog.getByTestId('ps-count-paid')).toContainText('1');
+  await expect(dialog.getByTestId('ps-count-notPaid')).toContainText('1');
+
+  const analytics = await api.get('/dashboard/analytics');
+  const all = await api.get('/fees/payment-status?status=Unpaid&pageSize=1');
+  expect(analytics.fees.unpaidCount).toBe(all.total);
+
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('dash-unpaid-count')).toHaveText(String(all.total));
+  await expect(page.getByTestId('dash-ending')).toBeVisible();
+  await page.getByTestId('dash-unpaid').getByRole('button', { name: 'View all' }).click();
+  await expect(page.getByTestId('payment-status-dialog').getByTestId('ps-total')).toHaveText(`${all.total} rows`);
   expectNoConsoleErrors(errors);
 });
 
-test('FEE-4: any amount can be saved, not only multiples of 100', async ({ page }) => {
-  const errors = await openFees(page);
-  await otherRow(page, CORPORATE, 2025).getByRole('button', { name: /Edit/ }).click();
-  await fillFees(page, '2950', '1250.50');
-  await save(page);
+test('FEES-4: Life Membership: request, warning and reason for too few years, grant bills once; decline', async ({ page }) => {
+  await setFee(api, 'LifeMember', 25000, null);
+  const stamp = Date.now().toString().slice(-6);
+  const young = await approved(`Fees Life ${stamp}`);
+  const refused = await approved(`Fees Declined ${stamp}`);
+  const errors = await openAs(page, token);
 
-  await expect(success(page)).toBeVisible();
-  await expect(otherRow(page, CORPORATE, 2025)).toContainText('2,950.00');
-  await expect(otherRow(page, CORPORATE, 2025)).toContainText('1,250.50');
-  expect(await saved('Corporate', 2025)).toMatchObject({ entranceFee: 2950, annualFee: 1250.5 });
+  await page.goto(`/participants/${young.participantId}?tab=membership`);
+  const card = page.getByTestId('life-membership-card');
+  await expect(card.getByTestId('life-years')).toContainText('Years completed: 0');
+  await card.getByRole('button', { name: 'Life Membership request' }).click();
+  await expect(card).toContainText('is pending');
+  await expect(card).toContainText('Enter a reason to grant anyway.');
+  await expect(card.getByRole('button', { name: 'Grant Life Membership' })).toBeDisabled();
+
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('dash-life-requests')).toContainText(young.name);
+
+  await page.goto(`/participants/${young.participantId}?tab=membership`);
+  await card.getByLabel(/Reason/).fill('Founding member, paper records seen');
+  await card.getByRole('button', { name: 'Grant Life Membership' }).click();
+  await expect(card).toContainText('Life Member. No yearly fee.');
+  await expect(card.getByTestId('life-history')).toContainText('Founding member, paper records seen', { ignoreCase: true });
+  const after = (await api.get(`/participants/${young.participantId}`)).member;
+  const bills = after.payments.filter((b) => b.paymentType === 'LifeMemberEntranceFee');
+  expect(bills).toHaveLength(1);
+  expect(Number(bills[0].amount)).toBe(25000);
+
+  await page.goto(`/participants/${refused.participantId}?tab=membership`);
+  await card.getByRole('button', { name: 'Life Membership request' }).click();
+  await card.getByLabel(/Reason/).fill('Not enough years yet');
+  await card.getByRole('button', { name: 'Decline' }).click();
+  await expect(card.getByTestId('life-history')).toContainText('Declined');
+  await expect(card.getByTestId('life-history')).toContainText('Not enough years yet', { ignoreCase: true });
   expectNoConsoleErrors(errors);
-});
-
-test('FEE-5: a new row appears at once; the table is sorted by year (newest first), then category', async ({ page }) => {
-  const errors = await openFees(page);
-  const year = 2040 + Math.floor(Math.random() * 40);
-  await page.getByRole('button', { name: 'Add Fee Schedule' }).click();
-  await dialog(page).locator('select').first().selectOption('Corporate');
-  await dialog(page).locator('input[type="number"]').first().fill(String(year));
-  await fillFees(page, '7300', '3300');
-  await save(page);
-
-  await expect(success(page)).toBeVisible();
-  await expect(otherRow(page, CORPORATE, year)).toContainText('7,300.00');
-  const cells = await page.getByTestId('fee-table-Category').locator('tbody tr').evaluateAll((rows) =>
-    rows.map((r) => ({ name: r.cells[0].textContent.trim(), year: Number(r.cells[1].textContent) })));
-  const sorted = [...cells].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
-  expect(cells).toEqual(sorted);
-  await api.del(`/admin/settings/fees/schedule/Corporate/${year}`);
-  expectNoConsoleErrors(errors);
-});
-
-test('FEE-6: deactivating shows Inactive at once, in both places', async ({ page }) => {
-  const errors = await openFees(page);
-  await otherRow(page, CORPORATE, 2023).getByRole('button', { name: 'Active', exact: true }).click();
-  await expect(otherRow(page, CORPORATE, 2023).getByRole('button', { name: 'Inactive' })).toBeVisible();
-  expect(await saved('Corporate', 2023)).toMatchObject({ isActive: false });
-
-  await expect(matrixRow(page, 'Corporate')).toContainText('Active');
-  await matrixRow(page, 'Corporate').getByRole('button', { name: /Edit/ }).click();
-  await page.getByLabel('Mark Schedule as Active immediately').uncheck();
-  await save(page);
-  await expect(matrixRow(page, 'Corporate')).toContainText('Inactive');
-  expect(await saved('Corporate', YEAR)).toMatchObject({ isActive: false });
-  expectNoConsoleErrors(errors);
-});
-
-test('FEE-7: editing keeps the category and year, so it cannot create a second row by mistake', async ({ page }) => {
-  const errors = await openFees(page);
-  await otherRow(page, CORPORATE, 2022).getByRole('button', { name: /Edit/ }).click();
-  await expect(dialog(page).locator('select').first()).toBeDisabled();
-  await expect(dialog(page).locator('input[type="number"]').first()).toBeDisabled();
-  expectNoConsoleErrors(errors);
-});
-
-test('FEE-8: the matrix shows the Effective from date that was saved', async ({ page }) => {
-  const errors = await openFees(page);
-  await matrixRow(page, 'Corporate').getByRole('button', { name: /Edit/ }).click();
-  await page.getByLabel('Effective from (optional)').fill(`${YEAR}-04-01`);
-  await save(page);
-  await expect(matrixRow(page, 'Corporate')).toContainText(`from 01/04/${YEAR}`);
-  expectNoConsoleErrors(errors);
-});
-
-test('FEE-9: a refused save shows the real message in red and keeps the form open', async ({ page }) => {
-  await openFees(page);
-  await otherRow(page, CORPORATE, 2022).getByRole('button', { name: /Edit/ }).click();
-  await page.getByLabel('Effective from (optional)').fill('2030-01-01');
-  await save(page);
-  await expect(page.getByTestId('fee-error')).toContainText('must take effect within 2022');
-  await expect(page.getByTestId('fee-error')).toHaveClass(/text-red/);
-  await expect(page.getByRole('button', { name: 'Save Fee Schedule' })).toBeVisible();
-  await expect(otherRow(page, CORPORATE, 2022)).toContainText('5,000.00');
 });

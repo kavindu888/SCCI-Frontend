@@ -75,7 +75,7 @@ test('P6b-1..4: three existing members (General, Corporate, Association) appear 
   await api.post(`/participants/${g.id}/wing-enrollments`, { wingType: 'YouthBusinessClub', enrolledDate: '2005-03-01' });
   await throughBusinessAndWings(page);
   await membershipStep(page, {
-    since: '1998-06-15', category: 'General Membership', validUntil: daysFromNow(-30), oldNo: `R/${stamp}`, paper: 'Cabinet 2 / File 7',
+    since: '1998-06-15', category: 'Individual', validUntil: daysFromNow(-30), oldNo: `R/${stamp}`, paper: 'Cabinet 2 / File 7',
   });
   await page.getByRole('button', { name: 'Save and add another' }).click();
   await expect(page.getByText(new RegExp(`Saved (Mr\. )?${general} SCCI-M-1998-\\d{4}`, 'i'))).toBeVisible();

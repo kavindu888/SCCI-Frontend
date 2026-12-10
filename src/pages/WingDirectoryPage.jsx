@@ -429,7 +429,7 @@ export default function WingDirectoryPage() {
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                      {p.isMember ? 'General Membership' : 'Club Affiliate'}
+                      {p.isMember ? 'Chamber Member' : 'Club Affiliate'}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
@@ -633,7 +633,6 @@ export default function WingDirectoryPage() {
                     <option value="YouthBusinessClub">Youth Business Club</option>
                     <option value="WomensWing">Women Entrepreneurs' Wing</option>
                     <option value="DifferentlyAbledNetwork">Differently-Abled Network</option>
-                    <option value="LifeMember">Life Members Wing</option>
                   </select>
                 </div>
                 <div>

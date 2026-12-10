@@ -20,7 +20,7 @@ export default function ScheduleFeeForm({ memberId, memberCategory, onSuccess })
   const feeScheduleYear = form.watch('feeScheduleYear');
 
   // P5-2: the fee schedule is the only source; no default amount.
-  const fee = feeSettings && feeScheduleYear ? findFee(feeSettings.schedules, memberCategory, feeScheduleYear) : null;
+  const fee = feeSettings && feeScheduleYear ? findFee(feeSettings.lines, memberCategory) : null;
   const previewAmount = !fee?.configured ? null : paymentType === 'EntranceFee' ? fee.entranceFee : paymentType === 'AnnualFee' ? fee.annualFee : null;
 
   return (

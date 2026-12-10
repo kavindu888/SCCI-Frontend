@@ -75,9 +75,9 @@ function screens() {
       await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
       await page.getByRole('button', { name: 'Continue to Save' }).click();
     } else {
-      await pickOpt(page, 'Membership category', 'General Membership');
+      await pickOpt(page, 'Membership category', 'Individual');
       await page.getByRole('button', { name: 'Create draft application' }).click();
-      await expect(page.getByText('Category Application Criteria: General Membership')).toBeVisible();
+      await expect(page.getByText('Category Application Criteria: Individual')).toBeVisible();
       await page.getByRole('button', { name: /Continue|Next/ }).last().click();
     }
     await expect(page.getByText('Step 5 of 5')).toBeVisible();

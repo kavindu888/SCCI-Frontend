@@ -152,7 +152,7 @@ test('P5-0: New Intake: an individual without a business passes the documents ru
   await page.getByRole('button', { name: 'Skip this step' }).click();
   await expect(page.getByText('Step 4 of 5')).toBeVisible();
   await page.getByRole('combobox', { name: 'Membership category' }).click();
-  await page.getByRole('option', { name: 'General Membership' }).click();
+  await page.getByRole('option', { name: 'Individual', exact: true }).click();
   await page.getByRole('button', { name: 'Create draft application' }).click();
 
   await expect(page.getByTestId('documents-panel')).toBeVisible();

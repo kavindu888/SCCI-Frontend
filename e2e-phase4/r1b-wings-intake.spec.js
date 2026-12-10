@@ -90,7 +90,18 @@ const WINGS = [
   { wing: 'LifeMember', label: 'Life Members Wing', age: 62 },
 ];
 
-for (const { wing, label, age } of WINGS) {
+test('R1B-1: Life Members Wing: a new participant is not enrolled from the form or the API (it is requested on the profile)', async ({ page }) => {
+  const errors = await openAs(page, token);
+  const id = await step1(page, { name: `R1B Life New ${Date.now().toString().slice(-6)}`, age: 62 });
+  await expect(await enrolInStep3(page, 'LifeMember')).toBeDisabled();
+  await expect(page.getByTestId('life-by-request')).toBeVisible();
+  const refused = await api.post(`/participants/${id}/wing-enrollments`, { wingType: 'LifeMember', enrolledDate: new Date().toISOString().slice(0, 10) }).then(() => null, (e) => e.message);
+  expect(refused).toContain('-> 400');
+  expect(refused).toContain('Life Membership request');
+  expectNoConsoleErrors(errors);
+});
+
+for (const { wing, label, age } of WINGS.filter((w) => w.wing !== 'LifeMember')) {
   test(`R1B-1: ${label}: New application: intake, enrolment, request number, Board approval, Dashboard, Wing Directory`, async ({ page }) => {
     test.setTimeout(240_000);
     const errors = await openAs(page, token);
@@ -99,25 +110,15 @@ for (const { wing, label, age } of WINGS) {
 
     const id = await step1(page, { name, age });
     const enrol = await enrolInStep3(page, wing, wing === 'LifeMember' ? {} : {});
-    if (wing === 'LifeMember') {
-      // A new participant has no standing yet: the form does not let the clerk enrol (the API refuses too).
-      await expect(enrol).toBeDisabled();
-      const refused = await api.post(`/participants/${id}/wing-enrollments`, { wingType: wing, enrolledDate: new Date().toISOString().slice(0, 10) }).then(() => null, (e) => e.message);
-      expect(refused).toContain('-> 400');
-      expect(refused).toContain('at least 3 years');
-      // With the paper-file standing entered (years of standing from the legacy records) it is accepted.
-      await page.getByPlaceholder('e.g. 5, 10, 15').fill('5');
-      await expect(enrol).toBeEnabled();
-    }
     await enrol.click();
     await expect(page.getByText(/Enrolled on/).first()).toBeVisible();
     await page.getByRole('button', { name: /^(Continue|Skip this step)$/ }).click();
     await expect(page.getByText('Step 4 of 5')).toBeVisible();
 
     // Step 4: the draft application through the form; the request number appears, no member number yet.
-    await pick(page, 'Membership category', 'General Membership');
+    await pick(page, 'Membership category', 'Individual');
     await page.getByRole('button', { name: 'Create draft application' }).click();
-    await expect(page.getByText('Category Application Criteria: General Membership')).toBeVisible();
+    await expect(page.getByText('Category Application Criteria: Individual')).toBeVisible();
     const apps = (await api.get(`/participants/${id}`)).applications ?? [];
     const list = await api.get(`/membership-applications?participantId=${id}`).catch(() => null);
     const appId = apps[0]?.id ?? list?.items?.[0]?.id ?? list?.[0]?.id;

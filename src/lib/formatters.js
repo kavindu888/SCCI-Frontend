@@ -1,11 +1,10 @@
 import { format } from 'date-fns';
 
-// "IndividualNormal" / "Ordinary" -> "General Membership", "Corporate" -> "Corporate / Corporation Membership"
+// "IndividualNormal" -> "Individual" (old values stay readable)
 export const humanize = (value) => {
   if (!value) return '';
-  if (value === 'IndividualNormal' || value === 'Ordinary' || value === 'General') return 'General Membership';
-  if (value === 'Corporate') return 'Corporate Enterprise';
-  if (value === 'IndividualWomen') return 'Women Entrepreneur (General)';
+  if (['IndividualNormal', 'IndividualWomen', 'Ordinary', 'General'].includes(value)) return 'Individual';
+  if (value === 'ApprovedAssociation') return 'Association';
   if (value === 'Individual') return 'Individual Profile';
   if (value === 'Organisation' || value === 'Organization') return 'Organisation';
   if (value === 'EntranceFee') return 'Chamber Membership Entrance Fee';
@@ -14,20 +13,18 @@ export const humanize = (value) => {
   if (value === 'YouthBusinessClubSubscription') return 'Youth Business Club Annual Subscription';
   if (value === 'WomensWingEntranceFee') return "Women Entrepreneurs' Wing Entrance Fee";
   if (value === 'WomensWingSubscription') return "Women Entrepreneurs' Wing Annual Subscription";
-  if (value === 'DifferentlyAbledNetworkEntranceFee') return 'Differently-Abled Network Entrance Fee';
-  if (value === 'DifferentlyAbledNetworkSubscription') return 'Differently-Abled Network Annual Subscription';
-  if (value === 'LifeMemberEntranceFee') return 'Life Members Wing Enrolment Fee';
+  if (value === 'DifferentlyAbledNetworkEntranceFee') return 'Differently-Abled Business Network Entrance Fee';
+  if (value === 'DifferentlyAbledNetworkSubscription') return 'Differently-Abled Business Network Annual Subscription';
+  if (value === 'LifeMemberEntranceFee') return 'Life Membership fee (one time)';
   if (value === 'LifeMemberSubscription') return 'Life Members Wing Annual Subscription';
   return value.replace(/([a-z])([A-Z])/g, '$1 $2');
 };
 
 export const formatCategory = (category) => {
   if (!category) return '';
-  if (category === 'Individual' || category === 'IndividualNormal' || category === 'Ordinary' || category === 'General') return 'General Membership';
-  if (category === 'Corporate' || category === 'Organisation' || category === 'Organization') return 'Corporate / Corporation Membership';
-  if (category === 'IndividualWomen') return 'Women Entrepreneur (General)';
-  if (category === 'Association') return 'Association';
-  if (category === 'ApprovedAssociation') return 'Approved Association';
+  if (['Individual', 'IndividualNormal', 'IndividualWomen', 'Ordinary', 'General'].includes(category)) return 'Individual';
+  if (['Corporate', 'Organisation', 'Organization'].includes(category)) return 'Corporate';
+  if (['Association', 'ApprovedAssociation'].includes(category)) return 'Association';
   if (category === 'LifeMember') return 'Life Member';
   if (category === 'YouthBusinessClub') return 'Youth Business Club';
   if (category === 'DifferentlyAbled') return 'Differently Abled Enterprise';

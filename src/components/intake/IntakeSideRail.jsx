@@ -39,7 +39,6 @@ function FeesOnApproval({ category }) {
   const { isAdmin } = useCurrentUser();
   const admin = isAdmin();
   const { data, isLoading } = useFeeSettings({ enabled: admin && Boolean(category) });
-  const year = new Date().getFullYear();
 
   if (!category) {
     return <p className="text-xs text-slate-500 dark:text-slate-400">Select a membership category to see the fees.</p>;
@@ -47,16 +46,16 @@ function FeesOnApproval({ category }) {
   if (!admin) {
     return (
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        {CATEGORY_LABELS[category] ?? category}: the entrance and annual fee from the fee schedule are billed on Board approval.
+        {CATEGORY_LABELS[category] ?? category}: the entrance and annual fee are billed on Board approval.
       </p>
     );
   }
-  if (isLoading || !data) return <p className="text-xs text-slate-500">Loading the fee schedule…</p>;
-  const fee = findFee(data.schedules, category, year);
+  if (isLoading || !data) return <p className="text-xs text-slate-500">Loading the fees…</p>;
+  const fee = findFee(data.lines, category);
   return (
     <div className="space-y-2 text-xs">
       <p className="text-slate-600 dark:text-slate-300">
-        {CATEGORY_LABELS[category] ?? category}, {year}
+        {CATEGORY_LABELS[category] ?? category}
       </p>
       {fee.configured ? (
         <dl className="grid grid-cols-2 gap-2">

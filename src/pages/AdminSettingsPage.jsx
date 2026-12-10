@@ -5,37 +5,11 @@ import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
 import ScaleSettingsPanel from '@/components/settings/ScaleSettingsPanel';
 import LifecycleRunPanel from '@/components/settings/LifecycleRunPanel';
 import MasterListsPanel from '@/components/settings/MasterListsPanel';
-import { HistoryPanel } from '@/components/settings/SettingsSectionPanel';
 import {
   ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, LIFECYCLE_COUNT_LABELS, YOUTH_FIELDS,
   chamberWarning, signatoriesWarning,
 } from '@/components/settings/settingsFields';
-import {
-  Award,
-  Building2,
-  KeyRound,
-  Lock,
-  Mail,
-  Phone,
-  Save,
-  ShieldCheck,
-  Sliders,
-  User,
-  Users,
-  CreditCard,
-  Plus,
-  Trash2,
-  Edit3,
-  X,
-  BarChart3,
-  Sparkles,
-  Eye,
-  EyeOff,
-  Camera,
-  Upload,
-  Check,
-  AlertCircle,
-} from 'lucide-react';
+import { Award, Building2, KeyRound, Lock, Mail, Phone, Save, ShieldCheck, Sliders, User, Users, CreditCard, Trash2, BarChart3, Sparkles, Eye, EyeOff, Camera, Upload, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { verifyPassword } from '@/api/auth.api';
 import { Button } from '@/components/ui/button';
@@ -43,87 +17,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { PageHeader, TableSkeleton } from '@/components/common/Common';
 import FolderTabs from '@/components/dashboard/FolderTabs';
+import FeesPanel from '@/components/fees/FeesPanel';
 import SectionPills from '@/components/settings/SectionPills';
-import {
-  useAdminSettings,
-  useUpdateAdminSettings,
-  useFeeSettings,
-  useUpdateFeeSettings,
-  useDeleteFeeSchedule,
-  FEE_SETTINGS_KEY,
-} from '@/hooks/useAdminSettings';
+import { useAdminSettings, useUpdateAdminSettings } from '@/hooks/useAdminSettings';
 import { setStoredAvatar } from '@/lib/auth';
-import {
-  toggleFeeSchedule,
-  getBilledFees,
-} from '@/api/adminSettings.api';
 import { validateEmail, validateSriLankanPhone } from '@/lib/validation';
-import { formatCurrency, formatDate } from '@/lib/formatters';
 import { useChamber } from '@/hooks/useChamber';
-import { useSettingsHistory } from '@/hooks/useSettings';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Chip, chipTone } from '@/components/common/Chip';
-import { askConfirm } from '@/components/common/AppDialog';
-
-// P6-5: the same fee schedule year range as the API (FeeYears in SCCI-Backend/Services/FeeService.cs).
-const FEE_YEAR_MIN = 2020;
-const FEE_YEAR_MAX = 2100;
-
-const CATEGORY_DEFINITIONS = [
-  // 3 Main Categories (Strictly 3 Tiers)
-  { value: 'IndividualNormal', label: 'Individual (General Membership)', group: 'Category', badge: 'Main Tier' },
-  { value: 'Corporate', label: 'Corporate Enterprise', group: 'Category', badge: 'Main Tier' },
-  { value: 'IndividualWomen', label: 'Individual (Women Entrepreneurs)', group: 'Category', badge: 'Main Tier' },
-  { value: 'Association', label: 'Trade Association & Guild', group: 'Category', badge: 'Main Tier' },
-  { value: 'ApprovedAssociation', label: 'Approved Trade Association', group: 'Category', badge: 'Main Tier' },
-  // 4 Wings / Clubs
-  { value: 'YouthBusinessClub', label: 'Youth Business Club', group: 'Club', badge: 'Club Wing' },
-  { value: 'WomensWing', label: "Women Entrepreneurs' Wing", group: 'Club', badge: 'Club Wing' },
-  { value: 'DifferentlyAbledNetwork', label: 'Differently-Abled Business Network', group: 'Club', badge: 'Club Wing' },
-  { value: 'LifeMember', label: 'Life Members Wing', group: 'Club', badge: 'Club Wing' },
-];
-
-const CATEGORY_NAMES = {
-  IndividualNormal: 'Individual (General Membership)',
-  IndividualWomen: 'Individual (Women Entrepreneurs)',
-  Corporate: 'Corporate Enterprise',
-  Association: 'Trade Association & Guild',
-  ApprovedAssociation: 'Approved Trade Association',
-  YouthBusinessClub: 'Youth Business Club',
-  WomensWing: "Women Entrepreneurs' Wing",
-  DifferentlyAbledNetwork: 'Differently-Abled Network',
-  LifeMember: 'Life Members Wing',
-};
-
-// The matrix and both "other years" tables use these two, so every fee shows the same saved values everywhere.
-function FeeSubscription({ item }) {
-  return (
-    <>
-      <span className="font-semibold tabular-nums text-[#2563EB] dark:text-[#1BA3C6]">{formatCurrency(item.annualFee)}</span>
-      <span className="text-[10px] text-slate-600 dark:text-slate-400 ml-1">/ {item.billingTenure || 'Annual'}</span>
-      {item.effectiveFrom && <span className="block text-[10px] text-slate-600 dark:text-slate-400">from {formatDate(item.effectiveFrom)}</span>}
-    </>
-  );
-}
-
-function FeeStatusButton({ item, busy, onToggle }) {
-  const active = item.isActive !== false;
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => onToggle(item.category, item.year)}
-      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
-        active
-          ? ('border ' + chipTone('green'))
-          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-      }`}
-    >
-      {active ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-      {active ? 'Active' : 'Inactive'}
-    </button>
-  );
-}
+import { Chip } from '@/components/common/Chip';
 
 // Real-time password evaluation
 function evaluatePasswordStrength(pwd) {
@@ -145,15 +45,6 @@ export default function AdminSettingsPage() {
   const { data, isLoading, isError, refetch } = useAdminSettings();
   const { name: chamberDisplayName } = useChamber(); // P5-6
   const updateMutation = useUpdateAdminSettings();
-  const { data: feeData, refetch: refetchFees } = useFeeSettings();
-  const updateFeeMutation = useUpdateFeeSettings({ ownMessages: true });
-  const queryClient = useQueryClient();
-  const { data: feeHistory } = useSettingsHistory('Fees'); // P5-7: last changed + change history of the fee table
-  const [showFeeHistory, setShowFeeHistory] = useState(false);
-  const [scheduleError, setScheduleError] = useState('');
-  const deleteFeeScheduleMutation = useDeleteFeeSchedule();
-  const { data: billedFees } = useQuery({ queryKey: [...FEE_SETTINGS_KEY, 'billed'], queryFn: getBilledFees });
-
   const fileInputRef = useRef(null);
 
   // Active Sub-Navigation Tab
@@ -184,24 +75,6 @@ export default function AdminSettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Background action states
-
-  // Fee Form & Schedule Modal
-  const [scheduleModal, setScheduleModal] = useState({
-    isOpen: false,
-    isEditing: false,
-    category: 'IndividualNormal',
-    year: new Date().getFullYear(),
-    entranceFee: '',
-    annualFee: '',
-    effectiveFrom: '',
-    isActive: true,
-    billingTenure: 'Annual',
-    feeGroup: 'Category',
-    reason: '',
-  });
-
-  const [togglingCategory, setTogglingCategory] = useState(null);
-  const [matrixYear, setMatrixYear] = useState(new Date().getFullYear()); // P8-1: the matrix shows one fee year
 
   // Populate data when loaded
   useEffect(() => {
@@ -360,153 +233,10 @@ export default function AdminSettingsPage() {
     );
   };
 
-  // Save Chamber Metadata
-  const handleToggleFee = async (category, year) => {
-    setTogglingCategory(`${category}-${year}`);
-    try {
-      const res = await toggleFeeSchedule(category, year);
-      toast.success(res.message || 'Fee schedule status toggled');
-      queryClient.invalidateQueries({ queryKey: ['settings', 'Fees'] });
-      refetchFees();
-      refetch();
-    } catch (err) {
-      toast.error(err?.response?.data?.error?.message || 'Failed to toggle fee schedule status');
-    } finally {
-      setTogglingCategory(null);
-    }
-  };
-
-  // Open Add/Edit Schedule Modal
-  // P8-1: "Set fee" on a Not configured row: the add form with the category and year filled in.
-  const openScheduleModalFor = (category, year) => {
-    setScheduleError('');
-    const def = CATEGORY_DEFINITIONS.find((c) => c.value === category);
-    setScheduleModal({
-      isOpen: true,
-      isEditing: false,
-      category,
-      year,
-      entranceFee: '',
-      annualFee: '',
-      effectiveFrom: '',
-      isActive: true,
-      billingTenure: 'Annual',
-      feeGroup: def?.group || 'Category',
-      reason: '',
-    });
-  };
-
-  const openScheduleModal = (item = null) => {
-    setScheduleError('');
-    if (item) {
-      setScheduleModal({
-        isOpen: true,
-        isEditing: true,
-        category: item.category,
-        year: item.year,
-        entranceFee: item.entranceFee,
-        annualFee: item.annualFee,
-        effectiveFrom: item.effectiveFrom ?? '',
-        isActive: item.isActive ?? true,
-        billingTenure: item.billingTenure || 'Annual',
-        feeGroup: item.feeGroup || 'Category',
-        reason: '',
-      });
-    } else {
-      setScheduleModal({
-        isOpen: true,
-        isEditing: false,
-        category: 'IndividualNormal',
-        year: new Date().getFullYear(),
-        entranceFee: '',
-        annualFee: '',
-        effectiveFrom: '',
-        isActive: true,
-        billingTenure: 'Annual',
-        feeGroup: 'Category',
-        reason: '',
-      });
-    }
-  };
-
-  // Save Schedule Modal
-  const handleSaveSchedule = (e) => {
-    e.preventDefault();
-    setScheduleError('');
-    const year = parseInt(scheduleModal.year, 10);
-    if (!(year >= FEE_YEAR_MIN && year <= FEE_YEAR_MAX)) {
-      setScheduleError(`The year must be between ${FEE_YEAR_MIN} and ${FEE_YEAR_MAX}.`);
-      return;
-    }
-    const payload = {
-      reason: scheduleModal.reason?.trim() || null,
-      schedules: [
-        {
-          category: scheduleModal.category,
-          year: parseInt(scheduleModal.year, 10),
-          entranceFee: parseFloat(scheduleModal.entranceFee),
-          annualFee: parseFloat(scheduleModal.annualFee),
-          effectiveFrom: scheduleModal.effectiveFrom || null,
-          isActive: scheduleModal.isActive,
-          billingTenure: scheduleModal.billingTenure,
-          feeGroup: scheduleModal.feeGroup,
-        },
-      ],
-    };
-
-    updateFeeMutation.mutate(payload, {
-      onSuccess: () => {
-        toast.success(scheduleModal.isEditing ? 'Fee schedule updated successfully' : 'New fee schedule added successfully');
-        setScheduleModal((prev) => ({ ...prev, isOpen: false }));
-        refetchFees();
-        refetch();
-      },
-      onError: (err) => {
-        setScheduleError(err?.response?.data?.error?.message || 'Failed to save fee schedule');
-      },
-    });
-  };
-
-  // Delete Schedule
-  const handleDeleteSchedule = async (category, year) => {
-    if (await askConfirm(`Are you sure you want to permanently delete the fee schedule for ${category} (${year})?`)) {
-      deleteFeeScheduleMutation.mutate(
-        { category, year },
-        {
-          onSuccess: () => {
-            refetchFees();
-            refetch();
-          },
-          onError: () => {},
-        }
-      );
-    }
-  };
-
-  // Save Policies
-
-
   // Password evaluation helpers
   const pwdEval = evaluatePasswordStrength(securityForm.newPassword);
   const passwordsMatch = securityForm.newPassword && securityForm.confirmPassword && securityForm.newPassword === securityForm.confirmPassword;
   const passwordsMismatch = securityForm.newPassword && securityForm.confirmPassword && securityForm.newPassword !== securityForm.confirmPassword;
-
-  // Fee schedules list (Category fees strictly 3 Main Tiers, Women belongs to Club Wings)
-  const allSchedules = feeData?.schedules || data?.feeSettings?.schedules || [];
-  // The matrix above shows the chosen year once; the lists below carry only the fees of OTHER years (each fee is shown once).
-  const feeName = (s) => CATEGORY_NAMES[s.category] || s.category;
-  const groupOf = (s) => CATEGORY_DEFINITIONS.find((c) => c.value === s.category)?.group || s.feeGroup || 'Category';
-  const otherYears = allSchedules
-    .filter((s) => Number(s.year) !== Number(matrixYear))
-    .sort((a, b) => b.year - a.year || feeName(a).localeCompare(feeName(b)));
-  const categorySchedules = otherYears.filter((s) => groupOf(s) !== 'Club');
-  const clubSchedules = otherYears.filter((s) => groupOf(s) === 'Club');
-
-  const replaces = scheduleModal.isEditing ? null
-    : allSchedules.find((s) => s.category === scheduleModal.category && Number(s.year) === Number(scheduleModal.year));
-
-  // How many bills already exist for the fee being edited (they keep their amount); the wording comes from the API.
-  const billedNote = billedFees?.find((b) => b.category === scheduleModal.category && Number(b.year) === Number(scheduleModal.year))?.note;
 
   if (isLoading) {
     return (
@@ -535,7 +265,7 @@ export default function AdminSettingsPage() {
     { id: 'security', label: 'Password & Security Hub', icon: Lock, badge: 'Protected' },
     { id: 'metadata', label: 'Chamber Institutional Info', icon: Building2, badge: 'Org Data' },
     { id: 'signatories', label: 'Signatures & Chamber Seal', icon: Award, badge: 'Executive' },
-    { id: 'fees', label: 'Category & Club Fee Matrix', icon: CreditCard, badge: `${allSchedules.length} Tiers` },
+    { id: 'fees', label: 'Fee Matrix', icon: CreditCard, badge: 'Fees' },
     { id: 'scale', label: 'Enterprise Scale Thresholds', icon: BarChart3, badge: 'National' },
     { id: 'policy', label: 'Policies & DB Maintenance', icon: Sliders, badge: 'Engine' },
     { id: 'users', label: 'User Accounts & Roles', icon: Users, badge: 'Access' },
@@ -555,7 +285,7 @@ export default function AdminSettingsPage() {
                 Enterprise Settings &amp; <span className="text-brand-gradient">System Governance</span>
               </h1>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-                Institutional metadata, bank-grade credentials, membership fee schedules &amp; automated lifecycle rules.
+                Institutional metadata, bank-grade credentials, membership fees &amp; automated lifecycle rules.
               </p>
             </div>
           </div>
@@ -952,241 +682,7 @@ export default function AdminSettingsPage() {
             />
           )}
 
-          {activeTab === 'fees' && (
-            <div className="space-y-6">
-              <Card className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
-                <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4 flex flex-row items-center justify-between">
-                  <div>
-                    <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-                      <CreditCard className="h-5 w-5 text-[#2563EB] dark:text-[#1BA3C6]" />
-                      Membership & Club Specialized Fee Matrix
-                    </CardTitle>
-                    <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      1-Time Entrance Fees vs Periodic Annual Subscriptions. Deactivate fees anytime without breaking historical ledger audits.
-                    </CardDescription>
-                    {feeHistory?.[0] && (
-                      <p data-testid="fee-last-changed" className="text-[11px] text-slate-500 mt-1">
-                        Last changed by {feeHistory[0].changedBy} on {formatDate(feeHistory[0].changedAt)} (version {feeHistory[0].version})
-                      </p>
-                    )}
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() => openScheduleModal()}
-                    className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Fee Schedule
-                  </Button>
-                </CardHeader>
-                <CardContent className="pt-6 space-y-6">
-                  {/* P5-7: change history of the fee table (old and new values) */}
-                  <div>
-                    <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => setShowFeeHistory((v) => !v)}>
-                      Change history
-                    </Button>
-                    {showFeeHistory && <div className="mt-3"><HistoryPanel section="Fees" /></div>}
-                  </div>
-                  {/* P8-1: every membership category and club as a row for one year; an unset fee shows "Not configured" */}
-                  <div data-testid="fee-matrix">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        Fee matrix for {matrixYear}
-                      </h4>
-                      <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        Year
-                        <input
-                          type="number"
-                          aria-label="Matrix year"
-                          min={FEE_YEAR_MIN}
-                          max={FEE_YEAR_MAX}
-                          value={matrixYear}
-                          onChange={(e) => setMatrixYear(Number(e.target.value) || new Date().getFullYear())}
-                          className="w-24 rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-mono"
-                        />
-                      </label>
-                    </div>
-                    <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
-                          <tr>
-                            <th className="py-2.5 px-3">Category</th>
-                            <th className="py-2.5 px-3">Entrance</th>
-                            <th className="py-2.5 px-3">Subscription (Tenure)</th>
-                            <th className="py-2.5 px-3 text-center">Status</th>
-                            <th className="py-2.5 px-3 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[color:var(--glass-border)] text-slate-700 dark:text-slate-300">
-                          {CATEGORY_DEFINITIONS.map((def) => {
-                            const item = allSchedules.find((s) => s.category === def.value && Number(s.year) === Number(matrixYear));
-                            return (
-                              <tr key={def.value} data-testid={`fee-matrix-row-${def.value}`}>
-                                <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">{def.label}</td>
-                                {item ? (
-                                  <>
-                                    <td className="py-2.5 px-3 font-semibold tabular-nums">{formatCurrency(item.entranceFee)}</td>
-                                    <td className="py-2.5 px-3"><FeeSubscription item={item} /></td>
-                                    <td className="py-2.5 px-3 text-center">
-                                      <FeeStatusButton item={item} busy={togglingCategory === `${item.category}-${item.year}`} onToggle={handleToggleFee} />
-                                    </td>
-                                    <td className="py-2.5 px-3 text-right">
-                                      <Button type="button" variant="ghost" size="sm" onClick={() => openScheduleModal(item)} className="h-7 gap-1 text-xs cursor-pointer">
-                                        <Edit3 className="h-3.5 w-3.5" /> Edit
-                                      </Button>
-                                    </td>
-                                  </>
-                                ) : (
-                                  <>
-                                    <td className="py-2.5 px-3"><Chip tone="amber" data-testid="fee-not-configured-cell">Not configured</Chip></td>
-                                    <td className="py-2.5 px-3"><Chip tone="amber">Not configured</Chip></td>
-                                    <td className="py-2.5 px-3 text-center text-slate-500">-</td>
-                                    <td className="py-2.5 px-3 text-right">
-                                      <Button type="button" variant="outline" size="sm" onClick={() => openScheduleModalFor(def.value, matrixYear)} className="h-7 text-xs cursor-pointer">
-                                        Set fee
-                                      </Button>
-                                    </td>
-                                  </>
-                                )}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                  {/* Category Schedules Section: other years only */}
-                  {categorySchedules.length > 0 && (<div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <Building2 className="h-4 w-4 text-slate-500" />
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        Chamber membership categories (other years)
-                      </h4>
-                    </div>
-                    <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
-                      <table data-testid="fee-table-Category" className="w-full text-left text-xs">
-                        <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
-                          <tr>
-                            <th className="py-2.5 px-3">Category Name</th>
-                            <th className="py-2.5 px-3">Year</th>
-                            <th className="py-2.5 px-3">Entrance Fee (1-Time)</th>
-                            <th className="py-2.5 px-3">Subscription (Tenure)</th>
-                            <th className="py-2.5 px-3 text-center">Status</th>
-                            <th className="py-2.5 px-3 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[color:var(--glass-border)] text-slate-700 dark:text-slate-300">
-                          {categorySchedules.map((item) => (
-                            <tr key={`${item.category}-${item.year}`} className={item.isActive === false ? 'opacity-50 bg-white/40 dark:bg-white/[0.02]' : ''}>
-                              <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                                {CATEGORY_NAMES[item.category] || item.category}
-                              </td>
-                              <td className="py-3 px-3 font-mono">{item.year}</td>
-                              <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                                {formatCurrency(item.entranceFee)}
-                              </td>
-                              <td className="py-3 px-3">
-                                <FeeSubscription item={item} />
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                <FeeStatusButton item={item} busy={togglingCategory === `${item.category}-${item.year}`} onToggle={handleToggleFee} />
-                              </td>
-                              <td className="py-3 px-3 text-right space-x-1">
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label={`Edit ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
-                                  onClick={() => openScheduleModal(item)}
-                                  className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-blue-600"
-                                >
-                                  <Edit3 className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label={`Delete ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
-                                  onClick={() => handleDeleteSchedule(item.category, item.year)}
-                                  className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-rose-600"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>)}
-
-                  {/* Club Schedules Section: other years only */}
-                  {clubSchedules.length > 0 && (<div>
-                    <div className="flex items-center gap-2 mb-3">
-                      <Sparkles className="h-4 w-4 text-blue-500" />
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        Specialized clubs and wings (other years)
-                      </h4>
-                    </div>
-                    <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
-                      <table data-testid="fee-table-Club" className="w-full text-left text-xs">
-                        <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
-                          <tr>
-                            <th className="py-2.5 px-3">Specialized Wing / Club</th>
-                            <th className="py-2.5 px-3">Year</th>
-                            <th className="py-2.5 px-3">Club Intake Fee (1-Time)</th>
-                            <th className="py-2.5 px-3">Forum Subscription</th>
-                            <th className="py-2.5 px-3 text-center">Status</th>
-                            <th className="py-2.5 px-3 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[color:var(--glass-border)] text-slate-700 dark:text-slate-300">
-                          {clubSchedules.map((item) => (
-                            <tr key={`${item.category}-${item.year}`} className={item.isActive === false ? 'opacity-50 bg-white/40 dark:bg-white/[0.02]' : ''}>
-                              <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                                {CATEGORY_NAMES[item.category] || item.category}
-                              </td>
-                              <td className="py-3 px-3 font-mono">{item.year}</td>
-                              <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                                {formatCurrency(item.entranceFee)}
-                              </td>
-                              <td className="py-3 px-3">
-                                <FeeSubscription item={item} />
-                              </td>
-                              <td className="py-3 px-3 text-center">
-                                <FeeStatusButton item={item} busy={togglingCategory === `${item.category}-${item.year}`} onToggle={handleToggleFee} />
-                              </td>
-                              <td className="py-3 px-3 text-right space-x-1">
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label={`Edit ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
-                                  onClick={() => openScheduleModal(item)}
-                                  className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-blue-600"
-                                >
-                                  <Edit3 className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label={`Delete ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
-                                  onClick={() => handleDeleteSchedule(item.category, item.year)}
-                                  className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-rose-600"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>)}
-                </CardContent>
-              </Card>
-            </div>
-          )}
+          {activeTab === 'fees' && <FeesPanel />}
 
           {/* ========================================================================= */}
           {/* TAB 5: ENTERPRISE SCALE THRESHOLDS */}
@@ -1239,208 +735,6 @@ export default function AdminSettingsPage() {
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* ADD / EDIT FEE SCHEDULE MODAL */}
-      {/* ========================================================================= */}
-      {scheduleModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl !bg-white dark:!bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden text-slate-900 dark:text-white">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-blue-600" />
-                {scheduleModal.isEditing ? 'Edit Fee Schedule' : 'Add New Fee Schedule'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setScheduleModal({ ...scheduleModal, isOpen: false })}
-                className="text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveSchedule} className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Membership Tier or Specialized Club *
-                </label>
-                <select
-                  disabled={scheduleModal.isEditing}
-                  value={scheduleModal.category}
-                  onChange={(e) => {
-                    const sel = CATEGORY_DEFINITIONS.find((c) => c.value === e.target.value);
-                    setScheduleModal({
-                      ...scheduleModal,
-                      category: e.target.value,
-                      feeGroup: sel?.group || 'Category',
-                    });
-                  }}
-                  className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                >
-                  <optgroup label="Chamber Membership Categories">
-                    {CATEGORY_DEFINITIONS.filter((c) => c.group === 'Category').map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Specialized Clubs & Wings">
-                    {CATEGORY_DEFINITIONS.filter((c) => c.group === 'Club').map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </optgroup>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Schedule Year *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={FEE_YEAR_MIN}
-                    max={FEE_YEAR_MAX}
-                    disabled={scheduleModal.isEditing}
-                    value={scheduleModal.year}
-                    onChange={(e) => setScheduleModal({ ...scheduleModal, year: e.target.value })}
-                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Billing Tenure *
-                  </label>
-                  <select
-                    value={scheduleModal.billingTenure}
-                    onChange={(e) => setScheduleModal({ ...scheduleModal, billingTenure: e.target.value })}
-                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
-                  >
-                    <option value="Annual">Annual (Yearly)</option>
-                    <option value="Monthly">Monthly</option>
-                    <option value="Quarterly">Quarterly</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="scheduleEntranceFee" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Entrance Fee (1-Time) *
-                  </label>
-                  <input
-                    id="scheduleEntranceFee"
-                    type="number"
-                    required
-                    min={0}
-                    step="0.01"
-                    value={scheduleModal.entranceFee}
-                    onChange={(e) => setScheduleModal({ ...scheduleModal, entranceFee: e.target.value })}
-                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="scheduleAnnualFee" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Subscription Amount *
-                  </label>
-                  <input
-                    id="scheduleAnnualFee"
-                    type="number"
-                    required
-                    min={0}
-                    step="0.01"
-                    value={scheduleModal.annualFee}
-                    onChange={(e) => setScheduleModal({ ...scheduleModal, annualFee: e.target.value })}
-                    className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="scheduleEffectiveFrom" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Effective from (optional)
-                </label>
-                <input
-                  id="scheduleEffectiveFrom"
-                  type="date"
-                  value={scheduleModal.effectiveFrom}
-                  onChange={(e) => setScheduleModal({ ...scheduleModal, effectiveFrom: e.target.value })}
-                  className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
-                />
-                <span className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 block">
-                  {scheduleModal.effectiveFrom
-                    ? `Effective from ${formatDate(scheduleModal.effectiveFrom)}. Bills before this date show "No fee set".`
-                    : 'Empty: from 1 January of the schedule year.'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="scheduleIsActive"
-                  checked={scheduleModal.isActive}
-                  onChange={(e) => setScheduleModal({ ...scheduleModal, isActive: e.target.checked })}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
-                />
-                <label htmlFor="scheduleIsActive" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Mark Schedule as Active immediately
-                </label>
-              </div>
-
-              <div>
-                <label htmlFor="scheduleReason" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Reason for the change (optional)
-                </label>
-                <input
-                  id="scheduleReason"
-                  type="text"
-                  maxLength={500}
-                  value={scheduleModal.reason}
-                  onChange={(e) => setScheduleModal({ ...scheduleModal, reason: e.target.value })}
-                  className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
-                />
-                <span data-testid="fee-impact" className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 block">
-                  Impact: the next bill for this category and year uses these amounts. Bills already issued do not change.
-                </span>
-              </div>
-
-              {replaces && (
-                <p role="status" data-testid="fee-replaces-note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                  A fee for this category and year already exists ({formatCurrency(replaces.entranceFee)} entrance, {formatCurrency(replaces.annualFee)} subscription). Saving replaces it.
-                </p>
-              )}
-
-              {billedNote && (
-                <p role="status" data-testid="fee-billed-note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                  {billedNote}
-                </p>
-              )}
-
-              {scheduleError && (
-                <p role="alert" data-testid="fee-error" className="text-xs text-red-600">{scheduleError}</p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setScheduleModal({ ...scheduleModal, isOpen: false })}
-                  className="rounded-xl text-xs cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <LoadingButton
-                  type="submit"
-                  loading={updateFeeMutation.isPending}
-                  size="sm"
-                  className="rounded-xl text-xs font-semibold bg-primary text-white cursor-pointer"
-                >
-                  Save Fee Schedule
-                </LoadingButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

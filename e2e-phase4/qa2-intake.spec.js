@@ -59,10 +59,8 @@ async function geo() {
 // The five application categories; the other four fee categories are clubs / wings (below).
 const CATEGORIES = [
   { key: 'IndividualNormal', label: 'Individual', kind: 'individual', gender: 'Male', dob: '1975-04-12' },
-  { key: 'IndividualWomen', label: 'Individual (Women)', kind: 'individual', gender: 'Female', dob: '1990-09-23' },
   { key: 'Corporate', label: 'Corporate', kind: 'corporate' },
   { key: 'Association', label: 'Association', kind: 'association' },
-  { key: 'ApprovedAssociation', label: 'Approved Association', kind: 'association' },
 ];
 
 const TAB_VALUES = ['membership', 'profile', 'businesses', 'representatives', 'wings', 'billing', 'documents', 'applications'];

@@ -36,6 +36,7 @@ export default function PaymentHistoryTable({ member }) {
               <TableHead>Paid</TableHead>
               <TableHead>Receipt</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Recorded by</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -51,6 +52,7 @@ export default function PaymentHistoryTable({ member }) {
                 <TableCell>
                   <StatusBadge status={p.status} />
                 </TableCell>
+                <TableCell>{p.recordedBy || '-'}</TableCell>
                 <TableCell className="text-right">
                   {/* Only Due/Overdue payments can be recorded (same rule as recordPayment() on the backend) */}
                   {['Due', 'Overdue'].includes(p.status) && can(PERMISSIONS.Member.RecordPayment) && (

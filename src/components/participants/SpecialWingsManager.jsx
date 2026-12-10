@@ -47,7 +47,7 @@ const WING_DEFINITIONS = [
   },
   {
     id: 'LifeMember',
-    name: 'Life Member Network',
+    name: 'Life Members Wing',
     shortName: 'Life Member',
     isStrictLifeMember: true,
     icon: Award,
@@ -220,7 +220,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                     )}
                     {wing.isStrictLifeMember && (
                       <Chip tone="blue">
-                        Strict: Min 3-Year Continuous Active Standing
+                        Requested by the member
                       </Chip>
                     )}
                   </div>
@@ -269,6 +269,8 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                       </>
                     )}
                   </div>
+                ) : wing.isStrictLifeMember && participant.entryMode !== 'Historical' ? (
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Use "Life Membership request" below.</span>
                 ) : (
                   can(PERMISSIONS.Wing.Enroll) && (
                     <Button

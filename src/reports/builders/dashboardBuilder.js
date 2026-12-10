@@ -1,5 +1,6 @@
 // Dashboard report: one page (more if long) per ticked tab, in tab order. Every number comes from the same API the
 // Dashboard tabs read (/dashboard/analytics, /dashboard/awaiting-decision, /dashboard/historical-report); nothing is invented.
+import { PAYMENT_STATUS_LABELS } from '@/components/fees/statusLabels';
 import { createPdfKit, fmtDate, standardMeta } from '../core/pdfKit';
 import { dmy, num, pct } from '../core/common';
 import { DASHBOARD_TABS } from '../definitions/dashboardReport';
@@ -138,6 +139,10 @@ function tabWings(kit, { analytics: a }) {
     });
     kit.note('Club enrolments include non-member affiliates; percentages are of the chamber roll.');
   } else kit.none();
+  if (a.categories?.length) {
+    kit.section(2, 'Members by main category (chamber roll)');
+    kit.table({ head: ['Category', 'Members'], body: a.categories.map((c) => [c.name, num(c.total)]), widths: [4, 1.4], align: ['left', 'right'] });
+  }
 }
 
 function tabAlerts(kit, { analytics: a }) {
@@ -166,7 +171,31 @@ function tabAlerts(kit, { analytics: a }) {
     kit.note('A negative number of days means the validity has already ended.');
   } else kit.none(`No membership ends within the next ${al.expiryAlertDays} days.`);
 
-  kit.section(3, 'Youth age-out register');
+  const fees = a.fees;
+  if (fees) {
+    kit.section(3, 'Unpaid and overdue');
+    if (al.showArrearsAlerts === false) kit.none('Arrears alerts are switched off in Admin Settings.');
+    else if (fees.unpaid?.length) {
+      kit.table({
+        head: ['Member No.', 'Member', 'Category / club', 'Year', 'Unpaid (LKR)', 'Status', 'Due date'],
+        body: fees.unpaid.map((r) => [r.membershipNo, r.displayName, r.lineName, String(r.year), num(r.amountDue - r.amountPaid), PAYMENT_STATUS_LABELS[r.status], dmy(r.dueDate)]),
+        widths: [2.6, 3.4, 2.8, 0.9, 1.5, 1.5, 1.6],
+        fontSize: 7.2,
+      });
+    } else kit.none('Nobody is overdue.');
+    kit.section(4, 'Subscriptions ending soon');
+    if (!al.showExpiryAlerts) kit.none('Expiry alerts are switched off in Admin Settings.');
+    else if (fees.endingSoon?.length) {
+      kit.table({
+        head: ['Member No.', 'Member', 'Category', 'Valid until', 'Days left'],
+        body: fees.endingSoon.map((r) => [r.membershipNo, r.displayName, r.lineName, dmy(r.validUntil), num(r.daysRemaining)]),
+        widths: [2.6, 3.8, 2.4, 1.8, 1.2],
+        fontSize: 7.4,
+      });
+    } else kit.none('No subscriptions are ending soon.');
+  }
+
+  kit.section(fees ? 5 : 3, 'Youth age-out register');
   if (!al.showYouthAgeOutAlerts) kit.none('Youth age-out alerts are switched off in Admin Settings.');
   else if (al.ageOut?.length) {
     kit.table({
@@ -313,6 +342,26 @@ const xlsxTabs = {
       });
       s.note('A negative number of days means the validity has already ended.');
     } else s.none(`No membership ends within the next ${al.expiryAlertDays} days.`);
+    if (a.fees) {
+      s.heading('Unpaid and overdue');
+      if (al.showArrearsAlerts === false) s.none('Arrears alerts are switched off in Admin Settings.');
+      else if (a.fees.unpaid?.length) {
+        s.table({
+          head: ['Member No.', 'Member', 'Category / club', 'Year', 'Unpaid (LKR)', 'Status', 'Due date'],
+          rows: a.fees.unpaid.map((r) => [r.membershipNo, r.displayName, r.lineName, String(r.year), r.amountDue - r.amountPaid, PAYMENT_STATUS_LABELS[r.status], r.dueDate]),
+          types: ['text', 'text', 'text', 'text', 'dec', 'text', 'date'],
+        });
+      } else s.none('Nobody is overdue.');
+      s.heading('Subscriptions ending soon');
+      if (!al.showExpiryAlerts) s.none('Expiry alerts are switched off in Admin Settings.');
+      else if (a.fees.endingSoon?.length) {
+        s.table({
+          head: ['Member No.', 'Member', 'Category', 'Valid until', 'Days left'],
+          rows: a.fees.endingSoon.map((r) => [r.membershipNo, r.displayName, r.lineName, r.validUntil, r.daysRemaining]),
+          types: ['text', 'text', 'text', 'date', 'int'],
+        });
+      } else s.none('No subscriptions are ending soon.');
+    }
     s.heading('2  Youth age-out register');
     if (!al.showYouthAgeOutAlerts) s.none('Youth age-out alerts are switched off in Admin Settings.');
     else if (al.ageOut?.length) {

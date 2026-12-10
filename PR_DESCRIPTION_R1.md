@@ -13,14 +13,14 @@ Merging the backend into `main` deploys to production.
 * **Security review:** 0 Critical, 0 High; Medium and Low findings fixed (`SECURITY_REVIEW_R1.md`).
 
 ## Behaviour to know
-* Fee schedules can be edited at any time. Issued bills keep their amount; new bills use the new one. A fee row with issued
-  bills can be edited or deactivated, not deleted.
+* Fees are one list: 3 main categories (Individual, Corporate, Association) and 4 clubs, each with a one-time entrance fee
+  and a yearly subscription. The admin can change them at any time; issued bills keep their amount. Life Membership is
+  requested by the member, billed once, and has no yearly fee. See `FEE_MODEL_SIMPLIFIED_R1.md` (backend).
 * The one-year residence rule (BR-016) is a warning only; it never blocks.
-* The fee "tenure" (Annual, Monthly, Quarterly) is stored and shown; billing charges the subscription once a year.
 * **Everybody is signed out once at release** (tokens carry a password stamp).
 
 ## Deploy notes
-1. **Migrations:** `main` has 2, this release has 17 (15 new, all additive). They **apply automatically at start-up**, after the
+1. **Migrations:** `main` has 2, this release has 18 (16 new, all additive). They **apply automatically at start-up**, after the
    deploy script's backup. No manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`.
 2. **Server files:** copy the new `deploy/docker-compose.yml` to `/opt/scci/prod` (it adds the uploads volume).
 3. **Uploads:** create `/opt/scci/uploads/prod`, owner UID 1654, mode 700, **before** the deploy (`docs/SERVER-SETUP.md`).
@@ -40,8 +40,8 @@ Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness 
 | Backend tests | 423 passed, 0 failed |
 | Frontend build with lint | Passed |
 | Browser tests (full Playwright suite) | 169 passed, 0 failed; 2 skipped by design, of which the security-header test passed separately against the built app |
-| Production start, empty database | 17 migrations applied, `/health` ok, forced password change works |
-| Upgrade of a `main` database with rows | 2 to 17 migrations, existing rows unchanged |
+| Production start, empty database | 18 migrations applied, `/health` ok, forced password change works |
+| Upgrade of a `main` database with rows | 2 to 18 migrations, existing rows unchanged |
 | Merge into `main` | No conflicts |
 
 Not verified: a Docker image build, and the GitHub workflow itself (this pull request is its first run, on Linux).

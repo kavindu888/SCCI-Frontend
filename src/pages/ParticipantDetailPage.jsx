@@ -29,6 +29,7 @@ import { dossierReport } from '@/reports/definitions/dossierReport';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
 import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
+import LifeMembershipCard from '@/components/fees/LifeMembershipCard';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
@@ -760,7 +761,8 @@ export default function ParticipantDetailPage() {
           <TabsTrigger value="applications">Applications</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="membership">
+        <TabsContent value="membership" className="space-y-4">
+          <LifeMembershipCard participantId={participant.id} />
           <MembershipTab
             member={participant.member}
             participant={participant}
@@ -999,6 +1001,7 @@ export default function ParticipantDetailPage() {
         <TabsContent value="wings">
           <TabHeader title="Special Wings & Enrolments" />
           <SpecialWingsManager participant={participant} onEnrolled={() => refetch()} />
+          <LifeMembershipCard participantId={participant.id} />
         </TabsContent>
 
         <TabsContent value="billing">

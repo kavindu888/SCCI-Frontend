@@ -1,37 +1,20 @@
 // Mirrors the backend's src/models/enums.js. Values are PascalCase strings, exactly as the API sends them.
-export const MEMBER_CATEGORIES = [
-  'IndividualNormal',
-  'IndividualWomen',
-  'Corporate',
-  'Association',
-  'ApprovedAssociation',
-  'LifeMember',
-  'YouthBusinessClub',
-  'DifferentlyAbled',
-];
+export const MEMBER_CATEGORIES = ['IndividualNormal', 'Corporate', 'Association'];
 
-// Phase 3: Core categories for Application Category Selection (Special Wings are handled via Step 3 Wings)
-export const CORE_MEMBER_CATEGORIES = [
-  'IndividualNormal',
-  'IndividualWomen',
-  'Corporate',
-  'Association',
-  'ApprovedAssociation',
-];
+// The 3 main categories (clubs are joined through the wing screens).
+export const CORE_MEMBER_CATEGORIES = MEMBER_CATEGORIES;
 
 // P4b-8 (client rule, also enforced by the API): the membership categories each participant type may apply for.
 export const CATEGORY_LABELS = {
-  IndividualNormal: 'General Membership',
-  IndividualWomen: 'Women Entrepreneur',
-  Corporate: 'Corporate Enterprise',
+  IndividualNormal: 'Individual',
+  Corporate: 'Corporate',
   Association: 'Association',
-  ApprovedAssociation: 'Approved Association',
 };
 const CATEGORIES_BY_PARTICIPANT_TYPE = {
-  Individual: ['IndividualNormal', 'IndividualWomen'],
+  Individual: ['IndividualNormal'],
   Organisation: ['Corporate'],
   Organization: ['Corporate'],
-  Association: ['Association', 'ApprovedAssociation'],
+  Association: ['Association'],
 };
 /** { value, label } options valid for a participant type; none while the type is unknown. */
 export const categoryOptionsFor = (participantType) =>

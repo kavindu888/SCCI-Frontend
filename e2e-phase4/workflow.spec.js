@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee, feeLine } from './helpers.js';
 
 let token;
 let api;
@@ -58,10 +58,9 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
 
   const summary = page.getByTestId('approved-summary').first();
   await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
-  // The configured fee (read from the fee schedule).
-  const fees = await api.get('/admin/settings/fees');
-  const fee = (fees.schedules ?? fees.feeSchedules ?? fees).find((s) => s.category === 'Corporate' && s.year === YEAR);
-  const bill = (Number(fee.entranceFee) + Number(fee.annualFee)).toLocaleString('en-US', { minimumFractionDigits: 2 });
+  // The configured fee (read from the Fees screen).
+  const fee = await feeLine(api, 'Corporate');
+  const bill = (Number(fee.entranceFee) + Number(fee.yearlyFee)).toLocaleString('en-US', { minimumFractionDigits: 2 });
   await expect(summary).toContainText(`First bill: LKR ${bill}`);
   await expect(page.getByText('Fee not configured')).toHaveCount(0);
 
@@ -120,23 +119,17 @@ test('P4-2: Not approved needs a reason and shows it on the timeline', async ({ 
   expectNoConsoleErrors(errors);
 });
 
-test('P4-4: no fee configured bills 0 and warns without blocking', async ({ page }) => {
-  const { appId } = await draftApplication(api, { category: 'ApprovedAssociation' });
-  const billed = await api.get('/admin/settings/fees/billed');
-  test.skip(billed.some((b) => b.category === 'ApprovedAssociation' && b.year === YEAR), 'ApprovedAssociation fee already billed in this database');
-  const fees = await api.get('/admin/settings/fees');
-  if ((fees.schedules ?? fees.feeSchedules ?? []).some((s) => s.category === 'ApprovedAssociation' && s.year === YEAR)) {
-    await api.del(`/admin/settings/fees/schedule/ApprovedAssociation/${YEAR}`);
-  }
+test('P4-4: a zero fee bills 0 without blocking', async ({ page }) => {
+  const { appId } = await draftApplication(api, { category: 'Association' });
+  const before = await feeLine(api, 'Association');
+  await setFee(api, 'Association', 0, 0);
   await api.post(`/membership-applications/${appId}/submit`, {});
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved' });
 
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
   await page.getByTestId('board-decision').getByRole('button', { name: 'Record Board decision' }).click();
-  const alert = page.getByRole('alert').filter({ hasText: 'Fee not configured' });
-  await expect(alert).toBeVisible();
-  await expect(alert).toContainText('the bill is 0');
   await expect(page.getByTestId('approved-summary').first()).toContainText('First bill: LKR 0.00');
+  await setFee(api, 'Association', before.entranceFee ?? 5000, before.yearlyFee ?? 2500);
   expectNoConsoleErrors(errors);
 });

@@ -17,6 +17,7 @@ import AwaitingDecisionCard from '@/components/dashboard/AwaitingDecisionCard';
 import ModernExecutiveChartsSection from '@/components/dashboard/ModernExecutiveChartsSection';
 import SectorScaleAnalytics from '@/components/dashboard/SectorScaleAnalytics';
 import WingsGenderAnalytics from '@/components/dashboard/WingsGenderAnalytics';
+import FeeBlocks from '@/components/dashboard/FeeBlocks';
 import DashboardAlertsWidget from '@/components/dashboard/DashboardAlertsWidget';
 import QuickFormTemplatesWidget from '@/components/dashboard/QuickFormTemplatesWidget';
 import PurgedAccountsAuditWidget from '@/components/dashboard/PurgedAccountsAuditWidget';
@@ -161,6 +162,10 @@ export default function DashboardPage() {
           {/* Top 4 Core KPI Cards */}
           <QueryBoundary query={analyticsQuery} rows={2}>
             {(a) => <DashboardKpiCards kpis={a.kpis} />}
+          </QueryBoundary>
+
+          <QueryBoundary query={analyticsQuery} rows={2}>
+            {(a) => <FeeBlocks analytics={a} />}
           </QueryBoundary>
 
           {/* Futuristic Executive Wave & Neon Donut Suite (matching reference visual style) */}

@@ -17,18 +17,13 @@ const SECTION_FIELDS = {
 
 const FEE_LABELS = {
   entranceFee: 'Entrance fee',
-  annualFee: 'Subscription',
-  billingTenure: 'Billing tenure',
-  isActive: 'Active',
-  effectiveFrom: 'Effective from',
+  annualFee: 'Yearly subscription',
 };
 
 const FEE_CATEGORIES = {
-  IndividualNormal: 'Individual (General Membership)',
-  IndividualWomen: 'Individual (Women Entrepreneurs)',
-  Corporate: 'Corporate Enterprise',
-  Association: 'Trade Association & Guild',
-  ApprovedAssociation: 'Approved Trade Association',
+  IndividualNormal: 'Individual',
+  Corporate: 'Corporate',
+  Association: 'Association',
   YouthBusinessClub: 'Youth Business Club',
   WomensWing: "Women Entrepreneurs' Wing",
   DifferentlyAbledNetwork: 'Differently-Abled Business Network',

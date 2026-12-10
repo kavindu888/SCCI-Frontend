@@ -247,35 +247,32 @@ test('Master lists: add, rename and delete appear in the change history', async 
   expectNoConsoleErrors(errors);
 });
 
-test('Fee matrix: a billed fee is edited with a reason; amber note, no BR-008; history in words', async ({ page }) => {
+test('Fees: a billed fee is edited with a reason; amber note; history in words', async ({ page }) => {
   const { appId } = await draftApplication(api, { category: 'Corporate' });
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'All-work e2e' });
   for (const stage of ['Committee', 'Board'])
     await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'M-1', overrideReason: 'All-work e2e' });
-  const row = async () => (await api.get('/admin/settings/fees')).schedules.find((s) => s.category === 'Corporate' && s.year === YEAR);
-  if (!(await row()))
-    await api.put('/admin/settings/fees', { schedules: [{ category: 'Corporate', year: YEAR, entranceFee: 10000, annualFee: 4000, isActive: true, billingTenure: 'Annual', feeGroup: 'Category' }] });
-  const before = await row();
+  const before = (await api.get('/fees')).lines.find((l) => l.code === 'Corporate');
 
   const errors = await openAs(page, token);
   await open(page, 'fees');
-  await page.getByTestId('fee-matrix-row-Corporate').getByRole('button', { name: 'Edit' }).click();
-  await expect(page.getByTestId('fee-billed-note')).toContainText('already issued for this category and year');
-  await expect(page.getByText('BR-008')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit Corporate' }).click();
+  const dialog = page.getByTestId('fee-edit-dialog');
+  await expect(dialog).toContainText('Bills already issued keep their amount. New bills use these fees.');
   const entrance = Number(before.entranceFee) + 500;
-  await page.getByLabel('Entrance Fee (1-Time) *').fill(String(entrance));
-  await page.getByLabel('Reason for the change (optional)').fill('All-work fee edit');
-  await page.getByRole('button', { name: 'Save Fee Schedule' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Fee schedule updated successfully' })).toHaveCount(1);
+  await dialog.getByLabel('Entrance fee (one time)').fill(String(entrance));
+  await dialog.getByLabel('Reason (optional)').fill('All-work fee edit');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Corporate saved.' })).toHaveCount(1);
   await page.reload();
   await page.getByTestId('admin-tab-fees').click();
-  await expect(page.getByTestId('fee-matrix-row-Corporate')).toContainText(entrance.toLocaleString('en-US'));
+  await expect(page.getByTestId('fee-row-Corporate')).toContainText(entrance.toLocaleString('en-US'));
   await page.getByRole('button', { name: 'Change history' }).click();
-  const entry = page.getByTestId('settings-history-Fees').locator('li').filter({ hasText: 'All-work fee edit' }).first();
-  await expect(entry).toContainText(`Corporate Enterprise · ${YEAR} · Annual`);
-  await expect(entry).toContainText(`Entrance fee: ${Number(before.entranceFee).toLocaleString('en-US')} → ${entrance.toLocaleString('en-US')}`);
+  const entry = page.getByTestId('fee-history-row').filter({ hasText: /all-work fee edit/i }).first();
+  await expect(entry).toContainText('Corporate');
+  await expect(entry).toContainText(`Entrance fee ${Number(before.entranceFee).toLocaleString('en-US')} -> ${entrance.toLocaleString('en-US')}`);
   await expect(entry).toContainText(/issued bills? unchanged/);
-  await api.put('/admin/settings/fees', { schedules: [{ ...before, entranceFee: before.entranceFee }], reason: 'All-work e2e: restore' });
+  await api.put('/fees/Corporate', { entranceFee: before.entranceFee, yearlyFee: before.yearlyFee, reason: 'All-work e2e: restore' });
   expectNoConsoleErrors(errors);
 });
 

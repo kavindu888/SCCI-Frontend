@@ -60,10 +60,13 @@ export async function draftApplication(api, { category = 'Corporate', complete =
   return { appId: app.id, participantId: org.id, name };
 }
 
-export async function setFee(api, category, entranceFee, annualFee, year = YEAR) {
-  await api.put('/admin/settings/fees', {
-    schedules: [{ category, year, entranceFee, annualFee, isActive: true, billingTenure: 'Annual', feeGroup: 'Category' }],
-  });
+/** Sets one line of the Fees screen (a main category or a club). */
+export async function setFee(api, code, entranceFee, yearlyFee) {
+  return api.put(`/fees/${code}`, { entranceFee, yearlyFee: code === 'LifeMember' ? null : yearlyFee });
+}
+
+export async function feeLine(api, code) {
+  return (await api.get('/fees')).lines.find((l) => l.code === code);
 }
 
 /** Signs the page in with a token planted before any app code runs, and records console errors. */

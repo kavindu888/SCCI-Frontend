@@ -46,6 +46,7 @@ const BUSINESS_SECTORS = [
 
 const WOMENS_WING_FEMALE_ONLY =
   "The Women's Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.";
+const LIFE_BY_REQUEST = 'Life Membership is requested by the member. Open the member\'s profile and use "Life Membership request".';
 const EXIT_BEFORE_ENROLLED = 'The exit date cannot be before the enrolled date.';
 
 export default function WingEnrollmentForm({
@@ -212,7 +213,10 @@ export default function WingEnrollmentForm({
 
   // P6b-1: for an existing (paper-file) member, age / years checks are information only (the API agrees).
   const historical = participant?.entryMode === 'Historical';
-  const lifeMemberBlocked = !historical && wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement;
+  // Life Membership is requested and granted on the member's profile; only a paper-file record or an existing
+  // enrolment is edited here (the API agrees).
+  const lifeMemberBlocked =
+    !historical && wingType === 'LifeMember' && !(participant?.wingEnrollments || []).some((w) => w.wingType === 'LifeMember');
 
   const submit = (values) => {
     if (womensWingBlocked) {
@@ -224,11 +228,7 @@ export default function WingEnrollmentForm({
       return;
     }
     if (lifeMemberBlocked) {
-      toast.error(
-        !lifeMemberDurationInfo.isMember
-          ? 'Life Membership strictly requires active chamber membership.'
-          : `Life Membership strictly requires at least ${policy.lifeMemberMinYears} years of continuous active membership (current: ${lifeMemberDurationInfo.activeYears} years).`
-      );
+      toast.error(LIFE_BY_REQUEST);
       return;
     }
     const payload = omitEmpty(values);
@@ -737,7 +737,13 @@ export default function WingEnrollmentForm({
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 3. LIFE MEMBER WING                                                      */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {wingType === 'LifeMember' && (
+      {lifeMemberBlocked && (
+        <p data-testid="life-by-request" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+          {LIFE_BY_REQUEST}
+        </p>
+      )}
+
+      {wingType === 'LifeMember' && !lifeMemberBlocked && (
         <div className="space-y-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
           <div className="flex items-center justify-between">
             <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">

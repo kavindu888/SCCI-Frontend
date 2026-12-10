@@ -37,9 +37,9 @@ async function registerIndividualInIntake(page, { name }) {
 
 async function draftGeneralMembership(page) {
   await page.getByRole('combobox', { name: 'Membership category' }).click();
-  await page.getByRole('option', { name: 'General Membership' }).click();
+  await page.getByRole('option', { name: 'Individual', exact: true }).click();
   await page.getByRole('button', { name: 'Create draft application' }).click();
-  await expect(page.getByText('Category Application Criteria: General Membership')).toBeVisible();
+  await expect(page.getByText('Category Application Criteria: Individual')).toBeVisible();
 }
 
 
@@ -50,14 +50,14 @@ async function individualDraft(name) {
   return { participantId: p.id, appId: app.id };
 }
 
-test('P4b-8: an Individual is offered only General Membership and Women Entrepreneur', async ({ page }) => {
+test('P4b-8: an Individual is offered only the Individual category', async ({ page }) => {
   const errors = await openAs(page, token);
   await registerIndividualInIntake(page, { name: `P4b Category ${stamp()}` });
 
   await page.getByRole('combobox', { name: 'Membership category' }).click();
   const options = page.getByRole('option');
-  await expect(options).toHaveText(['General Membership', 'Women Entrepreneur']);
-  for (const notOffered of ['Corporate Enterprise', 'Association', 'Approved Association']) {
+  await expect(options).toHaveText(['Individual']);
+  for (const notOffered of ['Corporate', 'Association', 'Women Entrepreneur']) {
     await expect(page.getByRole('option', { name: notOffered, exact: true })).toHaveCount(0);
   }
   await page.keyboard.press('Escape');
@@ -78,9 +78,7 @@ test('P4b-8: an Individual is offered only General Membership and Women Entrepre
 
 test('P4b-10/11: fresh Individual: override submit, Committee, Board, member code and bill; logs in three groups', async ({ page }) => {
   await setFee(api, 'IndividualNormal', 2000, 1500);
-  const fees = await api.get('/admin/settings/fees');
-  const fee = (fees.schedules ?? fees.feeSchedules ?? fees).find((s) => s.category === 'IndividualNormal' && s.year === YEAR);
-  const expectedBill = Number(fee.entranceFee) + Number(fee.annualFee);
+  const expectedBill = 3500;
 
   const name = `P4b Flow ${stamp()}`;
   const errors = await openAs(page, token);

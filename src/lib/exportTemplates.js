@@ -279,9 +279,9 @@ export function downloadGeneralMemberBlankPdf(chamber = null, policy = {}) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.text(`[  ] Youth Business Club (${policy.youthMaxAge != null ? `up to age ${policy.youthMaxAge}` : 'within the Youth Club age limit'} / 2nd Generation Entrepreneur)`, 18, y);
-  doc.text('[  ] Women Entrepreneur Wing (Female-owned or managed enterprise)', 18, y + 5);
-  doc.text('[  ] Differently-Abled Entrepreneurs Wing (Inclusion initiative)', 18, y + 10);
-  doc.text(`[  ] Life Membership (Restricted to members with ${policy.lifeMemberMinYears != null ? `${policy.lifeMemberMinYears}+ years` : 'the minimum years of'} active tenure)`, 18, y + 15);
+  doc.text('[  ] Women Entrepreneurs\' Wing (Female-owned or managed enterprise)', 18, y + 5);
+  doc.text('[  ] Differently-Abled Business Network (Inclusion initiative)', 18, y + 10);
+  doc.text(`[  ] Life Members Wing (requested by the member; needs ${policy.lifeMemberMinYears != null ? `${policy.lifeMemberMinYears}+ years` : 'the minimum years of'} of membership; no yearly fee)`, 18, y + 15);
 
   y += 24;
   doc.setFont('helvetica', 'bold');

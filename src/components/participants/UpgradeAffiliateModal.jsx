@@ -183,7 +183,6 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white"
                 >
                   <option value="IndividualNormal">Individual</option>
-                  <option value="IndividualWomen">Individual (Women)</option>
                 </select>
               </div>
 

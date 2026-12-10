@@ -14,9 +14,7 @@ test.beforeAll(async ({ playwright }) => {
 
 test('P8-0: New Intake "Fees on approval" follows the selected category (3 states)', async ({ page }) => {
   const errors = await openAs(page, token);
-  await setFee(api, 'IndividualNormal', 5000, 2500, YEAR);
-  const settings = await api.get('/admin/settings/fees');
-  const configured = (c) => settings.schedules.some((s) => s.category === c && Number(s.year) === YEAR && s.isActive !== false);
+  await setFee(api, 'IndividualNormal', 5000, 2500);
   const p = await api.post('/participants/individuals', { displayName: `P8 Fee ${Date.now()}`, nic: randomNic(), mobile: '0771234567', district: 'Ratnapura' });
   await page.addInitScript(({ p }) => {
     sessionStorage.setItem('scci_intake_wizard', JSON.stringify({
@@ -30,40 +28,11 @@ test('P8-0: New Intake "Fees on approval" follows the selected category (3 state
   // State 1: no category yet.
   await expect(fees).toContainText('Select a membership category to see the fees.');
 
-  // State 2: a configured category shows the entrance and annual fee at once.
+  // State 2: the category shows the entrance and yearly fee at once.
   await page.getByRole('combobox', { name: 'Membership category' }).click();
-  await page.getByRole('option', { name: 'General Membership' }).click();
-  if (configured('IndividualNormal')) {
-    await expect(fees.getByTestId('fee-entrance')).toBeVisible();
-    await expect(fees.getByTestId('fee-annual')).toBeVisible();
-  } else {
-    await expect(fees.getByTestId('fee-not-configured')).toBeVisible();
-  }
-
-  // State 3: a category without a schedule shows the warning (otherwise it shows its fees: same rule as the API).
-  await page.getByRole('combobox', { name: 'Membership category' }).click();
-  await page.getByRole('option', { name: 'Women Entrepreneur' }).click();
-  await expect(configured('IndividualWomen') ? fees.getByTestId('fee-entrance') : fees.getByTestId('fee-not-configured')).toBeVisible();
-  expectNoConsoleErrors(errors);
-});
-
-test('P8-1: fee matrix lists every category; unset fees show Not configured; Set fee saves like the schedule form', async ({ page }) => {
-  const errors = await openAs(page, token);
-  await page.goto('/admin/settings');
-  await page.getByRole('button', { name: /Category & Club Fee Matrix/ }).click();
-  const matrix = page.getByTestId('fee-matrix');
-  await expect(matrix.locator('tbody tr')).toHaveCount(9);
-  // A far-away random year has no schedule at all: every row says Not configured.
-  await matrix.getByLabel('Matrix year').fill(String(2060 + Math.floor(Math.random() * 39)));
-  await expect(matrix.getByTestId('fee-not-configured-cell')).toHaveCount(9);
-  await expect(matrix.getByTestId('fee-matrix-row-IndividualWomen')).toContainText('Not configured');
-  // Set one: same form and save as the fee schedule; the row then shows the amounts.
-  await matrix.getByTestId('fee-matrix-row-Corporate').getByRole('button', { name: 'Set fee' }).click();
-  await page.getByLabel('Entrance Fee (1-Time) *').fill('4100');
-  await page.getByLabel('Subscription Amount *').fill('2100');
-  await page.getByRole('button', { name: 'Save Fee Schedule' }).click();
-  await expect(matrix.getByTestId('fee-matrix-row-Corporate')).toContainText('4,100');
-  await expect(matrix.getByTestId('fee-not-configured-cell')).toHaveCount(8);
+  await page.getByRole('option', { name: 'Individual', exact: true }).click();
+  await expect(fees.getByTestId('fee-entrance')).toBeVisible();
+  await expect(fees.getByTestId('fee-annual')).toBeVisible();
   expectNoConsoleErrors(errors);
 });
 
@@ -150,7 +119,7 @@ test('P8-3/P8-4: father with 3 businesses, son applies normally; family link + h
   await page.getByLabel('Registered from').fill(today);
   await page.getByLabel('Registered to').fill(today);
   await page.getByRole('button', { name: /Apply Filters/ }).click();
-  await expect(page.getByTestId('category-chip')).toContainText('General Membership');
+  await expect(page.getByTestId('category-chip')).toContainText('Individual');
   await expect(page.getByTestId('date-chip')).toContainText(today);
   const results = page.getByTestId('participant-results-list');
   await expect(results).toContainText(sonName);

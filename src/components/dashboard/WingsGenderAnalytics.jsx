@@ -559,7 +559,6 @@ export default function WingsGenderAnalytics({ analytics }) {
                     <option value="YouthBusinessClub">Youth Business Club</option>
                     <option value="WomensWing">Women Entrepreneurs' Wing</option>
                     <option value="DifferentlyAbledNetwork">Differently-Abled Network</option>
-                    <option value="LifeMember">Life Members Wing</option>
                   </select>
                 </div>
                 <div>
