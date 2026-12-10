@@ -93,8 +93,11 @@ const WINGS = [
 test('R1B-1: Life Members Wing: a new participant is not enrolled from the form or the API (it is requested on the profile)', async ({ page }) => {
   const errors = await openAs(page, token);
   const id = await step1(page, { name: `R1B Life New ${Date.now().toString().slice(-6)}`, age: 62 });
-  await expect(await enrolInStep3(page, 'LifeMember')).toBeDisabled();
-  await expect(page.getByTestId('life-by-request')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip this step' }).click();
+  await expect(page.getByText('Step 3 of 5')).toBeVisible();
+  await page.getByTestId('wing-chip-LifeMember').click();
+  await expect(page.getByText(/Life Membership request/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enrol Applicant' })).toHaveCount(0);
   const refused = await api.post(`/participants/${id}/wing-enrollments`, { wingType: 'LifeMember', enrolledDate: new Date().toISOString().slice(0, 10) }).then(() => null, (e) => e.message);
   expect(refused).toContain('-> 400');
   expect(refused).toContain('Life Membership request');
