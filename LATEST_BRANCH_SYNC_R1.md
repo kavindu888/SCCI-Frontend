@@ -1,5 +1,7 @@
 # Latest branch and DEV_SD sync (R1)
 
+> **Superseded on 2026-12-10 for migrations:** a production deploy now applies them automatically at start-up; no manual step. See `AUTO_MIGRATE_R1.md` (backend repository).
+
 **Latest branch: `feature/bulk-member-sheet` in both repos** (backend and frontend). It already contains `release/r1-final`, the tags `r1-final-verified`, `r1-reports-redesigned`, `r1-security-reviewed`, every other branch's commits, and `origin/DEV_SD`. No new branch was created and no merge was needed.
 
 ## Branch table (both repos, checked after `git fetch --all --prune`)

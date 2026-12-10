@@ -12,7 +12,7 @@ Use for the single PR `DEV_SD` -> `main`. `DEV_SD` is fast-forwarded to `feature
 Nothing: `DEV_SD` equals `main` (backend fef7412, frontend 912cce3) and is already contained in the branch. No files, migrations, endpoints, packages or settings arrived. Details: `LATEST_BRANCH_SYNC_R1.md`.
 
 ## Deploy notes (backend first, then frontend)
-1. **Backend:** **15 new migrations** (`main` has 2, the release 17; the last is `RegistrationDocuments`). Production does not apply them by itself: `docker compose ... run --rm api migrate` or `Database__MigrateOnStartup=true`.
+1. **Backend:** **15 new migrations** (`main` has 2, the release 17; the last is `RegistrationDocuments`). They **apply automatically at start-up**, after the deploy script's backup; no manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`. After the deploy, check the `[Database] Applied` log line, 17 rows in `__EFMigrationsHistory` and `/health` (backend `RELEASE_R1_DEPLOY_CHECKLIST.md`, section 2).
 2. **Persistent uploads volume:** `Storage__UploadsPath=/data/uploads` (set in the image); compose binds `/opt/scci/uploads/prod`; create it owned by UID 1654, mode 700; add it to the 3-2-1 backup; do a restore test (section 13 of `RELEASE_R1_DEPLOY_CHECKLIST.md`).
 3. Set `Jwt__ExpireMinutes=480`. First admin only from `SCCI_ADMIN_USER` / `SCCI_ADMIN_PASSWORD`.
 4. **Everybody is signed out once at release** (tokens carry a password stamp).

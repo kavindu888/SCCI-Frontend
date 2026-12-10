@@ -1,5 +1,7 @@
 # SCCI Release 1: reports redesign
 
+> **Superseded on 2026-12-10 for migrations:** a production deploy now applies them automatically at start-up; no manual step. See `AUTO_MIGRATE_R1.md` (backend repository).
+
 Branch `release/r1-final` (both repos). Tag `r1-reports-redesigned`. No PR was opened, nothing merged.
 
 ## What changed

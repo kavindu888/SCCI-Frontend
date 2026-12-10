@@ -1,5 +1,7 @@
 # Dev setup: local development without restarts
 
+> **Superseded on 2026-12-10 for migrations:** a production deploy now applies them automatically at start-up; no manual step. See `AUTO_MIGRATE_R1.md` (backend repository).
+
 Branch `release/r1-geo` (no `release/r1-final` exists; no new branch). No app behaviour or database data was changed by this task.
 
 ## What changed

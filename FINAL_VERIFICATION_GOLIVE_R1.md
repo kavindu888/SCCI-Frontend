@@ -1,5 +1,7 @@
 # Release 1: final verification before go-live
 
+> **Superseded on 2026-12-10 for migrations:** a production deploy now applies them automatically at start-up; no manual step. See `AUTO_MIGRATE_R1.md` (backend repository).
+
 Checked on 2026-12-10, from fresh clones of `DEV_SD`. Code tested: backend `990791f`, frontend `71681c9`.
 The only commits after that are documentation.
 
