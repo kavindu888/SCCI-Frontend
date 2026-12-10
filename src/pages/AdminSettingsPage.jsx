@@ -468,6 +468,9 @@ export default function AdminSettingsPage() {
   const categorySchedules = otherYears.filter((s) => s.feeGroup === 'Category' || !s.feeGroup);
   const clubSchedules = otherYears.filter((s) => s.feeGroup === 'Club');
 
+  const replaces = scheduleModal.isEditing ? null
+    : allSchedules.find((s) => s.category === scheduleModal.category && Number(s.year) === Number(scheduleModal.year));
+
   // How many bills already exist for the fee being edited (they keep their amount); the wording comes from the API.
   const billedNote = billedFees?.find((b) => b.category === scheduleModal.category && Number(b.year) === Number(scheduleModal.year))?.note;
 
@@ -1069,6 +1072,7 @@ export default function AdminSettingsPage() {
                                   type="button"
                                   variant="ghost"
                                   size="sm"
+                                  aria-label={`Edit ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
                                   onClick={() => openScheduleModal(item)}
                                   className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-blue-600"
                                 >
@@ -1078,6 +1082,7 @@ export default function AdminSettingsPage() {
                                   type="button"
                                   variant="ghost"
                                   size="sm"
+                                  aria-label={`Delete ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
                                   onClick={() => handleDeleteSchedule(item.category, item.year)}
                                   className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-rose-600"
                                 >
@@ -1145,6 +1150,7 @@ export default function AdminSettingsPage() {
                                   type="button"
                                   variant="ghost"
                                   size="sm"
+                                  aria-label={`Edit ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
                                   onClick={() => openScheduleModal(item)}
                                   className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-blue-600"
                                 >
@@ -1154,6 +1160,7 @@ export default function AdminSettingsPage() {
                                   type="button"
                                   variant="ghost"
                                   size="sm"
+                                  aria-label={`Delete ${CATEGORY_NAMES[item.category] || item.category} ${item.year} fee`}
                                   onClick={() => handleDeleteSchedule(item.category, item.year)}
                                   className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-rose-600"
                                 >
@@ -1282,6 +1289,7 @@ export default function AdminSettingsPage() {
                     required
                     min={FEE_YEAR_MIN}
                     max={FEE_YEAR_MAX}
+                    disabled={scheduleModal.isEditing}
                     value={scheduleModal.year}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, year: e.target.value })}
                     className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
@@ -1313,7 +1321,7 @@ export default function AdminSettingsPage() {
                     type="number"
                     required
                     min={0}
-                    step="100"
+                    step="0.01"
                     value={scheduleModal.entranceFee}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, entranceFee: e.target.value })}
                     className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
@@ -1328,7 +1336,7 @@ export default function AdminSettingsPage() {
                     type="number"
                     required
                     min={0}
-                    step="100"
+                    step="0.01"
                     value={scheduleModal.annualFee}
                     onChange={(e) => setScheduleModal({ ...scheduleModal, annualFee: e.target.value })}
                     className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
@@ -1383,6 +1391,12 @@ export default function AdminSettingsPage() {
                   Impact: the next bill for this category and year uses these amounts. Bills already issued do not change.
                 </span>
               </div>
+
+              {replaces && (
+                <p role="status" data-testid="fee-replaces-note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                  A fee for this category and year already exists ({formatCurrency(replaces.entranceFee)} entrance, {formatCurrency(replaces.annualFee)} subscription). Saving replaces it.
+                </p>
+              )}
 
               {billedNote && (
                 <p role="status" data-testid="fee-billed-note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
