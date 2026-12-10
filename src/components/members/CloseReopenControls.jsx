@@ -1,3 +1,4 @@
+import { useSettings } from '@/hooks/useSettings';
 import { askDialog } from '@/components/common/AppDialog';
 import { useState } from 'react';
 import {
@@ -39,7 +40,10 @@ function Confirm({ trigger, title, description, confirmLabel, onConfirm, pending
 
 function RenewDialog({ member }) {
   const [open, setOpen] = useState(false);
-  const [years, setYears] = useState(member.validityPeriodYears || 1);
+  // The default is the validity in Admin Settings > Membership; the administrator can choose another for this renewal.
+  const { value: membership } = useSettings('Membership');
+  const [chosenYears, setYears] = useState(null);
+  const years = chosenYears ?? membership?.defaultValidityYears ?? member.validityPeriodYears ?? 1;
   const [reason, setReason] = useState('');
   const renew = useRenewMember(member.id, {
     onSuccess: () => setOpen(false),

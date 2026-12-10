@@ -61,8 +61,6 @@ export async function draftApplication(api, { category = 'Corporate', complete =
 }
 
 export async function setFee(api, category, entranceFee, annualFee, year = YEAR) {
-  const billed = await api.get('/admin/settings/fees/billed');
-  if (billed.some((b) => b.category === category && b.year === year)) return; // BR-008: already final
   await api.put('/admin/settings/fees', {
     schedules: [{ category, year, entranceFee, annualFee, isActive: true, billingTenure: 'Annual', feeGroup: 'Category' }],
   });

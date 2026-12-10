@@ -145,8 +145,10 @@ function tabAlerts(kit, { analytics: a }) {
   kit.section(1, 'Alerts at a glance');
   kit.kpis([
     { value: num(al.expiring?.length), label: `Validity ends within ${al.expiryAlertDays} days`, tone: 'gold' },
-    { value: num((al.arrears ?? 0) + (al.grace ?? 0)), label: `Urgent action (arrears ${num(al.arrears)}, grace ${num(al.grace)})`, tone: 'red' },
-    { value: num(al.pendingDeactivation), label: 'Pending deactivation', tone: 'grey' },
+    ...(al.showArrearsAlerts === false ? [] : [
+      { value: num((al.arrears ?? 0) + (al.grace ?? 0)), label: `Urgent action (arrears ${num(al.arrears)}, grace ${num(al.grace)})`, tone: 'red' },
+      { value: num(al.pendingDeactivation), label: 'Pending deactivation', tone: 'grey' },
+    ]),
     { value: num(al.ageOut?.length), label: `Youth within ${al.nearAgeOutAlertDays} days of leaving`, tone: 'cyan' },
   ]);
 

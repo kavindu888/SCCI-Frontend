@@ -8,6 +8,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { apiErrorMessage } from '@/api/client';
 import { getLifecyclePreview } from '@/api/members.api';
 import { evaluateLifecycle } from '@/api/adminSettings.api';
+import { words } from '@/lib/settingsLabels';
 
 /**
  * P5-7: "Run lifecycle now" shows a dry-run preview first (who moves from which status to which, and youth members
@@ -92,7 +93,7 @@ export default function LifecycleRunPanel() {
             </p>
             {byStatus.length > 0 && (
               <p className="text-slate-600 dark:text-slate-300">
-                {byStatus.map(([status, n]) => `${n} → ${status}`).join(' · ')}
+                {byStatus.map(([status, n]) => `${n} → ${words(status)}`).join(' · ')}
               </p>
             )}
             <p data-testid="lifecycle-preview-youth" className="text-slate-600 dark:text-slate-300">
@@ -103,7 +104,7 @@ export default function LifecycleRunPanel() {
               <ul className="space-y-0.5 max-h-48 overflow-y-auto">
                 {preview.transitions.map((t) => (
                   <li key={t.memberId}>
-                    <span className="font-semibold">{t.displayName}</span> ({t.membershipNo}): {t.from} → {t.to} — {t.reason}
+                    <span className="font-semibold">{t.displayName}</span> ({t.membershipNo}): {words(t.from)} → {words(t.to)} ({t.reason})
                   </li>
                 ))}
               </ul>

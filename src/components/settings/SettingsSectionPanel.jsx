@@ -8,6 +8,7 @@ import { apiErrorMessage } from '@/api/client';
 import { usePreviewSettings, useSaveSettings, useSettings, useSettingsHistory } from '@/hooks/useSettings';
 import { checkDocumentFile, PHOTO_ACCEPT, readAsDataUrl } from '@/lib/documentFiles';
 import { formatDateTime } from '@/lib/formatters';
+import { feeChange, settingLabel, settingValue, words } from '@/lib/settingsLabels';
 
 // P5-1 / P5-7: one panel per settings section: fields, Save (with an optional reason), Preview impact (dry run),
 // Change history, "last changed by / at", and the API's per-field errors shown under each field.
@@ -166,33 +167,45 @@ function Field({ field, value, error, onChange, disabled }) {
 
 const when = (d) => (d ? formatDateTime(d) : '');
 
-function ChangeList({ changes }) {
+function ChangeList({ section, changes }) {
   if (!changes?.length) return <p className="text-[11px] text-slate-500">No field changed.</p>;
-  return (
-    <ul className="text-[11px] space-y-0.5">
-      {changes.map((c) => (
-        <li key={c.field}>
-          <span className="font-semibold">{c.field}</span>: {c.from ?? '(empty)'} → {c.to ?? '(empty)'}
-        </li>
-      ))}
-    </ul>
+  const line = (c) => (
+    <li key={c.field}>
+      <span className="font-semibold">{settingLabel(section, c.field)}</span>: {settingValue(section, c.field, c.from)} → {settingValue(section, c.field, c.to)}
+    </li>
   );
+  if (section !== 'Fees') return <ul className="text-[11px] space-y-0.5">{changes.map(line)}</ul>;
+  // The fee table: one block per category, year and billing tenure.
+  const groups = new Map();
+  changes.forEach((c) => {
+    const f = feeChange(c.field);
+    const title = f ? [f.category, f.year, c.tenure].filter(Boolean).join(' · ') : '';
+    groups.set(title, [...(groups.get(title) ?? []), c]);
+  });
+  return [...groups].map(([title, rows]) => (
+    <div key={title} className="text-[11px]">
+      <p className="font-semibold text-slate-800 dark:text-slate-200">{title}</p>
+      <ul className="space-y-0.5 pl-3">{rows.map(line)}</ul>
+    </div>
+  ));
 }
 
 export function HistoryPanel({ section }) {
-  const { data, isLoading } = useSettingsHistory(section);
+  const { data, isLoading, isError, error } = useSettingsHistory(section);
   if (isLoading) return <p className="text-[11px] text-slate-500">Loading history…</p>;
+  if (isError) return <p role="alert" className="text-[11px] font-semibold text-rose-600">{apiErrorMessage(error)}</p>;
   if (!data?.length) return <p className="text-[11px] text-slate-500">No changes yet.</p>;
+  const isList = section === 'Geography'; // its entries say what changed in one sentence
   return (
     <ol data-testid={`settings-history-${section}`} className="space-y-2">
       {data.map((h) => (
         <li key={h.id} className="rounded-lg border border-[color:var(--glass-border)] p-2.5">
           <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-            Version {h.version} · {when(h.changedAt)} · {h.changedBy}
+            {isList ? '' : `Version ${h.version} · `}{when(h.changedAt)} · {h.changedBy}
           </p>
-          {h.reason && <p className="text-[11px] text-slate-600 dark:text-slate-400">Reason: {h.reason}</p>}
+          {h.reason && <p className="text-[11px] text-slate-600 dark:text-slate-400">{isList ? h.reason : `Reason: ${h.reason}`}</p>}
+          {h.changes?.length > 0 && <ChangeList section={section} changes={h.changes} />}
           {h.effect && <p data-testid="settings-history-effect" className="text-[11px] text-slate-700 dark:text-slate-300">Effect: {h.effect}</p>}
-          {h.changes?.length > 0 && <ChangeList changes={h.changes} />}
         </li>
       ))}
     </ol>
@@ -368,16 +381,16 @@ export default function SettingsSectionPanel({ section, title, description, icon
             {previewResult && (
               <div data-testid={`settings-preview-${section}`} className="rounded-xl border border-[color:var(--glass-border)] p-3 space-y-2 text-xs">
                 <p className="font-bold">{previewResult.valid ? 'Preview: nothing is saved yet.' : 'Preview: some values need correcting.'}</p>
-                {previewResult.valid && <ChangeList changes={previewResult.changes} />}
+                {previewResult.valid && <ChangeList section={section} changes={previewResult.changes} />}
                 {Object.entries(previewResult.counts || {}).map(([k, v]) => (
                   <p key={k} data-testid={`preview-count-${k}`}>
-                    {countLabels[k] || k}: <strong>{v}</strong>
+                    {countLabels[k] || words(k)}: <strong>{v}</strong>
                   </p>
                 ))}
                 {previewResult.samples?.length > 0 && (
                   <ul className="list-disc pl-5 text-[11px]">
                     {previewResult.samples.map((s, i) => (
-                      <li key={i}>{s.name || s.businessName || s.displayName || JSON.stringify(s)}{s.age != null ? ` (age ${s.age})` : ''}{s.from && s.to ? `: ${s.from} → ${s.to}` : ''}</li>
+                      <li key={i}>{s.name || s.businessName || s.displayName || JSON.stringify(s)}{s.age != null ? ` (age ${s.age})` : ''}{s.from && s.to ? `: ${words(s.from)} → ${words(s.to)}` : ''}</li>
                     ))}
                   </ul>
                 )}

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, History, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiErrorMessage } from '@/api/client';
 import * as geoApi from '@/api/geo.api';
 import { useGeoTree, DEFAULT_DISTRICT } from '@/hooks/useGeo';
 import { Chip } from '@/components/common/Chip';
+import { useQueryClient } from '@tanstack/react-query';
+import { HistoryPanel } from '@/components/settings/SettingsSectionPanel';
 
 // P9b-3: Admin Settings > Policies > Master lists. Districts are view only. DS and GN divisions can be added and renamed; a renamed
 // item shows its new name on every member record that uses it; an item that a member record uses cannot be deleted.
@@ -141,6 +143,13 @@ function AddRow({ noun, onAdd, disabled, testId }) {
 
 export default function MasterListsPanel() {
   const geo = useGeoTree();
+  const queryClient = useQueryClient();
+  const [showHistory, setShowHistory] = useState(false);
+  // After an add, rename or delete: the lists and the change history are read again.
+  const refresh = async () => {
+    queryClient.invalidateQueries({ queryKey: ['settings', 'Geography'] });
+    await geo.refresh();
+  };
   const [district, setDistrict] = useState(DEFAULT_DISTRICT);
   const [ds, setDs] = useState('');
 
@@ -191,19 +200,26 @@ export default function MasterListsPanel() {
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">DS divisions of {district} ({dsList.length})</h4>
           <ul className="mt-2 max-h-72 overflow-y-auto" data-testid="master-ds">
-            {dsList.map((s) => <Row key={s.id} item={s} kind="ds" onChanged={geo.refresh} />)}
+            {dsList.map((s) => <Row key={s.id} item={s} kind="ds" onChanged={refresh} />)}
           </ul>
-          <AddRow noun="DS division" testId="master-ds" onAdd={async (name) => { await geoApi.addDsDivision({ district, name }); toast.success(`'${name.trim()}' added under ${district}.`); await geo.refresh(); }} />
+          <AddRow noun="DS division" testId="master-ds" onAdd={async (name) => { await geoApi.addDsDivision({ district, name }); toast.success(`'${name.trim()}' added under ${district}.`); await refresh(); }} />
         </div>
 
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">GN divisions{ds ? ` of ${ds}` : ''} ({gnList.length})</h4>
           <ul className="mt-2 max-h-72 overflow-y-auto" data-testid="master-gn">
             {!ds && <li className="py-2 text-xs text-slate-500">Choose a DS division above.</li>}
-            {gnList.map((g) => <Row key={g.id} item={g} kind="gn" onChanged={geo.refresh} />)}
+            {gnList.map((g) => <Row key={g.id} item={g} kind="gn" onChanged={refresh} />)}
           </ul>
-          <AddRow noun="GN division" testId="master-gn" disabled={!ds} onAdd={async (name) => { await geoApi.addGnDivision({ district, dsDivision: ds, name }); toast.success(`'${name.trim()}' added under ${ds}.`); await geo.refresh(); }} />
+          <AddRow noun="GN division" testId="master-gn" disabled={!ds} onAdd={async (name) => { await geoApi.addGnDivision({ district, dsDivision: ds, name }); toast.success(`'${name.trim()}' added under ${ds}.`); await refresh(); }} />
         </div>
+      </div>
+
+      <div>
+        <button type="button" onClick={() => setShowHistory((v) => !v)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <History className="h-3.5 w-3.5" /> Change history
+        </button>
+        {showHistory && <div className="mt-3"><HistoryPanel section="Geography" /></div>}
       </div>
     </section>
   );

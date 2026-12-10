@@ -683,7 +683,7 @@ export default function WingEnrollmentForm({
                   <option value="">Select...</option>
                   <option value="Under 25">Under 25</option>
                   <option value="25-30">25-30</option>
-                  <option value={`31-${policy.youthMaxAge ?? 40}`}>{`31-${policy.youthMaxAge ?? 40}`}</option>
+                  {(policy.youthMaxAge ?? 40) >= 31 && <option value={`31-${policy.youthMaxAge ?? 40}`}>{`31-${policy.youthMaxAge ?? 40}`}</option>}
               </select>
             </label>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">

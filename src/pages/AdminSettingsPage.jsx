@@ -50,16 +50,18 @@ import {
   useFeeSettings,
   useUpdateFeeSettings,
   useDeleteFeeSchedule,
+  FEE_SETTINGS_KEY,
 } from '@/hooks/useAdminSettings';
 import { setStoredAvatar } from '@/lib/auth';
 import {
   toggleFeeSchedule,
+  getBilledFees,
 } from '@/api/adminSettings.api';
 import { validateEmail, validateSriLankanPhone } from '@/lib/validation';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 import { useChamber } from '@/hooks/useChamber';
 import { useSettingsHistory } from '@/hooks/useSettings';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Chip, chipTone } from '@/components/common/Chip';
 import { askConfirm } from '@/components/common/AppDialog';
 
@@ -120,6 +122,7 @@ export default function AdminSettingsPage() {
   const [showFeeHistory, setShowFeeHistory] = useState(false);
   const [scheduleError, setScheduleError] = useState('');
   const deleteFeeScheduleMutation = useDeleteFeeSchedule();
+  const { data: billedFees } = useQuery({ queryKey: [...FEE_SETTINGS_KEY, 'billed'], queryFn: getBilledFees });
 
   const fileInputRef = useRef(null);
 
@@ -464,6 +467,9 @@ export default function AdminSettingsPage() {
   const otherYears = allSchedules.filter((s) => Number(s.year) !== Number(matrixYear));
   const categorySchedules = otherYears.filter((s) => s.feeGroup === 'Category' || !s.feeGroup);
   const clubSchedules = otherYears.filter((s) => s.feeGroup === 'Club');
+
+  // How many bills already exist for the fee being edited (they keep their amount); the wording comes from the API.
+  const billedNote = billedFees?.find((b) => b.category === scheduleModal.category && Number(b.year) === Number(scheduleModal.year))?.note;
 
   if (isLoading) {
     return (
@@ -1342,7 +1348,9 @@ export default function AdminSettingsPage() {
                   className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                 />
                 <span className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 block">
-                  Empty: from 1 January of the schedule year. Bills before this date show "No fee set".
+                  {scheduleModal.effectiveFrom
+                    ? `Effective from ${formatDate(scheduleModal.effectiveFrom)}. Bills before this date show "No fee set".`
+                    : 'Empty: from 1 January of the schedule year.'}
                 </span>
               </div>
 
@@ -1372,10 +1380,15 @@ export default function AdminSettingsPage() {
                   className="w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
                 />
                 <span data-testid="fee-impact" className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 block">
-                  Impact: the next bill for this category and year uses these amounts. Bills already issued do not change,
-                  and a fee that is already billed cannot be changed (BR-008).
+                  Impact: the next bill for this category and year uses these amounts. Bills already issued do not change.
                 </span>
               </div>
+
+              {billedNote && (
+                <p role="status" data-testid="fee-billed-note" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                  {billedNote}
+                </p>
+              )}
 
               {scheduleError && (
                 <p role="alert" data-testid="fee-error" className="text-xs text-red-600">{scheduleError}</p>

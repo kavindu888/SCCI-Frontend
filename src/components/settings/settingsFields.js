@@ -42,11 +42,11 @@ export const MEMBERSHIP_FIELDS = [
   { path: 'lifeMemberMinYears', label: 'Years of membership before Life Membership', type: 'number', min: 0, max: 50 },
   {
     path: 'sabaragamuwaDistricts',
-    label: 'Sabaragamuwa eligibility districts',
+    label: 'Districts counted as Sabaragamuwa (for the residence warning only)',
     type: 'multiselect',
     options: SRI_LANKA_DISTRICTS,
     wide: true,
-    help: 'Eligibility rule BR-016 (one year in Sabaragamuwa) counts an applicant from these districts. It is a warning only; it never blocks an application or an existing member.',
+    help: 'Applicants from other districts can still be registered. Only a warning is shown, nothing is blocked.',
   },
 ];
 
@@ -126,4 +126,32 @@ export const ALERT_FIELDS = [
   { path: 'showArrearsAlerts', label: 'Show arrears alerts on the dashboard', type: 'boolean' },
   { path: 'showYouthAgeOutAlerts', label: 'Show Youth Club age-out alerts on the dashboard', type: 'boolean' },
   { path: 'staleApplicationDays', label: 'Flag applications waiting longer than (days)', type: 'number', min: 1, max: 365 },
+];
+
+// Enterprise Scale thresholds.
+const SCALE_GROUPS = ['Manufacturing', 'Services', 'Trading'];
+const LIMIT_TIERS = [
+  ['micro', 'Micro'],
+  ['small', 'Small'],
+  ['medium', 'Medium'],
+  ['large', 'Large'],
+];
+const RULES = [
+  { value: 'HigherOf', label: 'Higher of the two: the larger tier of turnover and employees counts' },
+  { value: 'LowerOf', label: 'Lower of the two: the smaller tier of turnover and employees counts' },
+  { value: 'TurnoverPrevails', label: 'Turnover prevails: turnover decides; employees only when turnover is unknown' },
+];
+
+export const SCALE_FIELDS = [
+  { path: 'criteriaRule', label: 'Criteria rule', type: 'select', options: RULES, wide: true,
+    help: 'Each business gets a tier from its turnover and a tier from its employees; this rule decides which one counts.' },
+  { path: 'defaultGroup', label: 'Group for a sector not in the table', type: 'select', options: SCALE_GROUPS },
+  { path: 'toBeConfirmed', label: 'Values are the national SME framework defaults, to be confirmed by the chamber', type: 'boolean' },
+  ...SCALE_GROUPS.flatMap((g) => [
+    { heading: `${g}: upper limits per tier (above Large is Extra Large)` },
+    ...LIMIT_TIERS.flatMap(([key, label]) => [
+      { path: `thresholds.${g}.${key}.maxTurnoverMillions`, label: `${label}: turnover up to (LKR Mn)`, type: 'number', min: 0, step: 0.01 },
+      { path: `thresholds.${g}.${key}.maxEmployees`, label: `${label}: employees up to`, type: 'number', min: 1 },
+    ]),
+  ]),
 ];

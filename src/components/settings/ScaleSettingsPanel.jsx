@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BarChart3, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
+import { SCALE_FIELDS } from '@/components/settings/settingsFields';
 import { classifyScale, getScaleStatus } from '@/api/scale.api';
 import { apiErrorMessage } from '@/api/client';
 import { formatDateTime } from '@/lib/formatters';
@@ -11,31 +12,6 @@ import { formatDateTime } from '@/lib/formatters';
 // Edit -> Preview impact ("N businesses will change") -> Confirm; the recalculation then runs in the background.
 
 const GROUPS = ['Manufacturing', 'Services', 'Trading'];
-const LIMIT_TIERS = [
-  ['micro', 'Micro'],
-  ['small', 'Small'],
-  ['medium', 'Medium'],
-  ['large', 'Large'],
-];
-const RULES = [
-  { value: 'HigherOf', label: 'Higher of the two: the larger tier of turnover and employees counts' },
-  { value: 'LowerOf', label: 'Lower of the two: the smaller tier of turnover and employees counts' },
-  { value: 'TurnoverPrevails', label: 'Turnover prevails: turnover decides; employees only when turnover is unknown' },
-];
-
-const FIELDS = [
-  { path: 'criteriaRule', label: 'Criteria rule', type: 'select', options: RULES, wide: true,
-    help: 'Each business gets a tier from its turnover and a tier from its employees; this rule decides which one counts.' },
-  { path: 'defaultGroup', label: 'Group for a sector not in the table', type: 'select', options: GROUPS },
-  { path: 'toBeConfirmed', label: 'Values are the national SME framework defaults, to be confirmed by the chamber', type: 'boolean' },
-  ...GROUPS.flatMap((g) => [
-    { heading: `${g}: upper limits per tier (above Large is Extra Large)` },
-    ...LIMIT_TIERS.flatMap(([key, label]) => [
-      { path: `thresholds.${g}.${key}.maxTurnoverMillions`, label: `${label}: turnover up to (LKR Mn)`, type: 'number', min: 0, step: 0.01 },
-      { path: `thresholds.${g}.${key}.maxEmployees`, label: `${label}: employees up to`, type: 'number', min: 1 },
-    ]),
-  ]),
-];
 
 const inputClass =
   'w-full rounded-lg border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white';
@@ -143,7 +119,7 @@ export default function ScaleSettingsPanel() {
       title="Enterprise Scale"
       icon={BarChart3}
       description="Micro, Small, Medium, Large and Extra Large per sector group. The size of every business is generated from these rules; a manual size is never changed."
-      fields={FIELDS}
+      fields={SCALE_FIELDS}
       confirmAfterPreview
       countLabels={{ businessesWillChange: 'Businesses that will change size' }}
       warning={(v) => (v?.toBeConfirmed ? 'These are the national SME framework values, to be confirmed by the chamber.' : null)}

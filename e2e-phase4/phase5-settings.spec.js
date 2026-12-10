@@ -38,7 +38,7 @@ test('P5-1/7: Youth Club settings: inline error, preview, save with reason, last
     await panel.getByRole('button', { name: 'Preview impact' }).click();
     const preview = panel.getByTestId('settings-preview-YouthClub');
     await expect(preview).toContainText('Preview: nothing is saved yet.');
-    await expect(preview).toContainText(`maxAge: ${original.maxAge} → ${original.maxAge - 1}`);
+    await expect(preview).toContainText(`Maximum age: ${original.maxAge} → ${original.maxAge - 1}`);
     await expect(preview.getByTestId('preview-count-activeYouthMembers')).toBeVisible();
     expect((await api.get('/settings/YouthClub')).value.maxAge).toBe(original.maxAge);
 
@@ -51,7 +51,7 @@ test('P5-1/7: Youth Club settings: inline error, preview, save with reason, last
     await panel.getByRole('button', { name: 'Change history' }).click();
     const history = panel.getByTestId('settings-history-YouthClub');
     await expect(history.getByRole('listitem').first()).toContainText('Reason: E2E check');
-    await expect(history.getByRole('listitem').first()).toContainText(`maxAge: ${original.maxAge} → ${original.maxAge - 1}`);
+    await expect(history.getByRole('listitem').first()).toContainText(`Maximum age: ${original.maxAge} → ${original.maxAge - 1}`);
   } finally {
     const current = await api.get('/settings/YouthClub');
     await api.put('/settings/YouthClub', { value: original, reason: 'E2E: restore', version: current.version });

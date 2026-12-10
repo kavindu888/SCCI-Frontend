@@ -78,7 +78,8 @@ test('P5-7: fee matrix: inline API error, reason, last changed and change histor
   await page.getByRole('button', { name: 'Change history' }).click();
   const history = page.getByTestId('settings-history-Fees');
   await expect(history.locator('li').first()).toContainText('Reason: Fee e2e: new year');
-  await expect(history.locator('li').first()).toContainText(new RegExp(`Association ${year}\\.annualFee: \\(empty\\) → 1500(\\.0+)?`));
+  await expect(history.locator('li').first()).toContainText(`Trade Association & Guild · ${year} · Annual`);
+  await expect(history.locator('li').first()).toContainText('Subscription: not set → 1,500');
   // The one expected 400 is the rejected save above (shown inline); anything else is a real error.
   const expected400 = errors.findIndex((e) => e.includes('status of 400'));
   expect(expected400).toBeGreaterThanOrEqual(0);

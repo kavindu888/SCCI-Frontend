@@ -8,6 +8,9 @@ export const getFeeSettings = () => client.get('/admin/settings/fees').then((res
 
 export const updateFeeSettings = (payload) => client.put('/admin/settings/fees', payload).then((res) => res.data);
 
+/** [{ category, year, count, note }] of the fees that already have bills. */
+export const getBilledFees = () => client.get('/admin/settings/fees/billed').then((res) => res.data);
+
 export const toggleFeeSchedule = (category, year) =>
   client.patch(`/admin/settings/fees/schedule/${category}/${year}/toggle`).then((res) => res.data);
 

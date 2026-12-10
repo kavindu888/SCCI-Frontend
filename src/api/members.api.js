@@ -45,7 +45,7 @@ export const close = (memberId, closedDate, reason) =>
 // P5-3: reopening or renewing without a payment is an admin waiver (Admin only, reason required).
 export const reopen = (memberId, reason) => client.post(`/members/${memberId}/reopen`, { reason }).then((r) => r.data);
 
-export const renewMember = (memberId, validityYears = 1, reason) =>
+export const renewMember = (memberId, validityYears, reason) =>
   client.post(`/members/${memberId}/renew`, { validityYears, reason }).then((r) => r.data);
 
 // P5-3: lifecycle engine.
