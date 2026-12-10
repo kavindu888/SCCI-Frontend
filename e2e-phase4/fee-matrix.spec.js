@@ -134,7 +134,7 @@ test('FEES-4: Life Membership: request, warning and reason for too few years, gr
   await expect(card).toContainText('Life Member. No yearly fee.');
   await expect(card.getByTestId('life-history')).toContainText('Founding member, paper records seen', { ignoreCase: true });
   const after = (await api.get(`/participants/${young.participantId}`)).member;
-  const bills = after.payments.filter((b) => b.paymentType === 'LifeMemberEntranceFee');
+  const bills = after.payments.filter((b) => (b.type ?? b.paymentType) === 'LifeMemberEntranceFee');
   expect(bills).toHaveLength(1);
   expect(Number(bills[0].amount)).toBe(25000);
 
