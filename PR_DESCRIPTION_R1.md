@@ -1,20 +1,47 @@
-# Release 1: DEV_SD -> main (frontend (SCCI-Frontend))
+# Release 1: DEV_SD -> main (frontend)
 
-Use for the single PR `DEV_SD` -> `main`. `DEV_SD` is fast-forwarded to `feature/bulk-member-sheet` (tag `r1-synced-final`) first; nobody else pushed to `DEV_SD`, so it contains everything.
+One pull request `DEV_SD` -> `main` in each repository. **Merge and deploy the backend first, then the frontend.**
+Merging the backend into `main` deploys to production.
 
 ## Scope
-* All Release 1 work (phases 4 to 9): approval flow (Intake, Submit, Committee, Board, Approved) with SCCI-A / SCCI-M numbering, size engine, Admin-only actions, settings, geo master lists, scale, existing paper-file members.
-* **Reports redesign:** one Print / Export dialog for all reports, PDF with live preview (pdf.js), Excel export. New packages: exceljs 4.4.0 (MIT), pdfjs-dist 6.5.438 (Apache-2.0), fonts OFL; lazy-loaded.
-* **Security review:** `SECURITY_REVIEW_R1.md` (backend) and `SECURITY_REVIEW_R1_FRONTEND.md`: 0 Critical, 0 High; 9 Medium and 11 Low fixed; open items listed, none blocks. New section "DEV_SD and bulk member sheet" (zip-bomb and row caps fixed).
-* **Bulk member sheet** (Associate / Corporate registrations): upload, replace, delete, download and preview of the details sheet (.xlsx .csv .pdf .png .jpg .jpeg, 10 MB, magic-byte check, template header check with warning, GUID file names, audit events). Backend + frontend card in the intake steps.
+* **Membership workflow:** intake, submit, Committee, Board, approved; SCCI-A and SCCI-M numbers; lifecycle (grace, arrears,
+  deactivation); existing paper-file members; family and handover links; district / DS / GN lists; business scale engine.
+* **Admin Settings that take effect:** chamber info, signatories, policies, scale, fee matrix, with change history.
+* **Reports:** one Print / Export dialog, PDF with live preview, Excel. New packages: exceljs 4.4.0 (MIT),
+  pdfjs-dist 6.5.438 (Apache-2.0), fonts OFL; loaded only when needed.
+* **Bulk member sheet:** upload, replace, preview and download of the registration details sheet (10 MB, content checked).
+* **Security review:** 0 Critical, 0 High; Medium and Low findings fixed (`SECURITY_REVIEW_R1.md`).
 
-## What came in from DEV_SD
-Nothing: `DEV_SD` equals `main` (backend fef7412, frontend 912cce3) and is already contained in the branch. No files, migrations, endpoints, packages or settings arrived. Details: `LATEST_BRANCH_SYNC_R1.md`.
+## Behaviour to know
+* Fee schedules can be edited at any time. Issued bills keep their amount; new bills use the new one. A fee row with issued
+  bills can be edited or deactivated, not deleted.
+* The one-year residence rule (BR-016) is a warning only; it never blocks.
+* The fee "tenure" (Annual, Monthly, Quarterly) is stored and shown; billing charges the subscription once a year.
+* **Everybody is signed out once at release** (tokens carry a password stamp).
 
-## Deploy notes (backend first, then frontend)
-1. **Backend:** **15 new migrations** (`main` has 2, the release 17; the last is `RegistrationDocuments`). They **apply automatically at start-up**, after the deploy script's backup; no manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`. After the deploy, check the `[Database] Applied` log line, 17 rows in `__EFMigrationsHistory` and `/health` (backend `RELEASE_R1_DEPLOY_CHECKLIST.md`, section 2).
-2. **Persistent uploads volume:** `Storage__UploadsPath=/data/uploads` (set in the image); compose binds `/opt/scci/uploads/prod`; create it owned by UID 1654, mode 700; add it to the 3-2-1 backup; do a restore test (section 13 of `RELEASE_R1_DEPLOY_CHECKLIST.md`).
-3. Set `Jwt__ExpireMinutes=480`. First admin only from `SCCI_ADMIN_USER` / `SCCI_ADMIN_PASSWORD`.
-4. **Everybody is signed out once at release** (tokens carry a password stamp).
-5. **Frontend** after the backend: build with `VITE_API_BASE_URL` set to the API URL.
-6. Nothing seeds data in Production (`PRODUCTION_DATA_HYGIENE_R1.md`).
+## Deploy notes
+1. **Migrations:** `main` has 2, this release has 17 (15 new, all additive). They **apply automatically at start-up**, after the
+   deploy script's backup. No manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`.
+2. **Server files:** copy the new `deploy/docker-compose.yml` to `/opt/scci/prod` (it adds the uploads volume).
+3. **Uploads:** create `/opt/scci/uploads/prod`, owner UID 1654, mode 700, **before** the deploy (`docs/SERVER-SETUP.md`).
+   It is mounted at `/data/uploads`. Back it up with the database (3-2-1).
+4. **Server `.env`:** every name in `deploy/.env.example`; recommended `Jwt__ExpireMinutes=480`. The first administrator comes
+   only from `SCCI_ADMIN_USER` / `SCCI_ADMIN_PASSWORD`; remove them after the first sign-in.
+5. **Frontend (office VPS):** build with `VITE_API_BASE_URL` (ends in `/api`), copy `dist/` to the web root, SPA fallback to
+   `index.html`, HTTPS, and the security headers in the web server config (checklist, section 5).
+6. Nothing seeds demo data in Production.
+
+Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness evidence: `PR_READY_R1.md` (backend).
+
+## Verification (2026-12-10, tag `r1-pr-ready`)
+| Check | Result |
+|---|---|
+| Backend build, Debug and Release | 0 errors |
+| Backend tests | 423 passed, 0 failed |
+| Frontend build with lint | Passed |
+| Browser tests (full Playwright suite) | 169 passed, 0 failed; 2 skipped by design, of which the security-header test passed separately against the built app |
+| Production start, empty database | 17 migrations applied, `/health` ok, forced password change works |
+| Upgrade of a `main` database with rows | 2 to 17 migrations, existing rows unchanged |
+| Merge into `main` | No conflicts |
+
+Not verified: a Docker image build, and the GitHub workflow itself (this pull request is its first run, on Linux).
