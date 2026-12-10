@@ -31,3 +31,6 @@ playwright-report
 !.env.example
 !.env.demo
 qa-screenshots/
+
+# Stray double-extension image exports; originals live outside the repository
+*.jpg.jpg
