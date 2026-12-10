@@ -285,13 +285,19 @@ export function AuditLogGroups({ steps }) {
 
 // ---- Eligibility ------------------------------------------------------------------------------------------------
 
+const blocks = (c) => !c.passed && c.blocking !== false;
+
 export function EligibilityChecklist({ checks, compact = false }) {
   if (!checks?.length) return null;
-  const failing = checks.filter((c) => !c.passed).length;
+  // A rule with blocking = false is a warning: it is shown, and nothing is blocked.
+  const rules = checks.filter((c) => c.blocking !== false).length;
+  const failing = checks.filter(blocks).length;
+  const warnings = checks.filter((c) => !c.passed && c.blocking === false).length;
   return (
     <div data-testid="eligibility-checks" className="space-y-2">
       <p className={cn('text-sm font-medium', failing ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300')}>
-        {failing ? `${failing} of ${checks.length} eligibility rules not met.` : 'All eligibility rules are met.'}
+        {failing ? `${failing} of ${rules} eligibility rules not met.` : 'All eligibility rules are met.'}
+        {warnings > 0 && <span className="text-amber-800 dark:text-amber-300"> {warnings} warning (nothing is blocked).</span>}
       </p>
       <ul className={cn('grid gap-2', !compact && 'md:grid-cols-2')}>
         {checks.map((c) => (
@@ -360,7 +366,7 @@ export function SubmitForReview({ application, onSubmitted }) {
   if (!can(P.Submit)) return null;
 
   const checks = application.eligibilityChecks ?? [];
-  const failing = (failures ?? checks.filter((c) => !c.passed)).length > 0;
+  const failing = (failures ?? checks.filter(blocks)).length > 0;
   const resubmit = normalizeStatus(application.status) === 'NeedsMoreInformation';
   const needsOverride = failing && isAdmin();
   const blocked = failing && !isAdmin();
@@ -418,7 +424,7 @@ export function DecisionForm({ application, stage, onDone }) {
     },
   });
 
-  const checksFailing = (failures ?? (application.eligibilityChecks ?? []).filter((c) => !c.passed)).length > 0;
+  const checksFailing = (failures ?? (application.eligibilityChecks ?? []).filter(blocks)).length > 0;
   const showOverride = decision === 'Approved' && checksFailing && isAdmin();
   const reasonRequired = decision !== 'Approved';
   const canSave = (!reasonRequired || reason.trim()) && (!showOverride || overrideReason.trim());

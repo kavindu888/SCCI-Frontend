@@ -58,7 +58,7 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
 
   const summary = page.getByTestId('approved-summary').first();
   await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
-  // The configured fee (10,000 + 4,000 unless this year was already billed, e.g. by seed-demo: BR-008).
+  // The configured fee (read from the fee schedule).
   const fees = await api.get('/admin/settings/fees');
   const fee = (fees.schedules ?? fees.feeSchedules ?? fees).find((s) => s.category === 'Corporate' && s.year === YEAR);
   const bill = (Number(fee.entranceFee) + Number(fee.annualFee)).toLocaleString('en-US', { minimumFractionDigits: 2 });
@@ -84,7 +84,7 @@ test('P4-3: failing rules block submit; an admin override needs a reason and is 
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
 
   const checks = page.getByTestId('eligibility-checks');
-  await expect(checks).toContainText('4 of 4 eligibility rules not met.');
+  await expect(checks).toContainText('3 of 3 eligibility rules not met. 1 warning (nothing is blocked).');
   for (const t of ['Proposer', 'Three reasons for joining', 'One year in Sabaragamuwa', 'Required documents']) {
     await expect(checks).toContainText(t);
   }
