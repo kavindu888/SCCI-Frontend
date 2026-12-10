@@ -12,7 +12,7 @@ test.beforeAll(async ({ playwright }) => {
   api = apiClient(request, token);
 });
 
-test('P8-0: New Intake "Fees on approval" follows the selected category (3 states)', async ({ page }) => {
+test('P8-0: New Intake "Fees on approval" shows the fees of the category', async ({ page }) => {
   const errors = await openAs(page, token);
   await setFee(api, 'IndividualNormal', 5000, 2500);
   const p = await api.post('/participants/individuals', { displayName: `P8 Fee ${Date.now()}`, nic: randomNic(), mobile: '0771234567', district: 'Ratnapura' });
@@ -25,12 +25,7 @@ test('P8-0: New Intake "Fees on approval" follows the selected category (3 state
   await page.goto('/intake/new');
   const fees = page.getByTestId('rail-fees');
 
-  // State 1: no category yet.
-  await expect(fees).toContainText('Select a membership category to see the fees.');
-
-  // State 2: the category shows the entrance and yearly fee at once.
-  await page.getByRole('combobox', { name: 'Membership category' }).click();
-  await page.getByRole('option', { name: 'Individual', exact: true }).click();
+  // An Individual has one category, so its entrance and yearly fee show at once.
   await expect(fees.getByTestId('fee-entrance')).toBeVisible();
   await expect(fees.getByTestId('fee-annual')).toBeVisible();
   expectNoConsoleErrors(errors);

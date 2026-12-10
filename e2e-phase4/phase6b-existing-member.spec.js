@@ -100,7 +100,7 @@ test('P6b-1..4: three existing members (General, Corporate, Association) appear 
   await expect(page.getByTestId('intake-applicant')).toContainText(corporate, { ignoreCase: true });
   ids[corporate] = await wizardParticipantId(page);
   await throughBusinessAndWings(page);
-  await membershipStep(page, { since: '2010-01-20', category: 'Corporate Enterprise', validUntil: daysFromNow(200) });
+  await membershipStep(page, { since: '2010-01-20', category: 'Corporate', validUntil: daysFromNow(200) });
   await page.getByRole('button', { name: 'Save as existing member' }).click();
   await expect(page.getByTestId('existing-saved')).toBeVisible();
   await expect(page.getByTestId('existing-member-no')).toHaveText(/^SCCI-M-2010-\d{4}$/);

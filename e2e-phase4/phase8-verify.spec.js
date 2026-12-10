@@ -144,7 +144,7 @@ test('P8b-3b: Dashboard refresh follows approve, reject, deactivate, reactivate,
   expectNoConsoleErrors(errors);
 });
 
-test('P8b-3c: warnings: renewal horizon, urgent action, youth age-out; fee not configured; Active and Deactivated lists show every seeded state', async ({ page }) => {
+test('P8b-3c: warnings: renewal horizon, urgent action, youth age-out; priced approval; Active and Deactivated lists show every seeded state', async ({ page }) => {
   const errors = await openAs(page, token);
   const a = await analytics();
   expect(a.alerts.expiring.length).toBeGreaterThan(0); // a member whose renewal is due within the horizon
@@ -161,16 +161,13 @@ test('P8b-3c: warnings: renewal horizon, urgent action, youth age-out; fee not c
   await expect(tab.getByTestId('alert-pending-deactivation').getByTestId('count')).toHaveText(String(a.alerts.pendingDeactivation));
   await expect(tab.getByTestId('alert-age-out').getByTestId('count')).toHaveText(String(a.alerts.ageOut.length));
 
-  // "Fee not configured": the unpriced association has no fee for its category; Admin sees the warning on its application.
+  // Every category has a fee, so a Board approval raises no "Fee not configured" warning.
   const people = await allParticipants();
-  const unpriced = people.find((p) => p.displayName === 'Demo Unpriced Association');
-  expect(unpriced).toBeTruthy();
-  const appId = unpriced.pendingApplication.id;
-  // The warning is raised when the Board approves (fee 0, flagged) and stays on the application.
+  const waiting = people.find((p) => p.displayName === 'Demo Unpriced Association');
+  expect(waiting).toBeTruthy();
+  const appId = waiting.pendingApplication.id;
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Board', decision: 'Approved', meetingNo: 'M-8', overrideReason: 'P8b verify' });
-  expect((await api.get(`/membership-applications/${appId}`)).feeNotConfigured).toBe(true);
-  await page.goto(`/applications/${appId}`);
-  await expect(page.getByText(/Fee not configured/i).first()).toBeVisible();
+  expect((await api.get(`/membership-applications/${appId}`)).feeNotConfigured).toBeFalsy();
 
   // The Active and Deactivated lists: every seeded state appears under the right list (statuses come from the one member record).
   const members = people.map((p) => ({ name: p.displayName, status: p.member?.status, role: p.member?.role })).filter((m) => m.role === 'Member');

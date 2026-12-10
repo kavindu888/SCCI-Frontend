@@ -132,7 +132,7 @@ const ADMIN_TABS = [
   ['security', 'Password & Security Hub'],
   ['metadata', 'Chamber Institutional Info'],
   ['signatories', 'Signatures & Chamber Seal'],
-  ['fees', 'Category & Club Fee Matrix'],
+  ['fees', 'Fee Matrix'],
   ['scale', 'Enterprise Scale Thresholds'],
   ['policy', 'Policies & DB Maintenance'],
   ['users', 'User Accounts & Roles'],
