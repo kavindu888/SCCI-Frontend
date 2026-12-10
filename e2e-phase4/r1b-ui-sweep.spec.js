@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { apiClient, login, randomNic } from './helpers.js';
+import { apiClient, login, randomNic, setDate } from './helpers';
 
 // R1 final verification B, task 4. The screens touched by the fix pass in light and dark at 390, 768 and 1366 px wide
 // (qa-screenshots/r1b-<theme>-<viewport>/NN-screen.png, not committed): intake (Step 1 to 5, both modes), participant
@@ -57,11 +57,11 @@ function screens() {
     await page.getByLabel('Full name').fill(`Sweep Person ${Date.now().toString().slice(-6)}`);
     await page.getByLabel('NIC / Identification').fill(randomNic());
     await pickOpt(page, 'Gender', 'Male');
-    await page.getByLabel(/^Date of birth/).fill('1990-01-01');
+    await setDate(page.getByLabel(/^Date of birth/), '1990-01-01');
     await page.getByLabel('Mobile number').fill('0771234567');
     await page.getByLabel('Email address').fill(`sweep${Date.now().toString().slice(-7)}@example.lk`);
     await pickOpt(page, 'District', 'Ratnapura');
-    if (existing) await page.getByLabel('Member since (date joined)').fill('2010-01-01');
+    if (existing) await setDate(page.getByLabel('Member since (date joined)'), '2010-01-01');
     await page.getByRole('button', { name: 'Register General Member' }).last().click();
     await expect(page.getByText('Step 2 of 5')).toBeVisible();
     if (step === 2) return;

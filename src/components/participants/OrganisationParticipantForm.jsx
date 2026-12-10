@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import { useEffect, useState, useRef } from 'react';
 import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -80,7 +81,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
 
   const legalStatus = form.watch('legalStatus');
   const showAssociationType = isAssociation || ASSOCIATION_LEGAL_STATUSES.includes(legalStatus);
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayIso();
 
   useEffect(() => {
     if (!showAssociationType) form.setValue('associationType', '');

@@ -6,8 +6,7 @@ import {
   login,
   openAs,
   pdfPages,
-  reportReady,
-} from "./helpers.js";
+  reportReady, setDate } from './helpers';
 
 // P6-7..P6-12: every Dashboard tab shows the numbers of GET /api/dashboard/analytics (one metrics service), the
 // totals agree, and each tab has loading, empty and error states. Run on the throwaway database after
@@ -155,8 +154,8 @@ test("P6-7: Date-Range Audit Report uses the chosen range, real numbers, the cha
     const year = new Date().getFullYear();
     const start = `${year}-01-01`;
     const end = new Date().toISOString().slice(0, 10);
-    await dialog.getByTestId("report-start").fill(start);
-    await dialog.getByTestId("report-end").fill(end);
+    await setDate(dialog.getByTestId("report-start"), start);
+    await setDate(dialog.getByTestId("report-end"), end);
     await reportReady(page);
     const r = await api.get(
       `/dashboard/historical-report?startDate=${start}&endDate=${end}`,
@@ -187,8 +186,8 @@ test("P6-7: Date-Range Audit Report uses the chosen range, real numbers, the cha
 
     // A reversed range is refused before any request.
     await dialog.getByTestId("report-format-pdf").check();
-    await dialog.getByTestId("report-start").fill(end);
-    await dialog.getByTestId("report-end").fill(start);
+    await setDate(dialog.getByTestId("report-start"), end);
+    await setDate(dialog.getByTestId("report-end"), start);
     await expect(dialog.getByText("The start date must be on or before the end date.")).toBeVisible();
     await expect(dialog.getByTestId("report-download")).toBeDisabled();
     expectNoConsoleErrors(errors);

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR } from './helpers.js';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate } from './helpers';
 
 // R1 final verification, part B, task 1. Youth Business Club and Life Member through the FULL intake, in both modes
 // (New application, Existing member): Step 1 form, Step 3 wing enrolment through the form, Step 4/5, then the saved
@@ -37,11 +37,11 @@ async function step1(page, { name, age, gender = 'Male', joined }) {
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await pick(page, 'Gender', gender);
-  await page.getByLabel(/^Date of birth/).fill(dobForAge(age));
+  await setDate(page.getByLabel(/^Date of birth/), dobForAge(age));
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`wing${Date.now().toString().slice(-7)}@example.lk`);
   await pick(page, 'District', 'Ratnapura');
-  if (joined) await page.getByLabel('Member since (date joined)').fill(joined);
+  if (joined) await setDate(page.getByLabel('Member since (date joined)'), joined);
   await page.getByRole('button', { name: 'Register General Member' }).last().click();
   await expect(page.getByTestId('intake-applicant')).toContainText(name, { ignoreCase: true });
   return wizardId(page);

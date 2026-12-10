@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { humanize } from '@/lib/formatters';
 import { useSettings } from '@/hooks/useSettings';
+import DatePicker from '@/components/common/DatePicker';
 
 const CATEGORY_METADATA = {
   IndividualNormal: {
@@ -819,8 +820,7 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Last Annual General Meeting (AGM) Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={values.lastAgmDate ?? ''}
                 onChange={(e) => handleFieldChange('lastAgmDate', e.target.value)}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"

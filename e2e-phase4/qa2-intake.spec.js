@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR } from './helpers.js';
+import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR, setDate } from './helpers';
 
 // QA part 2, section B. New Intake in BOTH modes (New application and Existing member) for every category.
 // Step 1 is filled through the real form with EVERY field (optional ones too); businesses, representatives, wings and
@@ -99,7 +99,7 @@ async function individualStep1(page, E, geoNames) {
   await page.getByLabel('NIC / Identification').fill(E.nic);
   await pickCombobox(page, 'Gender', E.gender);
   await pickCombobox(page, 'Marital status', 'Married');
-  await page.getByLabel(/^Date of birth/).fill(E.dob);
+  await setDate(page.getByLabel(/^Date of birth/), E.dob);
   await page.getByLabel('Spouse full name').fill(E.spouse);
   await page.getByLabel('Spouse contact no.').fill(E.spouseContact);
   await page.getByLabel('Mobile number').fill(E.mobile);
@@ -122,7 +122,7 @@ async function individualStep1(page, E, geoNames) {
   await page.getByLabel('Communication language').selectOption('Sinhala');
   await page.getByLabel('Communication method').selectOption('WhatsApp');
   await page.getByLabel('Member picture').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
-  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await setDate(joined, '2004-05-10'); }
   await page.getByRole('button', { name: 'Register General Member' }).click();
 }
 
@@ -133,7 +133,7 @@ async function organisationStep1(page, E, geoNames, association) {
   await page.getByLabel(association ? 'Registered Association / Legal Name' : 'Registered Corporate / Legal Name').fill(E.legalName);
   await page.getByLabel('Alternate Trading Name / Brand (Optional)').fill(E.brand);
   if (!association) await pickCombobox(page, 'Legal Status', 'Private Limited');
-  await page.getByLabel(/^Incorporation \/ Reg\. date/).fill(E.incorporated);
+  await setDate(page.getByLabel(/^Incorporation \/ Reg\. date/), E.incorporated);
   await page.getByLabel('Official Mobile / Contact').fill(E.mobile);
   await page.getByLabel('Telephone', { exact: true }).fill(E.telephone);
   await page.getByLabel('WhatsApp / Viber').fill(E.whatsapp);
@@ -157,7 +157,7 @@ async function organisationStep1(page, E, geoNames, association) {
   E.tick1 = await ticks(page, 'Entrepreneur categories');
   await page.getByLabel('Communication language').selectOption('English');
   await page.getByLabel('Expected benefits from the Chamber').fill(E.benefits);
-  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await setDate(joined, '2004-05-10'); }
   await page.getByRole('button', { name: association ? 'Register Association' : 'Register Corporate / Corporation' }).click();
 }
 
@@ -250,7 +250,7 @@ async function runCategory(page, cat, mode) {
     await page.getByRole('button', { name: /^(Continue|Skip this step)$/ }).click();
     await expect(page.getByText('Step 4 of 5')).toBeVisible();
     memberSince = '2004-07-09'; validUntil = daysFromNow(150);
-    await page.getByLabel('Member since (required)').fill(memberSince);
+    await setDate(page.getByLabel('Member since (required)'), memberSince);
     await page.getByLabel('Membership category (required)').selectOption(cat.key);
     await page.getByLabel('Valid until (optional)').fill(validUntil);
     await page.getByLabel('Old paper member number (optional)').fill(oldNo);

@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import { useState } from 'react';
 import {
   Award,
@@ -58,7 +59,7 @@ export default function MembershipCertificateModal({
   const joinDate =
     certData?.memberDetails?.joinDate ||
     participant.member?.joinDate ||
-    new Date().toISOString().split('T')[0];
+    todayIso();
   const category =
     certData?.memberDetails?.category ||
     participant.member?.category ||

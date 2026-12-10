@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import { useState } from 'react';
 
 import { Award, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Edit3, Heart, Sparkles, Trash2, Users, X, Zap } from 'lucide-react';
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useSettings } from '@/hooks/useSettings';
 import { askConfirm } from '@/components/common/AppDialog';
 import { Chip, chipTone, wingLabel } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 const WING_DEFINITIONS = [
   {
@@ -101,7 +103,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
       feeAmount: existing.wingFeeAmount !== undefined ? String(existing.wingFeeAmount) : '',
       feeStatus: existing.wingFeeStatus || 'Paid',
       receiptNo: existing.wingFeeReceiptNo || '',
-      paymentDate: existing.wingFeePaymentDate || new Date().toISOString().split('T')[0],
+      paymentDate: existing.wingFeePaymentDate || todayIso(),
     });
     setRecordingPaymentWing(wingId);
   };
@@ -116,7 +118,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
         wingFeeAmount: paymentForm.feeAmount !== '' ? Number(paymentForm.feeAmount) : 0,
         wingFeeStatus: paymentForm.feeStatus,
         wingFeeReceiptNo: paymentForm.receiptNo.trim(),
-        wingFeePaymentDate: paymentForm.paymentDate || new Date().toISOString().split('T')[0],
+        wingFeePaymentDate: paymentForm.paymentDate || todayIso(),
       },
     });
   };
@@ -498,8 +500,7 @@ export default function SpecialWingsManager({ participant, onEnrolled }) {
                     <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                       Payment Date
                     </label>
-                    <input
-                      type="date"
+                    <DatePicker
                       value={paymentForm.paymentDate}
                       onChange={(e) => setPaymentForm((p) => ({ ...p, paymentDate: e.target.value }))}
                       className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"

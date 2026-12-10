@@ -3,6 +3,7 @@ import { X, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateJobPosting, useUpdateJobPosting } from '@/hooks/useJobBank';
+import DatePicker from '@/components/common/DatePicker';
 
 const SECTORS = [
   'Gems & Jewellery',
@@ -200,8 +201,7 @@ export default function JobPostingForm({ posting, onClose }) {
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Closing Date <span className="text-red-500">*</span>
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={formData.closingDate}
                 onChange={(e) => setFormData({ ...formData, closingDate: e.target.value })}

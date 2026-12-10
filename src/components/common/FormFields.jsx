@@ -1,5 +1,6 @@
 import { Controller } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
+import DatePicker from '@/components/common/DatePicker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -242,9 +243,11 @@ export function TextField({
     onBlur?.(e);
   };
 
+  const Control = type === 'date' ? DatePicker : Input;
+
   return (
     <Field label={label} name={name} required={required} action={action} error={form.formState.errors[name]?.message}>
-      <Input
+      <Control
         id={name}
         type={type}
         min={effectiveMin}

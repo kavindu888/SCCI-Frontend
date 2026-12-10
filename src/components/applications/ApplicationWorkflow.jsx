@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { eligibilityFailures, normalizeStatus } from '@/lib/applicationStatus';
 import { Section } from './DecisionSections';
 import { chipTone } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 const P = PERMISSIONS.Application;
 
@@ -492,7 +493,7 @@ export function DecisionForm({ application, stage, onDone }) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${idp}-date`}>Meeting date</Label>
-          <Input id={`${idp}-date`} type="date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
+          <DatePicker id={`${idp}-date`} value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
         </div>
       </div>
 

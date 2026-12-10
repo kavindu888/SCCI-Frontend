@@ -5,6 +5,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateConsultationAssignment, useUpdateConsultationAssignment } from '@/hooks/useConsultationAssignments';
 import { todayDateOnly } from '@/lib/formatters';
 import { Plus, Trash2, CheckCircle2, Stethoscope } from 'lucide-react';
+import DatePicker from '@/components/common/DatePicker';
 
 const ASSIGNMENT_TYPES = [
   { value: 'BusinessDiagnostic', label: 'Holistic 16-Area Business Health Diagnostic' },
@@ -427,8 +428,7 @@ export default function ConsultationAssignmentForm({ initialData = null, onSucce
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Start Date *
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={formData.startDate}
                 onChange={(e) => handleChange('startDate', e.target.value)}
@@ -645,8 +645,7 @@ export default function ConsultationAssignmentForm({ initialData = null, onSucce
                 >
                   <div className="md:col-span-2">
                     <label className="text-[11px] font-medium text-slate-500">Date</label>
-                    <input
-                      type="date"
+                    <DatePicker
                       value={act.activityDate}
                       onChange={(e) => updateActivity(idx, 'activityDate', e.target.value)}
                       className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -843,8 +842,7 @@ export default function ConsultationAssignmentForm({ initialData = null, onSucce
                   </div>
                   <div className="md:col-span-2">
                     <label className="text-[11px] font-medium text-slate-500">Target Date</label>
-                    <input
-                      type="date"
+                    <DatePicker
                       value={f.targetDate}
                       onChange={(e) => updateFollowUp(idx, 'targetDate', e.target.value)}
                       className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -955,8 +953,7 @@ export default function ConsultationAssignmentForm({ initialData = null, onSucce
                   onChange={(e) => handleChange('preparedByName', e.target.value)}
                   className="mt-2 w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.preparedByDate}
                   onChange={(e) => handleChange('preparedByDate', e.target.value)}
                   className="mt-1.5 w-full px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -972,8 +969,7 @@ export default function ConsultationAssignmentForm({ initialData = null, onSucce
                   onChange={(e) => handleChange('reviewedByName', e.target.value)}
                   className="mt-2 w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.reviewedByDate}
                   onChange={(e) => handleChange('reviewedByDate', e.target.value)}
                   className="mt-1.5 w-full px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -989,8 +985,7 @@ export default function ConsultationAssignmentForm({ initialData = null, onSucce
                   onChange={(e) => handleChange('approvedByName', e.target.value)}
                   className="mt-2 w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.approvedByDate}
                   onChange={(e) => handleChange('approvedByDate', e.target.value)}
                   className="mt-1.5 w-full px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"

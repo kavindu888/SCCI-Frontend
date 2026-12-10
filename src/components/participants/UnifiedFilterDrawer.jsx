@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useGeoTree } from '@/hooks/useGeo';
 import { cn } from '@/lib/utils';
 import { CATEGORY_LABELS } from '@/lib/enums';
+import DatePicker from '@/components/common/DatePicker';
 
 export const INITIAL_FILTERS = {
   type: 'All', // 'All' | 'Individual' | 'Organisation' | 'Association'
@@ -368,8 +369,7 @@ export default function UnifiedFilterDrawer({
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px] font-medium text-slate-500">
                   From
-                  <input
-                    type="date"
+                  <DatePicker
                     aria-label="Registered from"
                     data-testid="filter-date-from"
                     value={draft.registeredFrom}
@@ -379,8 +379,7 @@ export default function UnifiedFilterDrawer({
                 </label>
                 <label className="text-[11px] font-medium text-slate-500">
                   To
-                  <input
-                    type="date"
+                  <DatePicker
                     aria-label="Registered to"
                     data-testid="filter-date-to"
                     value={draft.registeredTo}

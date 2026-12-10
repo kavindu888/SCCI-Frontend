@@ -22,6 +22,7 @@ import { registrationValue } from '@/lib/codes';
 import { askConfirm } from '@/components/common/AppDialog';
 import { REGISTRATION_TYPES } from '@/lib/clientForm';
 import { Chip } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 function EditBusinessDialog({ participantId, profile }) {
   const [open, setOpen] = useState(false);
@@ -266,8 +267,7 @@ function EditBusinessDialog({ participantId, profile }) {
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Registration Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 name="registrationDate"
                 value={formData.registrationDate}
                 onChange={handleChange}
@@ -279,8 +279,7 @@ function EditBusinessDialog({ participantId, profile }) {
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Establishment Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 name="establishmentDate"
                 value={formData.establishmentDate}
                 onChange={handleChange}

@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
@@ -26,7 +27,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
   const [formData, setFormData] = useState({
     // Membership Category selection
     category: 'IndividualNormal',
-    joinDate: new Date().toISOString().split('T')[0],
+    joinDate: todayIso(),
     validityPeriodYears: 1,
 
     // Personal details (Auto-filled from existing profile)
@@ -60,7 +61,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
     if (participant && isOpen) {
       setFormData({
         category: 'IndividualNormal',
-        joinDate: new Date().toISOString().split('T')[0],
+        joinDate: todayIso(),
         validityPeriodYears: 1,
         displayName: participant.displayName || '',
         nic: ind?.nic || '',

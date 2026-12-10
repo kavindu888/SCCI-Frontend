@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
 
 // P9b: district / DS division / GN division dependent dropdowns, add a missing division on the spot (Admin), Edit Profile,
 // Existing-member entry and Admin Settings > Master lists. Light and dark.
@@ -26,7 +26,7 @@ async function fillGeneral(page, name) {
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await page.getByRole('combobox', { name: 'Gender' }).click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
-  await page.getByLabel(/^Date of birth/).fill('1980-04-12');
+  await setDate(page.getByLabel(/^Date of birth/), '1980-04-12');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`geo${stamp()}@example.lk`);
 }
@@ -133,7 +133,7 @@ test('P9b: Existing-member entry uses the same dropdowns (default Ratnapura, ano
   await page.getByTestId('geo-ds-add-save').click();
   await expect(trigger(page, 'ds')).toContainText(ds, { ignoreCase: true });
   await fillGeneral(page, `Geo Existing ${stamp()}`);
-  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await joined.fill('2004-05-10'); }
+  { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await setDate(joined, '2004-05-10'); }
   await page.getByRole('button', { name: 'Register General Member' }).click();
   await expect(page.getByTestId('intake-applicant')).toBeVisible();
   expectNoConsoleErrors(errors);

@@ -5,6 +5,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateChamberService, useUpdateChamberService } from '@/hooks/useChamberServices';
 import { todayDateOnly } from '@/lib/formatters';
 import { chipTone } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 const CATEGORIES = [
   { value: 'Workshop', label: 'Workshop' },
@@ -279,8 +280,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-700 dark:text-slate-300">Event Date *</label>
-              <input
-                type="date"
+              <DatePicker
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
@@ -941,8 +941,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date Prepared</label>
-                <input
-                  type="date"
+                <DatePicker
                   name="preparedByDate"
                   value={formData.preparedByDate}
                   onChange={handleChange}
@@ -966,8 +965,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date Reviewed</label>
-                <input
-                  type="date"
+                <DatePicker
                   name="reviewedByDate"
                   value={formData.reviewedByDate}
                   onChange={handleChange}
@@ -991,8 +989,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date Approved</label>
-                <input
-                  type="date"
+                <DatePicker
                   name="approvedByDate"
                   value={formData.approvedByDate}
                   onChange={handleChange}

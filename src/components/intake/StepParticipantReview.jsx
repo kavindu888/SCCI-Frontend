@@ -26,6 +26,7 @@ import {
 } from '@/lib/validation';
 import { isSystemCode, registrationValue } from '@/lib/codes';
 import { Chip } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 const TITLES = [
   'Mr.',
@@ -539,8 +540,7 @@ export default function StepParticipantReview({
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Date of Birth
                       </label>
-                      <input
-                        type="date"
+                      <DatePicker
                         name="dateOfBirth"
                         value={formData.dateOfBirth}
                         onChange={handleChange}

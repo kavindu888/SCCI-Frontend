@@ -1,5 +1,6 @@
 import { getHistoricalReport } from '@/api/dashboard.api';
 import { presetRange } from '../core/common';
+import DatePicker from '@/components/common/DatePicker';
 
 export const AUDIT_SECTIONS = [
   { id: 'activity', label: 'Activity in the period' },
@@ -46,9 +47,9 @@ export const auditReport = {
           <option value="custom">Custom range</option>
         </select>
         <div className="flex items-center gap-2 text-xs">
-          <input type="date" value={options.startDate} onChange={(e) => set({ preset: 'custom', startDate: e.target.value })} data-testid="report-start" className={input} />
+          <DatePicker value={options.startDate} onChange={(e) => set({ preset: 'custom', startDate: e.target.value })} data-testid="report-start" className={input} />
           <span>to</span>
-          <input type="date" value={options.endDate} onChange={(e) => set({ preset: 'custom', endDate: e.target.value })} data-testid="report-end" className={input} />
+          <DatePicker value={options.endDate} onChange={(e) => set({ preset: 'custom', endDate: e.target.value })} data-testid="report-end" className={input} />
         </div>
       </fieldset>
     );

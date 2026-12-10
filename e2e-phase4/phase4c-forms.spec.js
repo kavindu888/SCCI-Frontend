@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PDF, apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { PDF, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
 
 // Phase 4c items 2 and 3: New Intake step 1 by participant type, the client form fields, and what is stored.
 
@@ -43,7 +43,7 @@ test('P4c-2/3: Individual: own details only, all 25 districts, age from DOB, cat
   await page.getByLabel('Name with initials').fill('P. Individual');
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await pick(page, 'Gender', 'Female');
-  await page.getByLabel(/^Date of birth/).fill('2000-01-15');
+  await setDate(page.getByLabel(/^Date of birth/), '2000-01-15');
   const expectedAge = new Date().getFullYear() - 2000 - (new Date() < new Date(new Date().getFullYear(), 0, 15) ? 1 : 0);
   await expect(page.getByTestId('individual-age')).toContainText(`${expectedAge} years`);
   await page.getByLabel('Mobile number').fill('0771234567');

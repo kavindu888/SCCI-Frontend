@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Eye, FileText, Lock, Plus, Unlock, UploadCloud, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -54,7 +55,7 @@ function formatBytes(bytes) {
 export default function BusinessProfileForm({ participantId, initialValues = null, onSuccess, brOptional = false }) {
   const form = useZodForm(businessProfileSchema, { ...EMPTY, ...(initialValues || {}) });
   const mutation = useRegisterBusinessProfile(participantId, { onSuccess });
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayIso();
 
   const fileInputRef = useRef(null);
   const [brFile, setBrFile] = useState(null);

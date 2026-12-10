@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages, reportReady, setFee, YEAR } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages, reportReady, setFee, YEAR, setDate } from './helpers';
 
 // QA part 2, section A (page side). The Dashboard page shows the API numbers (which the backend tests reconcile with
 // independent SQL) and they move the moment an action is done, with no stale cache: the page is kept open, an action
@@ -144,8 +144,8 @@ test('QA2-A: the audit report and the executive report (PDF and Word) carry the 
   await expect(dialog).toBeVisible();
   const end = new Date().toISOString().slice(0, 10);
   const start = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);
-  await dialog.getByTestId('report-start').fill(start);
-  await dialog.getByTestId('report-end').fill(end);
+  await setDate(dialog.getByTestId('report-start'), start);
+  await setDate(dialog.getByTestId('report-end'), end);
   await reportReady(page);
   const report = await api.get(`/dashboard/historical-report?startDate=${start}&endDate=${end}`);
   const { readFile } = await import('node:fs/promises');

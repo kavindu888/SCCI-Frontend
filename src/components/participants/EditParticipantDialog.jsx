@@ -12,6 +12,7 @@ import {
 } from '@/lib/clientForm';
 import { LengthCounter } from '@/components/common/FormFields';
 import { CheckboxGroup, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import DatePicker from '@/components/common/DatePicker';
 
 export default function EditParticipantDialog({ participant }) {
   const [open, setOpen] = useState(false);
@@ -222,7 +223,7 @@ export default function EditParticipantDialog({ participant }) {
             </div>
             <div>
               <label htmlFor="edit-dateOfBirth" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Date of birth</label>
-              <input id="edit-dateOfBirth" type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+              <DatePicker id="edit-dateOfBirth" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
             </div>
               </>
             )}

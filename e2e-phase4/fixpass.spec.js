@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, randomNic } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, randomNic, setDate } from './helpers';
 
 // Fix pass R1: the things a person sees. BR-016 districts setting, documents counter, one payment button, the legacy box,
 // plain-words change history, the business edit dialog, existing member Step 1 date and "To verify", Admin profile "Not configured".
@@ -118,20 +118,20 @@ test('FIX-9: existing member: the Step 1 date pre-fills Member since; empty Vali
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await page.getByRole('combobox', { name: 'Gender' }).click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
-  await page.getByLabel(/^Date of birth/).fill('1968-07-01');
+  await setDate(page.getByLabel(/^Date of birth/), '1968-07-01');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`v${rnd()}@example.lk`);
   // Member since is asked here, once, and is required.
   await page.getByRole('button', { name: 'Register General Member' }).click();
   await expect(page.getByTestId('existing-joined-field').getByRole('alert')).toContainText('member since');
-  await page.getByLabel('Member since (date joined)').fill('2006-09-12');
+  await setDate(page.getByLabel('Member since (date joined)'), '2006-09-12');
   await page.getByRole('button', { name: 'Register General Member' }).click();
   await expect(page.getByTestId('intake-applicant')).toContainText(name, { ignoreCase: true });
   const id = await page.evaluate(() => JSON.parse(sessionStorage.getItem('scci_intake_wizard') ?? '{}').participant?.id);
   await page.getByRole('button', { name: /Skip this step|Continue to Representatives/ }).click();
   await page.getByRole('button', { name: /^(Continue|Skip this step)$/ }).click();
   // Step 4 shows the date from Step 1, and Valid until is optional.
-  await expect(page.getByLabel('Member since (required)')).toHaveValue('2006-09-12');
+  await expect(page.getByLabel('Member since (required)')).toHaveValue('12/09/2006');
   await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
   await page.getByRole('button', { name: 'Continue to Save' }).click();
   await page.getByRole('button', { name: 'Save as existing member' }).click();

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
 
 // R1 final verification, part B: task 3 (text limits in the web form match the server) and task 5 (Sinhala and Tamil typed
 // in the browser: intake, save, participant page, search).
@@ -48,7 +48,7 @@ test('R1B-3: the intake boxes stop at the server limits (name 200, address 300, 
   // It saves (no 400 "is too long").
   await page.getByLabel('NIC / Identification').fill(randomNic());
   await pick(page, 'Gender', 'Male');
-  await page.getByLabel(/^Date of birth/).fill('1985-05-05');
+  await setDate(page.getByLabel(/^Date of birth/), '1985-05-05');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`limit${Date.now().toString().slice(-7)}@example.lk`);
   await pick(page, 'District', 'Ratnapura');
@@ -87,12 +87,12 @@ for (const person of PEOPLE) {
     await page.getByLabel('Name with initials').fill(person.initials);
     await page.getByLabel('NIC / Identification').fill(randomNic());
     await pick(page, 'Gender', 'Male');
-    await page.getByLabel(/^Date of birth/).fill('1980-03-03');
+    await setDate(page.getByLabel(/^Date of birth/), '1980-03-03');
     await page.getByLabel('Mobile number').fill('0771234567');
     await page.getByLabel('Email address').fill(`script${tag}${Date.now().toString().slice(-4)}@example.lk`);
     await box(page, 'Residential / Postal address').fill(person.address);
     await pick(page, 'District', 'Ratnapura');
-    if (person.existing) await page.getByLabel('Member since (date joined)').fill('2006-02-02');
+    if (person.existing) await setDate(page.getByLabel('Member since (date joined)'), '2006-02-02');
     await page.getByRole('button', { name: 'Register General Member' }).last().click();
     await expect(page.getByTestId('intake-applicant')).toContainText(nfc(person.name), { ignoreCase: true });
     const id = await wizardId(page);

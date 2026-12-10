@@ -11,6 +11,7 @@ import { formatDate, formatDuration, omitEmpty, todayDateOnly } from '@/lib/form
 import { cn } from '@/lib/utils';
 import { wingEnrollmentSchema } from '@/schemas/wingEnrollment.schema';
 import { Chip, chipTone } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 // P4c-3: "Prefer not to say" is always allowed.
 const DISABILITY_TYPES = [
@@ -552,8 +553,7 @@ export default function WingEnrollmentForm({
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Graduation / Exit Date
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     aria-label="Graduation / Exit Date"
                     min={enrolledDate || undefined}
                     value={extraData.exitDate || ''}
@@ -776,8 +776,7 @@ export default function WingEnrollmentForm({
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Historical Chamber Join Date
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   value={extraData.historicalChamberJoinDate || ''}
                   onChange={(e) => {
                     handleExtraChange('historicalChamberJoinDate', e.target.value);

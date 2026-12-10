@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF, setDate } from './helpers';
 
 // Bulk member sheet: the "Member / Organisation Details Sheet" card in Step 4 of New Intake (new application and
 // existing member), for Associate (Association) and Corporate (Organisation) registrations. Fake sample data only.
@@ -106,7 +106,7 @@ for (const flow of ['new', 'existing']) {
 
     // Step 5 review shows the file name with a Preview link
     if (flow === 'existing') {
-      await page.getByLabel('Member since (required)').fill('2015-03-01');
+      await setDate(page.getByLabel('Member since (required)'), '2015-03-01');
       await page.getByLabel('Membership category (required)').selectOption({ index: 1 });
       await page.getByRole('button', { name: 'Continue to Save' }).click();
     } else {

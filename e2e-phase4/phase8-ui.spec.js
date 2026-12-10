@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee } from './helpers.js';
+import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee, setDate } from './helpers';
 
 // Phase 8a: content + console errors only; screenshots only on failure.
 
@@ -86,7 +86,7 @@ test('P8-3/P8-4: father with 3 businesses, son applies normally; family link + h
   const form = page.getByTestId('handover-form');
   await form.getByPlaceholder('Search by name, NIC or number').fill(sonName);
   await form.getByTestId('picker-result').filter({ hasText: sonName }).click();
-  await form.getByLabel('Effective date').fill('2026-03-01');
+  await setDate(form.getByLabel('Effective date'), '2026-03-01');
   await form.getByLabel('Handover note').fill('Retired');
   await form.getByRole('button', { name: 'Save handover' }).click();
   await expect(page.getByTestId('handed-over')).toContainText(`Handed over to ${sonName} on`);
@@ -111,11 +111,11 @@ test('P8-3/P8-4: father with 3 businesses, son applies normally; family link + h
   await page.getByPlaceholder(/Search by Name, NIC/).fill(sonName);
   await page.getByRole('button', { name: /^Filters/ }).click();
   await page.getByLabel('Membership category').selectOption('IndividualNormal');
-  await page.getByLabel('Registered from').fill(today);
-  await page.getByLabel('Registered to').fill(today);
+  await setDate(page.getByLabel('Registered from'), today);
+  await setDate(page.getByLabel('Registered to'), today);
   await page.getByRole('button', { name: /Apply Filters/ }).click();
   await expect(page.getByTestId('category-chip')).toContainText('Individual');
-  await expect(page.getByTestId('date-chip')).toContainText(today);
+  await expect(page.getByTestId('date-chip')).toContainText(today.split('-').reverse().join('/'));
   const results = page.getByTestId('participant-results-list');
   await expect(results).toContainText(sonName);
   // Another category and an old date range both exclude the son.
@@ -126,8 +126,8 @@ test('P8-3/P8-4: father with 3 businesses, son applies normally; family link + h
   await page.getByRole('button', { name: 'Remove category filter' }).click();
   await expect(results).toContainText(sonName);
   await page.getByRole('button', { name: /^Filters/ }).click();
-  await page.getByLabel('Registered from').fill('2000-01-01');
-  await page.getByLabel('Registered to').fill('2000-01-02');
+  await setDate(page.getByLabel('Registered from'), '2000-01-01');
+  await setDate(page.getByLabel('Registered to'), '2000-01-02');
   await page.getByRole('button', { name: /Apply Filters/ }).click();
   await expect(page.getByText(/No (active )?accounts match/)).toBeVisible();
   expectNoConsoleErrors(errors);

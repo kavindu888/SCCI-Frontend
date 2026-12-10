@@ -136,3 +136,18 @@ export async function pdfPages(buffer) {
   await task.destroy();
   return pages;
 }
+
+/**
+ * Types a date into the app's DatePicker and leaves the field. `target` is a locator, or the field's label on `page`.
+ * The date is DD/MM/YYYY (an ISO date is accepted and converted).
+ */
+export async function setDate(pageOrField, targetOrDate, maybeDate) {
+  const direct = maybeDate === undefined;
+  const target = direct ? pageOrField : targetOrDate;
+  const field = typeof target === 'string' ? pageOrField.getByLabel(target) : target;
+  const date = direct ? targetOrDate : maybeDate;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const text = iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : date;
+  await field.fill(text);
+  await field.press('Tab');
+}

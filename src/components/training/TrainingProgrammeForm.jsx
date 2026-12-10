@@ -4,6 +4,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateTrainingProgramme, useUpdateTrainingProgramme } from '@/hooks/useTrainingProgrammes';
 import { todayDateOnly } from '@/lib/formatters';
 import { chipTone } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 const CATEGORIES = [
   { value: 'CertificateCourse', label: 'Certificate Course (Structured Modular)' },
@@ -303,8 +304,7 @@ export default function TrainingProgrammeForm({ initialData = null, onSuccess })
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Commencement Date *</label>
-              <input
-                type="date"
+              <DatePicker
                 name="startDate"
                 value={formData.startDate}
                 onChange={handleChange}
@@ -314,8 +314,7 @@ export default function TrainingProgrammeForm({ initialData = null, onSuccess })
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Completion Date</label>
-              <input
-                type="date"
+              <DatePicker
                 name="completionDate"
                 value={formData.completionDate}
                 onChange={handleChange}

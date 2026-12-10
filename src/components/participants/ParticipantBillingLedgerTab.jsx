@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import React, { useState, useMemo } from 'react';
 import {
   CreditCard,
@@ -32,6 +33,7 @@ import { HistoricalPaymentForm } from '@/components/participants/ExistingMemberP
 import { findFee } from '@/lib/fees';
 import { askConfirm } from '@/components/common/AppDialog';
 import { Chip } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
@@ -156,9 +158,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     paymentType: 'AnnualFee',
     amount: '',
     year: new Date().getFullYear(),
-    dueDate: new Date().toISOString().split('T')[0],
+    dueDate: todayIso(),
     isPaidImmediately: false,
-    paidDate: new Date().toISOString().split('T')[0],
+    paidDate: todayIso(),
     receiptNo: '',
     paymentMethod: 'Bank Transfer',
     notes: '',
@@ -170,7 +172,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [markPaidForm, setMarkPaidForm] = useState({
     receiptNo: '',
-    paidDate: new Date().toISOString().split('T')[0],
+    paidDate: todayIso(),
     paymentMethod: 'Cash',
     notes: '',
   });
@@ -258,9 +260,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
         paymentType: initialType,
         amount: '', // Leave blank for manual historical typing
         year: currentYear - 1,
-        dueDate: new Date().toISOString().split('T')[0],
+        dueDate: todayIso(),
         isPaidImmediately: true,
-        paidDate: new Date().toISOString().split('T')[0],
+        paidDate: todayIso(),
         receiptNo: '',
         paymentMethod: 'Bank Transfer',
         notes: 'Historical payment settled prior to ERP rollout',
@@ -274,7 +276,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
         year: currentYear,
         dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         isPaidImmediately: false,
-        paidDate: new Date().toISOString().split('T')[0],
+        paidDate: todayIso(),
         receiptNo: `REC-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`,
         paymentMethod: 'Cash',
         notes: `${currentYear} ${humanize(initialType)} (${categoryDisplayName})`,
@@ -401,7 +403,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     setSelectedPayment(p);
     setMarkPaidForm({
       receiptNo: p.receiptNo || `REC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      paidDate: new Date().toISOString().split('T')[0],
+      paidDate: todayIso(),
       paymentMethod: p.paymentMethod || 'Bank Transfer',
       notes: p.notes || '',
     });
@@ -458,7 +460,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
       await updatePayment(member.id, editForm.id, {
         amount: parseFloat(editForm.amount),
         dueDate: editForm.dueDate,
-        paidDate: editForm.status === 'Paid' ? editForm.paidDate || new Date().toISOString().split('T')[0] : null,
+        paidDate: editForm.status === 'Paid' ? editForm.paidDate || todayIso() : null,
         receiptNo: editForm.receiptNo || null,
         status: editForm.status,
         paymentMethod: editForm.paymentMethod,
@@ -1014,8 +1016,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Due Date for Settlement *
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     required
                     value={paymentForm.dueDate}
                     onChange={(e) => setPaymentForm({ ...paymentForm, dueDate: e.target.value })}
@@ -1032,8 +1033,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                         Settlement / Paid Date *
                       </label>
-                      <input
-                        type="date"
+                      <DatePicker
                         required
                         value={paymentForm.paidDate}
                         onChange={(e) => setPaymentForm({ ...paymentForm, paidDate: e.target.value })}
@@ -1177,8 +1177,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Paid Date *
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     required
                     value={markPaidForm.paidDate}
                     onChange={(e) => setMarkPaidForm({ ...markPaidForm, paidDate: e.target.value })}
@@ -1293,8 +1292,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Due Date *
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     required
                     value={editForm.dueDate}
                     onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
@@ -1305,8 +1303,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Paid Date
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     value={editForm.paidDate}
                     onChange={(e) => setEditForm({ ...editForm, paidDate: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
 
 // Phase 4c item 6: the participant detail page agrees with itself, and the Wings tab applies the wing rules.
 
@@ -54,12 +54,12 @@ test("P4c-6: the Wings tab blocks the Women Entrepreneurs' Wing for a male membe
   // Youth Club alumni: exit date before the enrolled date is refused.
   await page.getByTestId('wing-chip-YouthBusinessClub').click();
   await page.getByRole('button', { name: 'Enrol Applicant' }).click();
-  await page.getByLabel('Enrolment Date').fill('2020-05-01');
+  await setDate(page.getByLabel('Enrolment Date'), '2020-05-01');
   await page.getByRole('button', { name: /Historical \/ Alumni Member/ }).click();
-  await page.getByLabel('Graduation / Exit Date').fill('2019-12-31');
+  await setDate(page.getByLabel('Graduation / Exit Date'), '2019-12-31');
   await expect(page.getByRole('alert').filter({ hasText: 'The exit date cannot be before the enrolled date.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enrol in Wing' })).toBeDisabled();
-  await page.getByLabel('Graduation / Exit Date').fill('2024-05-01');
+  await setDate(page.getByLabel('Graduation / Exit Date'), '2024-05-01');
   await expect(page.getByRole('button', { name: 'Enrol in Wing' })).toBeEnabled();
 
   // A female member can enrol in the Women Entrepreneurs' Wing.

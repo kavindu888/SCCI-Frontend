@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { declineLifeMembership, getLifeMembership, grantLifeMembership, requestLifeMembership } from '@/api/fees.api';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatCurrency, formatDate } from '@/lib/formatters';
+import DatePicker from '@/components/common/DatePicker';
 
 const errorText = (e) => e?.response?.data?.error?.message || 'Something went wrong. Please try again.';
 
@@ -80,7 +81,7 @@ export default function LifeMembershipCard({ participantId }) {
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1">
             <Label htmlFor="life-date">Request date</Label>
-            <Input id="life-date" type="date" className="w-40" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DatePicker id="life-date" className="w-40" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
           <div className="space-y-1 flex-1 min-w-52">
             <Label htmlFor="life-note">Note (optional)</Label>

@@ -587,17 +587,6 @@ html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(bu
     -webkit-backdrop-filter: blur(28px) !important;
   }
 
-  html.dark body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1) brightness(0.85) sepia(1) saturate(5) hue-rotate(130deg);
-    cursor: pointer;
-  }
-
-  html:not(.dark) body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator,
-  html.light body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: none;
-    cursor: pointer;
-  }
-
   /* ── Universal Invisible Scrollbars (Full Smooth Scrolling Functionality with Hidden Scrollbar UI) ── */
   html,
   body,

@@ -1,3 +1,4 @@
+import { isoToDisplay } from '@/lib/dates';
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORY_LABELS } from '@/lib/enums';
 import { activationRequest } from '@/lib/lifecycle';
@@ -507,7 +508,7 @@ export default function ParticipantSearchBar({ onSelect }) {
 
           {(filters.registeredFrom || filters.registeredTo) && (
             <Chip tone="cyan" size="md" data-testid="date-chip">
-              Registered: {filters.registeredFrom || '…'} to {filters.registeredTo || '…'}
+              Registered: {isoToDisplay(filters.registeredFrom) || '…'} to {isoToDisplay(filters.registeredTo) || '…'}
               <button
                 type="button"
                 onClick={() => {

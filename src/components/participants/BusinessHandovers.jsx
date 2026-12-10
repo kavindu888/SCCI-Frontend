@@ -9,6 +9,7 @@ import ParticipantPicker from '@/components/participants/ParticipantPicker';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useAddHandover, useRemoveHandover } from '@/hooks/useFamily';
 import { formatDate } from '@/lib/formatters';
+import DatePicker from '@/components/common/DatePicker';
 
 // P8-4: business handover records. A record only: fees, approvals, numbers and ownership do not change.
 
@@ -97,7 +98,7 @@ export function RecordHandover({ participantId, businessId }) {
       <ParticipantPicker value={to} onChange={setTo} excludeId={participantId} label="Handed over to" testId="handover-picker" />
       <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
         Effective date
-        <Input type="date" aria-label="Effective date" className="mt-1" value={date} onChange={(e) => setDate(e.target.value)} />
+        <DatePicker aria-label="Effective date" className="mt-1" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
         Note (optional)

@@ -11,6 +11,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useSaveExistingMember } from '@/hooks/useParticipants';
 import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { formatDate, todayDateOnly } from '@/lib/formatters';
+import DatePicker from '@/components/common/DatePicker';
 
 // P6b-1: steps 4 and 5 of New Intake in "Existing member" mode. A member from a paper file is saved directly as a
 // member: no Committee, no Board, no fee invoice. The member number SCCI-M-YYYY-NNNN (year = member since) is
@@ -56,7 +57,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
       <div className="space-y-5" data-testid="existing-membership-step">
         <div className="grid gap-4 sm:grid-cols-2">
           {field('existing-since', 'Member since (required)',
-            <Input id="existing-since" type="date" max={todayDateOnly()} value={value.memberSince} onChange={set('memberSince')} />,
+            <DatePicker id="existing-since" max={todayDateOnly()} value={value.memberSince} onChange={set('memberSince')} />,
             'Filled in from Step 1 (the date joined). You can change it here. Not in the future.')}
           {field('existing-category', 'Membership category (required)',
             <select
@@ -69,7 +70,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
               {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>)}
           {field('existing-valid', 'Valid until (optional)',
-            <Input id="existing-valid" type="date" value={value.validUntil} onChange={set('validUntil')} />,
+            <DatePicker id="existing-valid" value={value.validUntil} onChange={set('validUntil')} />,
             'Decides Active, Grace or Arrears. A past date is allowed. Leave it empty if the old file does not show it: the member is saved as "Unknown / To verify".')}
           {field('existing-old-no', 'Old paper member number (optional)',
             <Input id="existing-old-no" autoCase={false} value={value.oldMembershipNo} onChange={set('oldMembershipNo')} placeholder="e.g. 1234/R" />,

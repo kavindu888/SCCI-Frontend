@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PDF, PDF_DATA_URL, PNG, apiClient, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { PDF, PDF_DATA_URL, PNG, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
 
 // Phase 5 item 0: only the BR certificate is required; one optional photo (placeholder avatar when none);
 // up to 3 optional other documents, each with a typed name. Counts agree with the vault total.
@@ -141,7 +141,7 @@ test('P5-0: New Intake: an individual without a business passes the documents ru
   await page.goto('/intake/new');
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('NIC / Identification').fill(randomNic());
-  await page.getByLabel(/^Date of birth/).fill('1984-05-20');
+  await setDate(page.getByLabel(/^Date of birth/), '1984-05-20');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`p5${stamp()}@example.lk`);
   await expect(page.getByLabel('NIC / ID card copy')).toHaveCount(0);

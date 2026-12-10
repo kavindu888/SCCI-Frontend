@@ -13,6 +13,7 @@ import { useAddHistoricalPayment } from '@/hooks/useMembers';
 import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { formatDateTime, todayDateOnly } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
+import DatePicker from '@/components/common/DatePicker';
 
 // P6b: existing (paper-file) members on the participant page and in the Applications list.
 
@@ -83,9 +84,9 @@ export function ExistingMemberDetails({ participant, member }) {
       {editing && (
         <form onSubmit={save} className="grid gap-3 rounded-xl border border-[#2563EB]/25 bg-white/60 p-3 sm:grid-cols-2 dark:bg-white/[0.03]" data-testid="existing-member-edit">
           <div className="space-y-1"><Label htmlFor="em-since">Member since</Label>
-            <Input id="em-since" type="date" max={todayDateOnly()} value={form.memberSince} onChange={set('memberSince')} /></div>
+            <DatePicker id="em-since" max={todayDateOnly()} value={form.memberSince} onChange={set('memberSince')} /></div>
           <div className="space-y-1"><Label htmlFor="em-valid">Valid until</Label>
-            <Input id="em-valid" type="date" value={form.validUntil} onChange={set('validUntil')} /></div>
+            <DatePicker id="em-valid" value={form.validUntil} onChange={set('validUntil')} /></div>
           <div className="space-y-1"><Label htmlFor="em-category">Membership category</Label>
             <select id="em-category" value={form.category} onChange={set('category')}
               className="h-10 w-full rounded-xl border border-[color:var(--glass-border)] bg-white px-3 text-sm dark:bg-[#151a28] dark:text-white">
@@ -178,7 +179,7 @@ export function HistoricalPaymentForm({ member, participantId, onDone }) {
         A past payment from the paper file. Marked <strong>Historical</strong>; it does not raise an invoice and does not change Valid until or the status.
       </p>
       <div className="space-y-1"><Label htmlFor="hp-date">Payment date</Label>
-        <Input id="hp-date" type="date" max={todayDateOnly()} value={form.paidDate} onChange={set('paidDate')} /></div>
+        <DatePicker id="hp-date" max={todayDateOnly()} value={form.paidDate} onChange={set('paidDate')} /></div>
       <div className="space-y-1"><Label htmlFor="hp-amount">Amount (LKR)</Label>
         <Input id="hp-amount" type="number" min="0" step="0.01" value={form.amount} onChange={set('amount')} /></div>
       <div className="space-y-1"><Label htmlFor="hp-year">For year</Label>

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee } from './helpers.js';
+import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee, setDate } from './helpers';
 
 // Phase 4b addendum (items 8-12). The approval flow is locked by the client:
 // Intake -> Submit (eligibility) -> Committee -> Board -> Approved (member code + bill), with "Not approved" and
@@ -24,7 +24,7 @@ async function registerIndividualInIntake(page, { name }) {
   await page.goto('/intake/new');
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('NIC / Identification').fill(randomNic());
-  await page.getByLabel(/^Date of birth/).fill('1984-05-20');
+  await setDate(page.getByLabel(/^Date of birth/), '1984-05-20');
   await page.getByLabel('Mobile number').fill('0771234567');
   await page.getByLabel('Email address').fill(`p4b${stamp()}@example.lk`);
   await page.getByRole('button', { name: 'Register General Member' }).last().click();
@@ -103,7 +103,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   // Committee approves (meeting number and date), with the override reason the rules still need.
   const committee = page.getByTestId('committee-decision');
   await committee.getByLabel('Meeting reference').fill('MDC 04/2026');
-  await committee.getByLabel('Meeting date').fill('2026-12-02');
+  await setDate(committee.getByLabel('Meeting date'), '2026-12-02');
   await committee.getByLabel(/Administrator override reason/).fill('Committee accepts the paper records');
   await committee.getByRole('button', { name: 'Record Committee decision' }).click();
   await expect(currentStatus(page)).toContainText('Committee approved');
@@ -111,7 +111,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   // Board approves: member code SCCI-M-YYYY-NNNN and the first bill.
   const board = page.getByTestId('board-decision');
   await board.getByLabel('Meeting reference').fill('BOD 12/2026');
-  await board.getByLabel('Meeting date').fill('2026-12-03');
+  await setDate(board.getByLabel('Meeting date'), '2026-12-03');
   await board.getByLabel(/Administrator override reason/).fill('Board confirms the Committee decision');
   await board.getByRole('button', { name: 'Record Board decision' }).click();
   const summary = page.getByTestId('approved-summary').first();

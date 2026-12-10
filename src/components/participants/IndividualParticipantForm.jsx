@@ -1,3 +1,4 @@
+import { todayIso } from '@/lib/dates';
 import { wingSpelling } from '@/lib/fees';
 import { useState, useRef } from 'react';
 import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
@@ -69,7 +70,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
   const titleValue = (form.watch('title') || '').trim();
   const nameLimit = 200 - (titleValue ? titleValue.length + 1 : 0);
   const isMarried = maritalStatus === 'Married';
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayIso();
 
   const [selectedRoles, setSelectedRoles] = useState([]);
   const [customRoleInput, setCustomRoleInput] = useState('');

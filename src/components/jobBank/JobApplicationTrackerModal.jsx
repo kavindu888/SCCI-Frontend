@@ -1,8 +1,10 @@
+import { todayIso } from '@/lib/dates';
 import { useState, useEffect } from 'react';
 import { X, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateJobApplication, useUpdateJobApplication, useJobPostings, useJobSeekers } from '@/hooks/useJobBank';
+import DatePicker from '@/components/common/DatePicker';
 
 const STATUS_OPTIONS = ['Submitted', 'Shortlisted', 'Interviewed', 'Placed', 'Rejected'];
 
@@ -15,7 +17,7 @@ export default function JobApplicationTrackerModal({ application, initialJobId, 
   const [formData, setFormData] = useState({
     jobPostingId: initialJobId || '',
     jobSeekerId: initialSeekerId || '',
-    applicationDate: new Date().toISOString().split('T')[0],
+    applicationDate: todayIso(),
     status: 'Submitted',
     employerFeedback: '',
   });
@@ -25,7 +27,7 @@ export default function JobApplicationTrackerModal({ application, initialJobId, 
       setFormData({
         jobPostingId: application.jobPostingId || '',
         jobSeekerId: application.jobSeekerId || '',
-        applicationDate: application.applicationDate || new Date().toISOString().split('T')[0],
+        applicationDate: application.applicationDate || todayIso(),
         status: application.status || 'Submitted',
         employerFeedback: application.employerFeedback || '',
       });
@@ -151,8 +153,7 @@ export default function JobApplicationTrackerModal({ application, initialJobId, 
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Application Date <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   required
                   value={formData.applicationDate}
                   onChange={(e) => setFormData({ ...formData, applicationDate: e.target.value })}
