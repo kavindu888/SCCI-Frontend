@@ -6,9 +6,11 @@ Merging the backend into `main` deploys to production.
 ## Scope
 * **Membership workflow:** intake, submit, Committee, Board, approved; SCCI-A and SCCI-M numbers; lifecycle (grace, arrears,
   deactivation); existing paper-file members; family and handover links; district / DS / GN lists; business scale engine.
-* **Admin Settings that take effect:** chamber info, signatories, policies, scale, fee matrix, with change history.
+* **Admin Settings that take effect:** chamber info, signatories, policies, scale, fees, with change history.
 * **Reports:** one Print / Export dialog, PDF with live preview, Excel. New packages: exceljs 4.4.0 (MIT),
   pdfjs-dist 6.5.438 (Apache-2.0), fonts OFL; loaded only when needed.
+* **Date fields:** one date picker everywhere (DD/MM/YYYY; the API still receives YYYY-MM-DD).
+* **Vendor line:** "Powered by Ceybase IT (Pvt) Ltd" on the login page and app footer only.
 * **Bulk member sheet:** upload, replace, preview and download of the registration details sheet (10 MB, content checked).
 * **Security review:** 0 Critical, 0 High; Medium and Low findings fixed (`SECURITY_REVIEW_R1.md`).
 
@@ -31,17 +33,17 @@ Merging the backend into `main` deploys to production.
    `index.html`, HTTPS, and the security headers in the web server config (checklist, section 5).
 6. Nothing seeds demo data in Production.
 
-Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness evidence: `PR_READY_R1.md` (backend).
+Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness evidence: `PR_READY_R1_B.md`.
 
-## Verification (2026-12-10, tag `r1-pr-ready`)
+## Verification (2026-12-10, tag `r1-pr-ready-2`)
 | Check | Result |
 |---|---|
-| Backend build, Debug and Release | 0 errors |
-| Backend tests | 423 passed, 0 failed |
-| Frontend build with lint | Passed |
-| Browser tests (full Playwright suite) | 169 passed, 0 failed; 2 skipped by design, of which the security-header test passed separately against the built app |
-| Production start, empty database | 18 migrations applied, `/health` ok, forced password change works |
-| Upgrade of a `main` database with rows | 2 to 18 migrations, existing rows unchanged |
-| Merge into `main` | No conflicts |
+| Backend build, from a fresh clone | 0 errors |
+| Backend tests, full run | 422 passed, 0 failed |
+| Frontend `npm ci` and build with lint, from a fresh clone | Passed |
+| Browser tests (full Playwright suite) | 169 passed, 0 failed; the 1 skipped test (security headers) passed separately against the built app |
+| Empty database | 18 migrations applied, forced password change works |
+| Upgrade of a `main` database with rows | Covered by the migration tests in the full backend run |
+| Merge into `main` (dry run) | No conflicts |
 
 Not verified: a Docker image build, and the GitHub workflow itself (this pull request is its first run, on Linux).
