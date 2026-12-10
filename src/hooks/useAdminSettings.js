@@ -60,6 +60,8 @@ export function useUpdateFeeSettings(options = {}) {
   return useMutation({
     mutationFn: updateFeeSettings,
     onSuccess: (data) => {
+      // The API answers with the saved fee table: show it at once, then reload.
+      if (data.feeSettings) queryClient.setQueryData(FEE_SETTINGS_KEY, data.feeSettings);
       queryClient.invalidateQueries({ queryKey: FEE_SETTINGS_KEY });
       queryClient.invalidateQueries({ queryKey: ['settings', 'Fees'] }); // P5-7: fee change history
       queryClient.invalidateQueries({ queryKey: ADMIN_SETTINGS_KEY });

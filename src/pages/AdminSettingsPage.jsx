@@ -95,6 +95,36 @@ const CATEGORY_NAMES = {
   LifeMember: 'Life Members Wing',
 };
 
+// The matrix and both "other years" tables use these two, so every fee shows the same saved values everywhere.
+function FeeSubscription({ item }) {
+  return (
+    <>
+      <span className="font-semibold tabular-nums text-[#2563EB] dark:text-[#1BA3C6]">{formatCurrency(item.annualFee)}</span>
+      <span className="text-[10px] text-slate-600 dark:text-slate-400 ml-1">/ {item.billingTenure || 'Annual'}</span>
+      {item.effectiveFrom && <span className="block text-[10px] text-slate-600 dark:text-slate-400">from {formatDate(item.effectiveFrom)}</span>}
+    </>
+  );
+}
+
+function FeeStatusButton({ item, busy, onToggle }) {
+  const active = item.isActive !== false;
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => onToggle(item.category, item.year)}
+      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
+        active
+          ? ('border ' + chipTone('green'))
+          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+      }`}
+    >
+      {active ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+      {active ? 'Active' : 'Inactive'}
+    </button>
+  );
+}
+
 // Real-time password evaluation
 function evaluatePasswordStrength(pwd) {
   if (!pwd) return { score: 0, label: 'Not Entered', color: 'bg-slate-200 dark:bg-slate-700', text: 'text-slate-600 dark:text-slate-400', width: '0%' };
@@ -464,9 +494,13 @@ export default function AdminSettingsPage() {
   // Fee schedules list (Category fees strictly 3 Main Tiers, Women belongs to Club Wings)
   const allSchedules = feeData?.schedules || data?.feeSettings?.schedules || [];
   // The matrix above shows the chosen year once; the lists below carry only the fees of OTHER years (each fee is shown once).
-  const otherYears = allSchedules.filter((s) => Number(s.year) !== Number(matrixYear));
-  const categorySchedules = otherYears.filter((s) => s.feeGroup === 'Category' || !s.feeGroup);
-  const clubSchedules = otherYears.filter((s) => s.feeGroup === 'Club');
+  const feeName = (s) => CATEGORY_NAMES[s.category] || s.category;
+  const groupOf = (s) => CATEGORY_DEFINITIONS.find((c) => c.value === s.category)?.group || s.feeGroup || 'Category';
+  const otherYears = allSchedules
+    .filter((s) => Number(s.year) !== Number(matrixYear))
+    .sort((a, b) => b.year - a.year || feeName(a).localeCompare(feeName(b)));
+  const categorySchedules = otherYears.filter((s) => groupOf(s) !== 'Club');
+  const clubSchedules = otherYears.filter((s) => groupOf(s) === 'Club');
 
   const replaces = scheduleModal.isEditing ? null
     : allSchedules.find((s) => s.category === scheduleModal.category && Number(s.year) === Number(scheduleModal.year));
@@ -977,7 +1011,8 @@ export default function AdminSettingsPage() {
                           <tr>
                             <th className="py-2.5 px-3">Category</th>
                             <th className="py-2.5 px-3">Entrance</th>
-                            <th className="py-2.5 px-3">Annual</th>
+                            <th className="py-2.5 px-3">Subscription (Tenure)</th>
+                            <th className="py-2.5 px-3 text-center">Status</th>
                             <th className="py-2.5 px-3 text-right">Action</th>
                           </tr>
                         </thead>
@@ -990,9 +1025,9 @@ export default function AdminSettingsPage() {
                                 {item ? (
                                   <>
                                     <td className="py-2.5 px-3 font-semibold tabular-nums">{formatCurrency(item.entranceFee)}</td>
-                                    <td className="py-2.5 px-3 font-semibold tabular-nums text-[#2563EB] dark:text-[#1BA3C6]">
-                                      {formatCurrency(item.annualFee)}
-                                      {item.isActive === false && <Chip tone="grey" className="ml-2">Inactive</Chip>}
+                                    <td className="py-2.5 px-3"><FeeSubscription item={item} /></td>
+                                    <td className="py-2.5 px-3 text-center">
+                                      <FeeStatusButton item={item} busy={togglingCategory === `${item.category}-${item.year}`} onToggle={handleToggleFee} />
                                     </td>
                                     <td className="py-2.5 px-3 text-right">
                                       <Button type="button" variant="ghost" size="sm" onClick={() => openScheduleModal(item)} className="h-7 gap-1 text-xs cursor-pointer">
@@ -1004,6 +1039,7 @@ export default function AdminSettingsPage() {
                                   <>
                                     <td className="py-2.5 px-3"><Chip tone="amber" data-testid="fee-not-configured-cell">Not configured</Chip></td>
                                     <td className="py-2.5 px-3"><Chip tone="amber">Not configured</Chip></td>
+                                    <td className="py-2.5 px-3 text-center text-slate-500">-</td>
                                     <td className="py-2.5 px-3 text-right">
                                       <Button type="button" variant="outline" size="sm" onClick={() => openScheduleModalFor(def.value, matrixYear)} className="h-7 text-xs cursor-pointer">
                                         Set fee
@@ -1027,7 +1063,7 @@ export default function AdminSettingsPage() {
                       </h4>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
-                      <table className="w-full text-left text-xs">
+                      <table data-testid="fee-table-Category" className="w-full text-left text-xs">
                         <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
                           <tr>
                             <th className="py-2.5 px-3">Category Name</th>
@@ -1049,23 +1085,10 @@ export default function AdminSettingsPage() {
                                 {formatCurrency(item.entranceFee)}
                               </td>
                               <td className="py-3 px-3">
-                                <span className="font-semibold text-[#2563EB] dark:text-[#1BA3C6]">{formatCurrency(item.annualFee)}</span>
-                                <span className="text-[10px] text-slate-600 dark:text-slate-400 ml-1">/ {item.billingTenure || 'Annual'}</span>
+                                <FeeSubscription item={item} />
                               </td>
                               <td className="py-3 px-3 text-center">
-                                <button
-                                  type="button"
-                                  disabled={togglingCategory === `${item.category}-${item.year}`}
-                                  onClick={() => handleToggleFee(item.category, item.year)}
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
-                                    item.isActive !== false
-                                      ? ('border ' + chipTone('green'))
-                                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-                                  }`}
-                                >
-                                  {item.isActive !== false ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-                                  {item.isActive !== false ? 'Active' : 'Inactive'}
-                                </button>
+                                <FeeStatusButton item={item} busy={togglingCategory === `${item.category}-${item.year}`} onToggle={handleToggleFee} />
                               </td>
                               <td className="py-3 px-3 text-right space-x-1">
                                 <Button
@@ -1105,7 +1128,7 @@ export default function AdminSettingsPage() {
                       </h4>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
-                      <table className="w-full text-left text-xs">
+                      <table data-testid="fee-table-Club" className="w-full text-left text-xs">
                         <thead className="bg-white/50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border-b border-[color:var(--glass-border)] font-semibold">
                           <tr>
                             <th className="py-2.5 px-3">Specialized Wing / Club</th>
@@ -1127,23 +1150,10 @@ export default function AdminSettingsPage() {
                                 {formatCurrency(item.entranceFee)}
                               </td>
                               <td className="py-3 px-3">
-                                <span className="font-semibold text-[#2563EB] dark:text-[#1BA3C6]">{formatCurrency(item.annualFee)}</span>
-                                <span className="text-[10px] text-slate-600 dark:text-slate-400 ml-1">/ {item.billingTenure || 'Annual'}</span>
+                                <FeeSubscription item={item} />
                               </td>
                               <td className="py-3 px-3 text-center">
-                                <button
-                                  type="button"
-                                  disabled={togglingCategory === `${item.category}-${item.year}`}
-                                  onClick={() => handleToggleFee(item.category, item.year)}
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
-                                    item.isActive !== false
-                                      ? ('border ' + chipTone('green'))
-                                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-                                  }`}
-                                >
-                                  {item.isActive !== false ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-                                  {item.isActive !== false ? 'Active' : 'Inactive'}
-                                </button>
+                                <FeeStatusButton item={item} busy={togglingCategory === `${item.category}-${item.year}`} onToggle={handleToggleFee} />
                               </td>
                               <td className="py-3 px-3 text-right space-x-1">
                                 <Button
