@@ -213,12 +213,12 @@ test('Chamber details, signatories and scale thresholds', async ({ page }) => {
     check: (p) => expect(p.getByLabel('Name (signatory 1)')).toHaveValue(name),
     lines: ['Name (signatory 1)', name],
   });
-  const next = original.Scale.thresholds.Services.micro.maxEmployees + 1;
+  const next = original.Scale.thresholds.micro.maxEmployees + 1;
   await roundTrip(page, {
     tab: 'scale', section: 'Scale', confirm: true,
-    change: (p) => p.getByLabel('Micro: employees up to').nth(1).fill(String(next)),
-    check: (p) => expect(p.getByLabel('Micro: employees up to').nth(1)).toHaveValue(String(next)),
-    lines: ['Services, Micro: employees up to'],
+    change: (p) => p.getByLabel('Micro: employees up to').fill(String(next)),
+    check: (p) => expect(p.getByLabel('Micro: employees up to')).toHaveValue(String(next)),
+    lines: ['Micro: employees up to'],
   });
   expectNoConsoleErrors(errors);
 });

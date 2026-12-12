@@ -318,7 +318,7 @@ async function runCategory(page, cat, mode) {
   expect(gaps, `values not shown on the ${cat.label} (${mode}) participant page`).toEqual([]);
 
   // Size computed from the numbers (the engine), the primary business: 25 employees, 42 million.
-  expect(primary?.sizeCategory ?? primary?.scale ?? 'n/a').not.toBe('Unclassified');
+  expect(primary?.sizeCategory ?? primary?.scale ?? 'n/a').not.toBe('Not classified');
 
   // The dossier report (shared Print / Export dialog): the PDF text layer holds the real values.
   await page.goto(`/participants/${id}`);

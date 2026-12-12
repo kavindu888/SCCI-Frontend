@@ -75,7 +75,7 @@ test("P6-7: Overview: KPIs, charts, awaiting decision and purged accounts are th
   ]) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
-  // Scale chart: the five tiers and Unclassified only.
+  // Scale chart: the five tiers and Not classified only.
   await expect(
     page.getByTestId("chart-scales").getByTestId("bar-label"),
   ).toHaveText([
@@ -84,7 +84,7 @@ test("P6-7: Overview: KPIs, charts, awaiting decision and purged accounts are th
     "Medium",
     "Large",
     "Extra Large",
-    "Unclassified",
+    "Not classified",
   ]);
   await expect(page.getByTestId("chart-scales")).not.toContainText("Corporate");
 

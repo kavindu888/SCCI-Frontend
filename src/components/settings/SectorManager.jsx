@@ -59,7 +59,7 @@ export default function SectorManager() {
     return undefined;
   };
   const remove = async (s) => {
-    const ok = await askConfirm({ title: 'Delete sector', message: `Delete the sector "${s.name}"?`, confirmLabel: 'Delete', destructive: true });
+    const ok = await askConfirm(`Delete the sector "${s.name}"?`, { title: 'Delete sector', confirmLabel: 'Delete' });
     if (ok) await run(() => deleteSector({ id: s.id, reason }), `Sector '${s.name}' deleted.`);
   };
 

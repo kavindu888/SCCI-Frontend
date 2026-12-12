@@ -47,11 +47,10 @@ const scaleCount = async (label) => {
 };
 
 test('P9a: a threshold change in Settings changes the size on the Businesses tab and on the Dashboard', async ({ page }) => {
-  // Mining & Gemmology is Manufacturing; 8.5 Mn and 6 employees are Micro under the saved limits (15 Mn / 10 employees).
+  // 8.5 Mn and 6 employees are Micro under the saved limits (15 Mn / 10 employees).
   const base = structuredClone(original);
   base.criteriaRule = 'HigherOf';
-  base.thresholds.Manufacturing.micro = { maxEmployees: 10, maxTurnoverMillions: 15 };
-  base.sectorGroups['Mining & Gemmology'] = 'Manufacturing';
+  base.thresholds.micro = { maxEmployees: 10, maxTurnoverMillions: 15 };
   await api.put('/settings/Scale', { value: base, reason: 'P9a e2e: base' });
 
   const m = await member('Mining & Gemmology', 8.5, 6);
@@ -66,21 +65,21 @@ test('P9a: a threshold change in Settings changes the size on the Businesses tab
   await page.getByRole('tab', { name: 'Businesses' }).click();
   await expect(page.getByTestId('business-size').first()).toContainText('Micro');
 
-  // Admin Settings: Manufacturing Micro turnover limit 15 -> 8, so 8.5 is no longer Micro.
+  // Admin Settings: Micro turnover limit 15 -> 8, so 8.5 is no longer Micro.
   await page.goto('/admin/settings');
   await page.getByRole('button', { name: /Enterprise Scale Thresholds/ }).click();
   const panel = page.getByTestId('settings-panel-Scale');
   await expect(panel).toBeVisible();
-  await panel.locator('#setting-thresholds-Manufacturing-micro-maxTurnoverMillions').fill('8');
+  await panel.getByLabel('Micro: turnover up to (LKR Mn)').fill('8');
   await panel.getByRole('button', { name: 'Preview impact' }).click();
   const willChange = Number((await panel.getByTestId('preview-count-businessesWillChange').innerText()).match(/(\d+)\s*$/)[1]);
   expect(willChange).toBeGreaterThanOrEqual(1);
   await panel.getByRole('button', { name: 'Confirm and save' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Enterprise Scale saved.' })).toHaveCount(1);
 
-  // The status line is accurate (the recalculation ran as part of the save) and the history says what it did.
-  await expect(panel.getByTestId('scale-status')).toContainText(`${willChange} business(es) changed size`);
-  await expect(panel.getByTestId('scale-status')).not.toContainText('No recalculation has run');
+  // The history says what the recalculation did.
+  await panel.getByRole('button', { name: 'Change history' }).click();
+  await expect(panel.getByTestId('settings-history-effect').first()).toContainText(new RegExp(`${willChange} business(es)? changed size`));
   const stored = (await api.get(`/participants/${m.participantId}`)).businessProfiles[0];
   expect(stored.sizeCategory).toBe('Small');
 
@@ -123,11 +122,11 @@ test('P9a: a manual size is marked Manual with who, when and why, and clearing i
   expectNoConsoleErrors(errors);
 });
 
-test('P9a: missing turnover or employees shows Not enough data, never a size', async ({ page }) => {
+test('P9a: missing turnover or employees shows Not classified, never a size', async ({ page }) => {
   const m = await member('Textiles & Apparel', 8.5, null);
   const errors = await openAs(page, token);
   await page.goto(`/participants/${m.participantId}`);
   await page.getByRole('tab', { name: 'Businesses' }).click();
-  await expect(page.getByTestId('business-size').first()).toContainText('Not enough data');
+  await expect(page.getByTestId('business-size').first()).toContainText('Not classified');
   expectNoConsoleErrors(errors);
 });

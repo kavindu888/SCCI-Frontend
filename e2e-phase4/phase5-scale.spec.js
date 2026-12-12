@@ -42,10 +42,10 @@ async function waitForRecalculation(version) {
 }
 
 test('P5-5: preview count equals the businesses that change after Confirm; simulator agrees', async ({ page }) => {
-  // Start from the saved rules, with the Services small limit well above 30 employees.
+  // Start from the saved rules, with the Small limit well above 30 employees.
   const base = structuredClone(original);
-  base.thresholds.Services.micro.maxEmployees = 10;
-  base.thresholds.Services.small.maxEmployees = 50;
+  base.thresholds.micro.maxEmployees = 10;
+  base.thresholds.small.maxEmployees = 50;
   const saved = await api.put('/settings/Scale', { value: base, reason: 'Scale e2e: base' });
   await waitForRecalculation(saved.version);
 
@@ -57,7 +57,7 @@ test('P5-5: preview count equals the businesses that change after Confirm; simul
   await page.getByRole('button', { name: /Enterprise Scale Thresholds/ }).click();
   const panel = page.getByTestId('settings-panel-Scale');
   await expect(panel).toBeVisible();
-  await panel.locator('#setting-thresholds-Services-small-maxEmployees').fill('20');
+  await panel.getByLabel('Small: employees up to').fill('20');
 
   // Confirm is only possible after a preview.
   await expect(panel.getByRole('button', { name: 'Confirm and save' })).toBeDisabled();
@@ -72,19 +72,19 @@ test('P5-5: preview count equals the businesses that change after Confirm; simul
   const version = (await api.get('/settings/Scale')).version;
   const status = await waitForRecalculation(version);
   expect(status.lastChanged).toBe(willChange);
-  await expect(panel.getByTestId('scale-status')).toContainText(`${willChange} business(es) changed size`);
+  await panel.getByRole('button', { name: 'Change history' }).click();
+  await expect(panel.getByTestId('settings-history-effect').first()).toContainText(new RegExp(`${willChange} business(es)? changed size`));
   const after = Object.fromEntries(status.counts.map((c) => [c.tier, c.count]));
   expect((after.Medium ?? 0) - (before.Medium ?? 0)).toBeGreaterThanOrEqual(1);
 
   // The stored tier, the classify API and the Admin simulator agree.
   const p = await api.get(`/participants/${biz.participantId}`);
   expect(p.businessProfiles.find((b) => b.id === biz.id).sizeCategory).toBe('Medium');
-  await panel.getByLabel('Simulator sector').fill('Tourism & Hospitality');
   await panel.getByLabel('Simulator turnover (LKR Mn)').fill('100');
   await panel.getByLabel('Simulator employees').fill('30');
   await panel.getByRole('button', { name: 'Classify' }).click();
   await expect(panel.getByTestId('scale-simulator-result')).toContainText('Medium');
-  const classified = await api.post('/scale/classify', { turnoverMillions: 100, employees: 30, sector: 'Tourism & Hospitality' });
+  const classified = await api.post('/scale/classify', { turnoverMillions: 100, employees: 30 });
   expect(classified.tier).toBe('Medium');
   expectNoConsoleErrors(errors);
 });
