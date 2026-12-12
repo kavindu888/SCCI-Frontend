@@ -6,6 +6,8 @@ Merging the backend into `main` deploys to production.
 ## Scope
 * **Membership workflow:** intake, submit, Committee, Board, approved; SCCI-A and SCCI-M numbers; lifecycle (grace, arrears,
   deactivation); existing paper-file members; family and handover links; district / DS / GN lists; business scale engine.
+* **Enterprise scale (12/12/2026):** one set of limits for every business; an editable sector list; a "Businesses by
+  scale" page for the Administrator. See `SCALE_SETTINGS.md` in the backend.
 * **Admin Settings that take effect:** chamber info, signatories, policies, scale, fees, with change history.
 * **Reports:** one Print / Export dialog, PDF with live preview, Excel. New packages: exceljs 4.4.0 (MIT),
   pdfjs-dist 6.5.438 (Apache-2.0), fonts OFL; loaded only when needed.
@@ -15,6 +17,8 @@ Merging the backend into `main` deploys to production.
 * **Security review:** 0 Critical, 0 High; Medium and Low findings fixed (`SECURITY_REVIEW_R1.md`).
 
 ## Behaviour to know
+* Saved scale rules are converted once at start-up (the former Services values) and sizes are recalculated; the number of
+  changed businesses is logged. Manual sizes are never changed. The limit values are still to be confirmed by the chamber.
 * Fees are one list: 3 main categories (Individual, Corporate, Association) and 4 clubs, each with a one-time entrance fee
   and a yearly subscription. The admin can change them at any time; issued bills keep their amount. Life Membership is
   requested by the member, billed once, and has no yearly fee. See `FEE_MODEL_SIMPLIFIED_R1.md` (backend).
@@ -22,7 +26,7 @@ Merging the backend into `main` deploys to production.
 * **Everybody is signed out once at release** (tokens carry a password stamp).
 
 ## Deploy notes
-1. **Migrations:** `main` has 2, this release has 18 (16 new, all additive). They **apply automatically at start-up**, after the
+1. **Migrations:** `main` has 2, this release has 19 (17 new, all additive). They **apply automatically at start-up**, after the
    deploy script's backup. No manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`.
 2. **Server files:** copy the new `deploy/docker-compose.yml` to `/opt/scci/prod` (it adds the uploads volume).
 3. **Uploads:** create `/opt/scci/uploads/prod`, owner UID 1654, mode 700, **before** the deploy (`docs/SERVER-SETUP.md`).

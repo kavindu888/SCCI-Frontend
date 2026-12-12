@@ -83,7 +83,7 @@ export default function SectorManager() {
               </>
             ) : (
               <>
-                <span className="min-w-0 flex-1 truncate font-medium text-slate-800 dark:text-slate-100" title={s.name}>{s.name}</span>
+                <span className="min-w-0 flex-1 break-words font-medium text-slate-800 dark:text-slate-100">{s.name}</span>
                 {!s.isActive && <Chip tone="amber">Hidden</Chip>}
                 <span className="text-[11px] text-slate-500 whitespace-nowrap">{s.businessCount} business(es)</span>
                 <button type="button" aria-label={`Rename ${s.name}`} onClick={() => { setEditing({ id: s.id, name: s.name }); setMessage(''); }} className={iconButton}><Pencil className="h-3.5 w-3.5" /></button>

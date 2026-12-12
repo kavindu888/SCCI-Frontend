@@ -1,5 +1,8 @@
 # Phase 9a: Enterprise Scale (business size), audit and fix
 
+> **Superseded (12/12/2026):** the business scale now has one set of limits for every business, and sectors are a plain
+> list. Anything below about per-group limits describes the earlier design. See `SCALE_SETTINGS.md` (backend).
+
 Branch `release/r1-scale` (from `release/r1-phase8`, the latest R1 branch with Phase 8 and the new login). Tag `p9a-done`.
 **A migration was added (`ScaleOverrideAudit`): restart the dev API so it is applied.**
 

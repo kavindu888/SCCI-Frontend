@@ -1,5 +1,8 @@
 # Phase 5 changes (release/r1-phase5)
 
+> **Superseded (12/12/2026):** the business scale now has one set of limits for every business, and sectors are a plain
+> list. Anything below about per-group limits describes the earlier design. See `SCALE_SETTINGS.md` (backend).
+
 > **Partly superseded (2026-12-10):** the BR-008 fee lock was removed and the BR-016 residence rule is now a warning only. See SETTINGS_ALL_WORK_R1.md in SCCI-Backend.
 
 Branch `release/r1-phase5`, created from `release/r1-phase4`. One commit per item (`P5-<n>`). The same file is kept in

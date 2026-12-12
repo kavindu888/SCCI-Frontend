@@ -1,5 +1,8 @@
 # Phase 6 changes (release/r1-phase6)
 
+> **Superseded (12/12/2026):** the business scale now has one set of limits for every business, and sectors are a plain
+> list. Anything below about per-group limits describes the earlier design. See `SCALE_SETTINGS.md` (backend).
+
 Branch `release/r1-phase6`, created from `release/r1-phase5`. Commits are named `P6-<n>`. The same file is kept in
 SCCI-Backend and SCCI-Frontend. The approval flow (Intake -> Submit -> Committee -> Board -> Approved) is unchanged.
 
