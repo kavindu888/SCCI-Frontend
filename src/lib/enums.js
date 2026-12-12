@@ -31,20 +31,6 @@ export const LEGAL_STATUSES = [
   'GuaranteeLimited',
   'Other',
 ];
-export const BASE_SECTOR_GROUPS = ['Manufacturing', 'Service'];
-export const SECTOR_GROUPS = [
-  'Manufacturing',
-  'Service',
-  'Agriculture & Agribusiness',
-  'Gems & Jewellery',
-  'Tourism & Hospitality',
-  'Trade & Commerce',
-  'ICT & Digital Services',
-  'Construction & Mining',
-  'Healthcare & Pharmaceuticals',
-  'Transport & Logistics',
-  'Other / Custom',
-];
 export const RESPONSIBILITY_TYPES = ['AccountsAudited', 'CorporateTax', 'EPF', 'ETF', 'VAT', 'NBT', 'Other'];
 export const REPRESENTATIVE_ROLES = [
   'ManagingDirector',

@@ -13,7 +13,9 @@ import { downloadDocument } from '@/lib/documentFiles';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDeleteBusinessProfile, useUpdateBusinessProfile } from '@/hooks/useParticipants';
 import { formatDateTime, humanize } from '@/lib/formatters';
-import { SECTOR_GROUPS } from '@/lib/enums';
+import ScaleBadge from '@/components/common/ScaleBadge';
+import { useCalculatedScale } from '@/hooks/useCalculatedScale';
+import { useSectorOptions } from '@/hooks/useSectors';
 import { BusinessGeoFields } from '@/components/common/GeoFields';
 import { PERMISSIONS } from '@/lib/permissions';
 import BankAccountForm from './BankAccountForm';
@@ -23,6 +25,24 @@ import { askConfirm } from '@/components/common/AppDialog';
 import { REGISTRATION_TYPES } from '@/lib/clientForm';
 import { Chip } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
+
+// Rendered inside the dialogs only, so a closed dialog asks nothing.
+function EditScale({ turnover, employees }) {
+  const { tier, explanation } = useCalculatedScale(turnover, employees);
+  return <ScaleBadge tier={tier} explanation={explanation} />;
+}
+
+function SectorSelect({ id, value, onChange }) {
+  const options = useSectorOptions(value);
+  return (
+    <select id={id} name="sector" value={value} onChange={onChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white">
+      <option value="">Select sector...</option>
+      {options.map((name) => (
+        <option key={name} value={name}>{name}</option>
+      ))}
+    </select>
+  );
+}
 
 function EditBusinessDialog({ participantId, profile }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +55,6 @@ function EditBusinessDialog({ participantId, profile }) {
     tradingName: profile.tradingName || '',
     businessRegistrationNo: profile.businessRegistrationNo || '',
     sector: profile.sector || '',
-    sectorGroup: profile.sectorGroup || '',
     registeredAddress: profile.registeredAddress || '',
     mainProducts: profile.mainProducts || '',
     dsDivision: profile.dsDivision || '',
@@ -158,36 +177,10 @@ function EditBusinessDialog({ participantId, profile }) {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="biz-edit-sector" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Sector / Industry
               </label>
-              <input
-                type="text"
-                name="sector"
-                value={formData.sector}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Sector Group
-              </label>
-              <select
-                name="sectorGroup"
-                value={formData.sectorGroup}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                {/* Same list as the registration form; a custom group saved earlier stays selectable. */}
-                <option value="">Select sector group...</option>
-                {[...new Set([...SECTOR_GROUPS.filter((g) => g !== 'Other / Custom'), ...(profile.sectorGroup ? [profile.sectorGroup] : [])])].map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
+              <SectorSelect id="biz-edit-sector" value={formData.sector} onChange={handleChange} />
             </div>
 
             <div>
@@ -394,9 +387,10 @@ function EditBusinessDialog({ participantId, profile }) {
                 </div>
               )}
               {!formData.isManualScaleOverride && (
-                <p className="text-[10px] text-slate-500">
-                  Automatic: the size is calculated from the turnover, the employees and the sector with the rules in Admin Settings &gt; Enterprise Scale.
-                </p>
+                <EditScale
+                  turnover={exactTurnover ? Number(formData.annualTurnover) / 1_000_000 : formData.annualTurnoverMillions}
+                  employees={splitFilled ? splitTotal : formData.employeeCount}
+                />
               )}
             </div>
 
@@ -659,18 +653,13 @@ export default function BusinessProfileList({ participantId, profiles }) {
               </TableCell>
               <TableCell>
                 <div className="font-medium text-slate-900 dark:text-slate-100">
-                  {p.sector || p.sectorGroup || '-'}
+                  {p.sector || '-'}
                 </div>
-                {p.sector && p.sectorGroup && p.sector !== p.sectorGroup && (
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-normal">
-                    {p.sectorGroup}
-                  </div>
-                )}
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-1.5 flex-wrap" data-testid="business-size">
                   {p.sizeCategory ? <StatusBadge status={p.sizeCategory} /> : (
-                    <span className="text-[11px] text-slate-500" title="Enter both the annual turnover and the number of employees">Not enough data</span>
+                    <span className="text-[11px] text-slate-500" title="Enter the annual turnover and the number of employees">Not classified</span>
                   )}
                   {p.isManualScaleOverride && (
                     <span

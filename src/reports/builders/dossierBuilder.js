@@ -40,7 +40,7 @@ const chamberRoles = (roles) => {
 /** Scale text with the manual-override marker; the reason is listed under the table. */
 const scaleText = (b) => {
   const s = clean(b.sizeCategory);
-  if (!s) return 'Not enough data';
+  if (!s) return 'Not classified';
   return b.isManualScaleOverride ? `${s} (manual override)` : s;
 };
 

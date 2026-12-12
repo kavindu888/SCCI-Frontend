@@ -17,6 +17,9 @@ import { upgradeToMember } from '@/api/participants.api';
 import { GeoFields } from '@/components/common/GeoFields';
 import { humanize } from '@/lib/formatters';
 import { Chip } from '@/components/common/Chip';
+import ScaleBadge from '@/components/common/ScaleBadge';
+import { useCalculatedScale } from '@/hooks/useCalculatedScale';
+import { useSectorOptions } from '@/hooks/useSectors';
 
 export default function UpgradeAffiliateModal({ isOpen, onClose, participant, onSuccess }) {
   const navigate = useNavigate();
@@ -45,10 +48,9 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
     businessName: primaryBusiness?.businessName || `${participant?.displayName || ''} Enterprises`,
     tradingName: primaryBusiness?.tradingName || participant?.displayName || '',
     businessRegistrationNo: primaryBusiness?.businessRegistrationNo || '',
-    sector: primaryBusiness?.sector || 'Services & Hospitality',
-    sectorGroup: primaryBusiness?.sectorGroup || 'Trade & Services',
-    employeeCount: primaryBusiness?.employeeCount || 3,
-    annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions || 2.0,
+    sector: primaryBusiness?.sector || '',
+    employeeCount: primaryBusiness?.employeeCount ?? '',
+    annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions ?? '',
 
     // Reference & Notes
     proposerDetails: `Accredited transition from ${humanize(enrolledClub)} Affiliate Roster`,
@@ -75,15 +77,17 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
         businessName: primaryBusiness?.businessName || `${participant.displayName} Enterprises`,
         tradingName: primaryBusiness?.tradingName || participant.displayName || '',
         businessRegistrationNo: primaryBusiness?.businessRegistrationNo || '',
-        sector: primaryBusiness?.sector || 'Services & Hospitality',
-        sectorGroup: primaryBusiness?.sectorGroup || 'Trade & Services',
-        employeeCount: primaryBusiness?.employeeCount || 3,
-        annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions || 2.0,
+        sector: primaryBusiness?.sector || '',
+        employeeCount: primaryBusiness?.employeeCount ?? '',
+        annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions ?? '',
         proposerDetails: `Accredited transition from ${humanize(enrolledClub)} Affiliate Roster`,
         councilReference: `COUNCIL-UPG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
       });
     }
   }, [participant, isOpen, ind, primaryBusiness, enrolledClub]);
+
+  const sectorOptions = useSectorOptions(formData.sector);
+  const scale = useCalculatedScale(isOpen ? formData.annualTurnoverMillions : '', isOpen ? formData.employeeCount : '');
 
   if (!isOpen || !participant) return null;
 
@@ -107,8 +111,9 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
     try {
       const res = await upgradeToMember(participant.id, {
         ...formData,
-        employeeCount: parseInt(formData.employeeCount, 10) || 1,
-        annualTurnoverMillions: parseFloat(formData.annualTurnoverMillions) || 1.0,
+        // No invented numbers: a blank field is not sent and the size shows "Not classified".
+        employeeCount: formData.employeeCount === '' ? null : parseInt(formData.employeeCount, 10),
+        annualTurnoverMillions: formData.annualTurnoverMillions === '' ? null : parseFloat(formData.annualTurnoverMillions),
       });
 
       // P6: no member is created here. The application opens; the member number comes at Board approval.
@@ -302,34 +307,19 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Industry Sector *
+                  Industry Sector
                 </label>
-                <input
-                  type="text"
+                <select
+                  aria-label="Industry Sector"
                   name="sector"
                   value={formData.sector}
                   onChange={handleChange}
-                  placeholder="e.g. Gems & Jewellery, Agriculture, Tea, Tourism"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Sector Group
-                </label>
-                <select
-                  name="sectorGroup"
-                  value={formData.sectorGroup}
-                  onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
-                  <option value="Manufacturing & Industrial">Manufacturing &amp; Industrial</option>
-                  <option value="Trade & Services">Trade &amp; Services</option>
-                  <option value="Agriculture & Plantation">Agriculture &amp; Plantation</option>
-                  <option value="Mining & Gemmology">Mining &amp; Gemmology</option>
-                  <option value="Tourism & Hospitality">Tourism &amp; Hospitality</option>
-                  <option value="Information Technology">Information Technology</option>
+                  <option value="">Select sector...</option>
+                  {sectorOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -340,7 +330,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 <input
                   type="number"
                   name="employeeCount"
-                  min={1}
+                  min={0}
                   value={formData.employeeCount}
                   onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white font-mono"
@@ -353,14 +343,16 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 </label>
                 <input
                   type="number"
-                  step="0.1"
-                  min={0.1}
+                  step="0.01"
+                  min={0}
                   name="annualTurnoverMillions"
                   value={formData.annualTurnoverMillions}
                   onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white font-mono"
                 />
               </div>
+
+              <ScaleBadge className="sm:col-span-2" tier={scale.tier} explanation={scale.explanation} />
             </div>
           </div>
 

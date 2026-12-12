@@ -41,24 +41,6 @@ export const ENTREPRENEUR_CATEGORIES = opts([
   ['WomenEntrepreneur', 'Women Entrepreneur'],
 ]);
 
-export const SECTORS = [
-  'Agriculture & Plantation',
-  'Food & Beverage Processing',
-  'Manufacturing & Industry',
-  'Mining & Gemmology',
-  'Gems & Jewellery Trade',
-  'Construction & Real Estate',
-  'Tourism & Hospitality',
-  'Wholesale & Retail Trade',
-  'Import & Export',
-  'ICT & Digital Services',
-  'Financial & Professional Services',
-  'Healthcare & Wellness',
-  'Education & Training',
-  'Transport & Logistics',
-  'Textiles & Apparel',
-];
-
 export const BUSINESS_CHALLENGES = opts([
   ['Access to finance'], ['Marketing & market access'], ['Raw materials'], ['Skilled labour'], ['Technology'],
   ['Regulations & licensing'], ['Export procedures'], ['Energy costs'],

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useGeoTree } from '@/hooks/useGeo';
+import { useSectors } from '@/hooks/useSectors';
 import { cn } from '@/lib/utils';
 import { CATEGORY_LABELS } from '@/lib/enums';
 import DatePicker from '@/components/common/DatePicker';
@@ -21,8 +22,8 @@ export const INITIAL_FILTERS = {
   type: 'All', // 'All' | 'Individual' | 'Organisation' | 'Association'
   gender: 'All', // 'All' | 'Male' | 'Female'
   wing: 'All', // 'All' | 'WomensWing' | 'YouthBusinessClub' | 'DifferentlyAbledNetwork' | 'LifeMember' | 'multi'
-  businessCategory: 'All', // 'All' | 'Manufacturing' | 'Service' | 'Trading'
-  businessScale: 'All', // 'All' | 'Micro' | 'Small' | 'Medium' | 'Large' | 'Extra Large' | 'Not enough data'
+  businessCategory: 'All', // 'All' or a sector name
+  businessScale: 'All', // 'All' | 'Micro' | 'Small' | 'Medium' | 'Large' | 'Extra Large' | 'Not classified'
   district: 'All', // 'All' | any of the 25 districts
   dsDivision: 'All',
   gnDivision: 'All',
@@ -67,6 +68,7 @@ export default function UnifiedFilterDrawer({
 
   // P9b: all 25 districts; DS and GN lists come from the master lists.
   const geo = useGeoTree();
+  const { data: sectors = [] } = useSectors(); // hidden ones too: existing businesses still have them
   const districtChosen = draft.district && draft.district !== 'All';
   const availableDsDivisions = districtChosen
     ? geo.dsNames(draft.district)
@@ -281,26 +283,20 @@ export default function UnifiedFilterDrawer({
                 <Briefcase className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 Business Sector &amp; Enterprise Scale
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {['All', 'Manufacturing', 'Service', 'Trading'].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => handleChange('businessCategory', cat)}
-                    className={cn(
-                      'py-2 px-2 text-center rounded-xl border text-xs font-semibold transition-all cursor-pointer',
-                      draft.businessCategory === cat
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-500 shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                    )}
-                  >
-                    {cat === 'All' ? 'All Sectors' : cat}
-                  </button>
+              <select
+                aria-label="Business sector"
+                value={draft.businessCategory}
+                onChange={(e) => handleChange('businessCategory', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
+              >
+                <option value="All">All Sectors</option>
+                {sectors.map((s) => (
+                  <option key={s.id} value={s.name}>{s.name}</option>
                 ))}
-              </div>
+              </select>
 
               <div className="grid grid-cols-2 gap-2 pt-1">
-                {['All', 'Micro', 'Small', 'Medium', 'Large', 'Extra Large', 'Not enough data'].map((scale) => (
+                {['All', 'Micro', 'Small', 'Medium', 'Large', 'Extra Large', 'Not classified'].map((scale) => (
                   <button
                     key={scale}
                     type="button"
@@ -312,7 +308,7 @@ export default function UnifiedFilterDrawer({
                         : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     )}
                   >
-                    <span>{scale === 'All' ? 'All Scales' : scale === 'Not enough data' ? scale : `${scale} Scale`}</span>
+                    <span>{scale === 'All' ? 'All Scales' : scale === 'Not classified' ? scale : `${scale} Scale`}</span>
                     {draft.businessScale === scale && <Check className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />}
                   </button>
                 ))}

@@ -1,3 +1,4 @@
+import { useSectorOptions } from '@/hooks/useSectors';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, AlertTriangle, Building2, CheckCircle2, History, Info, Sparkles, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -30,21 +31,6 @@ const DISABILITY_TYPES = [
 // QA1: the last bracket ends at the Youth Club maximum age from the settings (not a fixed 40).
 const youthAgeCategory = (age, maxAge = 40) => (age == null ? '' : age < 25 ? 'Under 25' : age <= 30 ? '25-30' : age <= maxAge ? `31-${maxAge}` : '');
 
-const BUSINESS_SECTORS = [
-  'ICT & Digital Services',
-  'Gem & Jewellery Lapidary',
-  'Agri-Tech & Food Processing',
-  'Manufacturing & Industrial',
-  'Tourism & Hospitality',
-  'Retail & E-Commerce',
-  'Renewable Energy & Cleantech',
-  'Creative Media & Marketing',
-  'Healthcare & Wellness',
-  'Transport & Logistics',
-  'Other / Custom',
-];
-
-
 const WOMENS_WING_FEMALE_ONLY =
   "The Women Entrepreneurs' Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.";
 const LIFE_BY_REQUEST = 'Life Membership is requested by the member. Open the member\'s profile and use "Life Membership request".';
@@ -75,7 +61,6 @@ export default function WingEnrollmentForm({
 
   const [extraData, setExtraData] = useState(() => ({
     businessSector: initialWingData?.businessSector || '',
-    customBusinessSector: '',
     startupStage: initialWingData?.startupStage || '',
     entrepreneurshipFocus: initialWingData?.entrepreneurshipFocus || '',
     historicalActiveYears: initialWingData?.historicalActiveYears || '',
@@ -106,6 +91,8 @@ export default function WingEnrollmentForm({
       form.setValue('disabilityType', '');
     }
   }, [needsDisability, form]);
+
+  const sectorOptions = useSectorOptions(extraData.businessSector);
 
   const handleExtraChange = (key, val) => {
     setExtraData((prev) => ({ ...prev, [key]: val }));
@@ -247,10 +234,7 @@ export default function WingEnrollmentForm({
         cleanedWingData.femaleEmployees = Number(extraData.overallEmployees);
       }
     } else if (wingType === 'YouthBusinessClub') {
-      const finalSector =
-        extraData.businessSector === 'Other / Custom' && extraData.customBusinessSector?.trim()
-          ? extraData.customBusinessSector.trim()
-          : extraData.businessSector;
+      const finalSector = extraData.businessSector;
       if (finalSector && finalSector.trim()) {
         cleanedWingData.businessSector = finalSector.trim();
         cleanedWingData.innovationSector = finalSector.trim();
@@ -618,7 +602,7 @@ export default function WingEnrollmentForm({
                 className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value="">-- Select Sector (Optional) --</option>
-                {BUSINESS_SECTORS.map((sec) => (
+                {sectorOptions.map((sec) => (
                   <option key={sec} value={sec}>
                     {sec}
                   </option>
@@ -641,22 +625,6 @@ export default function WingEnrollmentForm({
             </div>
           </div>
 
-          {/* Custom Sector Input if 'Other / Custom' chosen */}
-          {extraData.businessSector === 'Other / Custom' && (
-            <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Specify Custom Business Sector
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Bio-Tech, Micro-Robotics"
-                value={extraData.customBusinessSector || ''}
-                onChange={(e) => handleExtraChange('customBusinessSector', e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-          )}
 
           <div>
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">

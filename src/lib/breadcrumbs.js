@@ -21,6 +21,7 @@ const REGISTRY = [
   { pattern: '/consultation-assignments', kind: 'static', label: 'Consultations & Diagnostics', root: true },
   { pattern: '/job-bank', kind: 'static', label: 'Job Bank Service', root: true },
   */
+  { pattern: '/scale-businesses', kind: 'static', label: 'Businesses by scale', root: true },
   { pattern: '/admin/settings', kind: 'static', label: 'Admin Settings & Profile', root: true },
   { pattern: '/participants/:id', kind: 'participant' },
   { pattern: '/applications/:id', kind: 'application' },

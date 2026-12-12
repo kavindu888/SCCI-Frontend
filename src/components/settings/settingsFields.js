@@ -129,8 +129,7 @@ export const ALERT_FIELDS = [
 ];
 
 // Enterprise Scale thresholds.
-const SCALE_GROUPS = ['Manufacturing', 'Services', 'Trading'];
-const LIMIT_TIERS = [
+export const SCALE_LIMIT_TIERS = [
   ['micro', 'Micro'],
   ['small', 'Small'],
   ['medium', 'Medium'],
@@ -145,13 +144,5 @@ const RULES = [
 export const SCALE_FIELDS = [
   { path: 'criteriaRule', label: 'Criteria rule', type: 'select', options: RULES, wide: true,
     help: 'Each business gets a tier from its turnover and a tier from its employees; this rule decides which one counts.' },
-  { path: 'defaultGroup', label: 'Group for a sector not in the table', type: 'select', options: SCALE_GROUPS },
   { path: 'toBeConfirmed', label: 'Values are the national SME framework defaults, to be confirmed by the chamber', type: 'boolean' },
-  ...SCALE_GROUPS.flatMap((g) => [
-    { heading: `${g}: upper limits per tier (above Large is Extra Large)` },
-    ...LIMIT_TIERS.flatMap(([key, label]) => [
-      { path: `thresholds.${g}.${key}.maxTurnoverMillions`, label: `${label}: turnover up to (LKR Mn)`, type: 'number', min: 0, step: 0.01 },
-      { path: `thresholds.${g}.${key}.maxEmployees`, label: `${label}: employees up to`, type: 'number', min: 1 },
-    ]),
-  ]),
 ];

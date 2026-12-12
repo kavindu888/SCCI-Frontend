@@ -16,6 +16,7 @@ import {
   Moon,
   Search,
   Settings,
+  ChartColumn,
   Shield,
   Sun,
   User,
@@ -117,6 +118,7 @@ const TOP_NAV_ITEMS = [
 ];
 
 const BOTTOM_NAV_ITEMS = [
+  { to: '/scale-businesses', label: 'Businesses by scale', icon: ChartColumn, permission: PERMISSIONS.Admin.Settings },
   { to: '/admin/settings', label: 'Admin Settings', icon: Settings, permission: PERMISSIONS.Admin.Settings },
 ];
 

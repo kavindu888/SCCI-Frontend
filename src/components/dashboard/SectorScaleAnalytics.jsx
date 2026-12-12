@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Factory, Briefcase, Store, HelpCircle } from 'lucide-react';
+import { Briefcase, HelpCircle } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
 import { cn } from '@/lib/utils';
 import { DashCard, DashboardEmpty } from './DashboardStates';
@@ -9,7 +9,6 @@ import { Donut, Bars } from './MiniCharts';
 // (GET /api/dashboard/analytics): sector total = scale total = cross-tab total. Tiers come from the Scale settings
 // through the one classify engine; Corporate is a membership category, not a size, so it is not a column.
 
-const SECTOR_ICONS = { Manufacturing: Factory, Services: Briefcase, Trading: Store, Unclassified: HelpCircle };
 const TIERS = ['Micro', 'Small', 'Medium', 'Large'];
 
 const cellLink = (sector, scale) => {
@@ -23,13 +22,12 @@ function ScaleBands() {
   const { value: scale, isLoading, isError } = useSettings('Scale');
   if (isLoading) return <p className="text-xs text-slate-500">Loading the scale bands…</p>;
   if (isError || !scale?.thresholds) return <p className="text-xs text-[#C2362F]">The scale bands could not be loaded from the settings.</p>;
-  const groups = Object.keys(scale.thresholds);
+  const key = (tier) => tier.toLowerCase();
   return (
     <div className="overflow-x-auto" data-testid="scale-bands">
       <table className="w-full text-xs">
         <thead>
           <tr className="text-left text-slate-500 dark:text-slate-400">
-            <th className="py-1.5 pr-3 font-bold uppercase">Group</th>
             {TIERS.map((t) => (
               <th key={t} className="py-1.5 pr-3 font-bold uppercase">{t} (up to)</th>
             ))}
@@ -37,21 +35,14 @@ function ScaleBands() {
           </tr>
         </thead>
         <tbody>
-          {groups.map((g) => {
-            const t = scale.thresholds[g];
-            const key = (tier) => tier.charAt(0).toLowerCase() + tier.slice(1);
-            return (
-              <tr key={g} className="border-t border-slate-100 dark:border-slate-800">
-                <td className="py-1.5 pr-3 font-semibold text-slate-800 dark:text-slate-200">{g}</td>
-                {TIERS.map((tier) => (
-                  <td key={tier} className="py-1.5 pr-3 text-slate-600 dark:text-slate-300 tabular-nums">
-                    {t?.[key(tier)]?.maxEmployees ?? '…'} staff / {t?.[key(tier)]?.maxTurnoverMillions ?? '…'} Mn
-                  </td>
-                ))}
-                <td className="py-1.5 text-slate-600 dark:text-slate-300">Above Large</td>
-              </tr>
-            );
-          })}
+          <tr className="border-t border-slate-100 dark:border-slate-800">
+            {TIERS.map((tier) => (
+              <td key={tier} className="py-1.5 pr-3 text-slate-600 dark:text-slate-300 tabular-nums">
+                {scale.thresholds[key(tier)]?.maxEmployees ?? '…'} staff / {scale.thresholds[key(tier)]?.maxTurnoverMillions ?? '…'} Mn
+              </td>
+            ))}
+            <td className="py-1.5 text-slate-600 dark:text-slate-300">Above Large</td>
+          </tr>
         </tbody>
       </table>
       <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -81,7 +72,7 @@ export default function SectorScaleAnalytics({ analytics }) {
       {/* Sector cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="sector-cards">
         {sectors.map((s) => {
-          const Icon = SECTOR_ICONS[s.label] ?? HelpCircle;
+          const Icon = s.label === 'No sector' ? HelpCircle : Briefcase;
           return (
             <Link
               key={s.label}
@@ -109,16 +100,16 @@ export default function SectorScaleAnalytics({ analytics }) {
         </DashCard>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <DashCard title="Trade composition" subtitle="Roll businesses by sector group (Scale settings sector map)">
+          <DashCard title="Trade composition" subtitle="Roll businesses by sector">
             <Donut testId="trade-composition" segments={sectors.map((s) => ({ label: s.label, count: s.count }))} centerLabel="Businesses" />
           </DashCard>
-          <DashCard title="Enterprise scale distribution" subtitle="Micro to Extra Large from the scale engine; Unclassified = not enough data (turnover or employees missing)">
+          <DashCard title="Enterprise scale distribution" subtitle="Micro to Extra Large from the scale engine; Not classified = turnover or employees missing">
             <Bars testId="scale-bars" bars={scales.map((s) => ({ label: s.label, count: s.count }))} />
           </DashCard>
         </div>
       )}
 
-      <DashCard title="Scale bands" subtitle="Tier limits per sector group, read from the Scale settings">
+      <DashCard title="Scale bands" subtitle="The limits for every business, read from the Scale settings">
         <ScaleBands />
       </DashCard>
 

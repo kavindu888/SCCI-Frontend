@@ -48,12 +48,17 @@ export function feeChange(field) {
 export function settingLabel(section, path) {
   const key = String(path ?? '');
   if (section === 'Fees') return feeChange(key)?.label ?? words(key);
-  const sector = /^sectorGroups\.(.+)$/.exec(key);
-  if (sector) return `Group of the sector "${sector[1]}"`;
-  const threshold = /^thresholds\.(\w+)\.(\w+)\.(\w+)$/.exec(key);
+  // Entries written before the sector groups were merged keep their old field names in the history.
+  const oldSector = /^sectorGroups\.(.+)$/.exec(key);
+  if (oldSector) return `Earlier setting of the sector "${oldSector[1]}"`;
+  if (key === 'defaultGroup') return 'Earlier default for an unlisted sector';
+  if (key === 'sector') return 'Sector';
+  if (key === 'offeredForNewRegistrations') return 'Offered for new registrations';
+  const threshold = /^thresholds\.(?:(\w+)\.)?(micro|small|medium|large)\.(\w+)$/i.exec(key);
   if (threshold) {
-    const [, group, tier, what] = threshold;
-    return `${group}, ${words(tier)}: ${what === 'maxEmployees' ? 'employees up to' : 'turnover up to (LKR Mn)'}`;
+    const [, earlier, tier, what] = threshold;
+    const name = `${words(tier.toLowerCase())}: ${what === 'maxEmployees' ? 'employees up to' : 'turnover up to (LKR Mn)'}`;
+    return earlier ? `Earlier ${earlier} limit, ${name}` : name;
   }
   return fieldFor(section, key)?.label ?? words(key.split(/[.[\]]/).filter(Boolean).pop() ?? key);
 }

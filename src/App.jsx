@@ -30,6 +30,7 @@ import ForeignToursPage from '@/pages/ForeignToursPage';
 import ConsultationAssignmentsPage from '@/pages/ConsultationAssignmentsPage';
 import JobBankPage from '@/pages/JobBankPage';
 import AdminSettingsPage from '@/pages/AdminSettingsPage';
+import ScaleBusinessesPage from '@/pages/ScaleBusinessesPage';
 import WingDirectoryPage from '@/pages/WingDirectoryPage';
 
 const guard = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
@@ -96,6 +97,7 @@ export default function App() {
                 <Route path="consultation-assignments" element={<RequireModule module="Consultations">{guard(P.ConsultationAssignment.View, <ConsultationAssignmentsPage />)}</RequireModule>} />
                 <Route path="job-bank" element={<RequireModule module="JobBank">{guard(P.JobBank.View, <JobBankPage />)}</RequireModule>} />
                 <Route path="wings/:wingType" element={<WingDirectoryPage />} />
+                <Route path="scale-businesses" element={guard(P.Admin.Settings, <ScaleBusinessesPage />)} />
                 <Route path="admin/settings" element={guard(P.Admin.Settings, <AdminSettingsPage />)} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

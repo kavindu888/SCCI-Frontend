@@ -1,3 +1,4 @@
+import { useSectorOptions } from '@/hooks/useSectors';
 import { todayIso } from '@/lib/dates';
 import { useEffect, useState, useRef } from 'react';
 import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
@@ -16,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { CheckboxGroup, PeopleTable, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
 import {
   COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, MAJOR_MARKETS,
-  ORGANISATION_TYPES, SECTORS, cleanDetails,
+  ORGANISATION_TYPES, cleanDetails,
 } from '@/lib/clientForm';
 import { notify } from '@/components/common/AppDialog';
 
@@ -54,9 +55,9 @@ const DIRECTOR_COLUMNS = [
 ];
 const EMPTY_CONTACT = { name: '', designation: '', nic: '', mobile: '', email: '', preferredCommunication: '' };
 
-const TRADE_CLASSIFICATIONS = [...SECTORS, 'Other'];
 
 export default function OrganisationParticipantForm({ onSuccess, entityType = 'Organisation', existingMember = false }) {
+  const tradeClassifications = [...useSectorOptions(), 'Other'];
   const isAssociation = entityType === 'Association';
   const initialValues = {
     ...EMPTY,
@@ -202,7 +203,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           form={form}
           name="tradeClassification"
           label="Trade Classification / Sector"
-          options={TRADE_CLASSIFICATIONS}
+          options={tradeClassifications}
         />
         <TextField
           form={form}

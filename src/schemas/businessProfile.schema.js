@@ -12,7 +12,6 @@ export const businessProfileSchema = z.object({
   registeredAddress: optionalText(300),
   websiteUrl: optionalText(250),
   sector: optionalText(100),
-  sectorGroup: z.string().max(100).optional().or(z.literal('')),
   applicantEquityPercent: optionalNumber(z.number().min(0, 'Must be 0-100').max(100, 'Must be 0-100')),
   annualTurnoverMillions: optionalNumber(z.number().min(0, 'Cannot be negative')),
   employeeCount: optionalNumber(z.number().int('Whole number').min(0, 'Cannot be negative')),

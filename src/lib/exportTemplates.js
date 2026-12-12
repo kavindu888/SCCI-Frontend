@@ -252,7 +252,7 @@ export function downloadGeneralMemberBlankPdf(chamber = null, policy = {}) {
   y += 5;
   const businessFields = [
     ['Business / Trading Name:', '', 'Business Reg. No (BR):', ''],
-    ['Sector / Category:', '[  ] Manufacturing   [  ] Service   [  ] Trading', 'Enterprise Scale:', '[  ] Micro  [  ] Small  [  ] Medium  [  ] Large  [  ] Extra Large'],
+    ['Sector:', '', 'Enterprise Scale:', '[  ] Micro  [  ] Small  [  ] Medium  [  ] Large  [  ] Extra Large'],
     ['Registered Business Address:', '', 'Annual Turnover (LKR):', ''],
     ['Number of Employees:', '', 'Website / Social Link:', ''],
   ];
@@ -395,7 +395,7 @@ export function downloadCorporateQuestionnairePdf(chamber = null) {
 
   y += 5;
   const finFields = [
-    ['Sector Category:', '[  ] Manufacturing   [  ] Service   [  ] Trading', 'Annual Turnover (LKR):', ''],
+    ['Sector:', '', 'Annual Turnover (LKR):', ''],
     ['Direct Headcount:', '', 'Affiliated Members Count:', '(For Trade Associations)'],
   ];
 

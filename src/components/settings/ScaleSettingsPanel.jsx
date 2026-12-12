@@ -1,140 +1,142 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Plus, Trash2 } from 'lucide-react';
+import { BarChart3, ListFilter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
-import { SCALE_FIELDS } from '@/components/settings/settingsFields';
-import { classifyScale, getScaleStatus } from '@/api/scale.api';
+import SectorManager from '@/components/settings/SectorManager';
+import { SCALE_FIELDS, SCALE_LIMIT_TIERS } from '@/components/settings/settingsFields';
+import { classifyScale, getScaleBusinesses } from '@/api/scale.api';
 import { apiErrorMessage } from '@/api/client';
-import { formatDateTime } from '@/lib/formatters';
+import { NOT_CLASSIFIED } from '@/lib/scale';
 
-// P5-5: Scale settings: thresholds per group and tier, the sector -> group map, the criteria rule (in plain words),
-// Edit -> Preview impact ("N businesses will change") -> Confirm; the recalculation then runs in the background.
-
-const GROUPS = ['Manufacturing', 'Services', 'Trading'];
+// One set of limits for every business: Edit -> Preview impact -> Confirm and save. The sizes are recalculated by the save.
 
 const inputClass =
   'w-full rounded-lg border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white';
 
-function SectorMap({ draft, setDraft, errors }) {
-  const [newSector, setNewSector] = useState('');
-  const entries = Object.entries(draft.sectorGroups || {}).sort(([a], [b]) => a.localeCompare(b));
-  const setMap = (map) => setDraft({ ...draft, sectorGroups: map });
+function Limits({ draft, errors, change }) {
+  const { data } = useQuery({ queryKey: ['scale', 'businesses', 'counts'], queryFn: () => getScaleBusinesses({ pageSize: 1 }) });
+  const countCell = (tier) => (
+    <td className="py-1.5 text-right whitespace-nowrap">
+      <Link to={`/scale-businesses?tier=${encodeURIComponent(tier)}`} data-testid={`scale-count-${tier}`} className="font-bold text-[#2563EB] dark:text-[#1BA3C6] hover:underline">
+        {data?.counts.find((c) => c.tier === tier)?.count ?? '…'}
+      </Link>
+    </td>
+  );
+  const cell = (key, tier, what, label, step) => {
+    const path = `thresholds.${key}.${what}`;
+    return (
+      <td className="py-1.5 pr-2 align-top">
+        <input type="number" min="0" step={step} aria-label={`${tier}: ${label}`} className={inputClass}
+          value={draft.thresholds?.[key]?.[what] ?? ''}
+          onChange={(e) => change(path, e.target.value === '' ? 0 : Number(e.target.value))} />
+        {errors[path] && <p role="alert" data-field-error={path} className="mt-1 text-[11px] font-semibold text-rose-600">{errors[path]}</p>}
+      </td>
+    );
+  };
+  const plainRow = (tier, text) => (
+    <tr className="border-t border-slate-100 dark:border-slate-800">
+      <td className="py-1.5 pr-2 font-semibold text-slate-800 dark:text-slate-200">{tier}</td>
+      <td colSpan={2} className="py-1.5 pr-2 text-slate-500">{text}</td>
+      {countCell(tier)}
+    </tr>
+  );
   return (
-    <div data-testid="scale-sector-map" className="space-y-2">
-      <h4 className="text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Sector → group</h4>
-      <p className="text-[11px] text-slate-500">The sector chosen on a business decides its group. Sectors not listed use the default group.</p>
-      <table className="w-full text-xs">
-        <tbody>
-          {entries.map(([sector, group]) => (
-            <tr key={sector} className="border-b border-slate-100 dark:border-slate-800">
-              <td className="py-1 pr-2">{sector}</td>
-              <td className="py-1 pr-2 w-40">
-                <select aria-label={`Group of ${sector}`} value={group} className={inputClass} onChange={(e) => setMap({ ...draft.sectorGroups, [sector]: e.target.value })}>
-                  {GROUPS.map((g) => <option key={g}>{g}</option>)}
-                </select>
-                {errors[`sectorGroups.${sector}`] && <p role="alert" className="text-[11px] text-rose-600">{errors[`sectorGroups.${sector}`]}</p>}
-              </td>
-              <td className="py-1 w-10">
-                <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${sector}`} className="h-7 p-1 text-rose-600"
-                  onClick={() => { const { [sector]: _, ...rest } = draft.sectorGroups; setMap(rest); }}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </td>
+    <div className="space-y-2">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[420px] text-xs" data-testid="scale-limits">
+          <thead>
+            <tr className="text-left text-slate-500 dark:text-slate-400">
+              <th className="py-1.5 pr-2 font-bold">Scale</th>
+              <th className="py-1.5 pr-2 font-bold">Turnover up to (LKR Mn)</th>
+              <th className="py-1.5 pr-2 font-bold">Employees up to</th>
+              <th className="py-1.5 text-right font-bold">Businesses</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex gap-2">
-        <input aria-label="New sector" placeholder="New sector" value={newSector} onChange={(e) => setNewSector(e.target.value)} className={inputClass} />
-        <Button type="button" size="sm" variant="outline" className="gap-1 text-xs" disabled={!newSector.trim()}
-          onClick={() => { setMap({ ...draft.sectorGroups, [newSector.trim()]: draft.defaultGroup || GROUPS[1] }); setNewSector(''); }}>
-          <Plus className="h-3.5 w-3.5" /> Add sector
-        </Button>
+          </thead>
+          <tbody>
+            {SCALE_LIMIT_TIERS.map(([key, tier]) => (
+              <tr key={key} className="border-t border-slate-100 dark:border-slate-800">
+                <td className="py-1.5 pr-2 font-semibold text-slate-800 dark:text-slate-200">{tier}</td>
+                {cell(key, tier, 'maxTurnoverMillions', 'turnover up to (LKR Mn)', '0.01')}
+                {cell(key, tier, 'maxEmployees', 'employees up to', '1')}
+                {countCell(tier)}
+              </tr>
+            ))}
+            {plainRow('Extra Large', 'Anything above Large')}
+            {plainRow(NOT_CLASSIFIED, 'Turnover or employees missing')}
+          </tbody>
+        </table>
       </div>
+      <p className="text-[11px] text-slate-500">The counts are chamber-roll members&apos; primary businesses, as on the Dashboard.</p>
+      <Button asChild variant="outline" size="sm" className="gap-1.5 text-xs">
+        <Link to="/scale-businesses"><ListFilter className="h-3.5 w-3.5" /> View businesses by scale</Link>
+      </Button>
     </div>
   );
 }
 
 function Simulator() {
-  const [input, setInput] = useState({ sector: '', turnoverMillions: '', employees: '' });
+  const [input, setInput] = useState({ turnoverMillions: '', employees: '' });
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const run = async () => {
     setError('');
     try {
       setResult(await classifyScale({
-        sector: input.sector || null,
         turnoverMillions: input.turnoverMillions === '' ? null : Number(input.turnoverMillions),
         employees: input.employees === '' ? null : Number(input.employees),
       }));
     } catch (err) {
+      setResult(null);
       setError(apiErrorMessage(err));
     }
   };
+  const field = (key, label) => (
+    <input aria-label={`Simulator ${label}`} placeholder={label} type="number" min="0" value={input[key]} className={inputClass}
+      onChange={(e) => setInput({ ...input, [key]: e.target.value })}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } }} />
+  );
   return (
     <div data-testid="scale-simulator" className="rounded-xl border border-[color:var(--glass-border)] p-3 space-y-2">
-      <h4 className="text-xs font-bold text-slate-900 dark:text-white">Simulator (saved rules)</h4>
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <input aria-label="Simulator sector" placeholder="Sector" value={input.sector} onChange={(e) => setInput({ ...input, sector: e.target.value })} className={inputClass} />
-        <input aria-label="Simulator turnover (LKR Mn)" placeholder="Turnover (LKR Mn)" type="number" min="0" value={input.turnoverMillions} onChange={(e) => setInput({ ...input, turnoverMillions: e.target.value })} className={inputClass} />
-        <input aria-label="Simulator employees" placeholder="Employees" type="number" min="0" value={input.employees} onChange={(e) => setInput({ ...input, employees: e.target.value })} className={inputClass} />
+      <h4 className="text-xs font-bold text-slate-900 dark:text-white">Simulator (saved limits)</h4>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {field('turnoverMillions', 'turnover (LKR Mn)')}
+        {field('employees', 'employees')}
         <Button type="button" size="sm" variant="outline" className="text-xs" onClick={run}>Classify</Button>
       </div>
       {error && <p role="alert" className="text-[11px] text-rose-600">{error}</p>}
       {result && (
-        <p data-testid="scale-simulator-result" className="text-xs">
-          <strong>{result.tier ?? 'Not enough data'}</strong> · {result.explanation}
-        </p>
+        <div data-testid="scale-simulator-result" className="text-xs space-y-0.5">
+          <p><strong>{result.tier ?? NOT_CLASSIFIED}</strong></p>
+          <p>From turnover: {result.turnoverTier ?? 'not given'}. From employees: {result.employeeTier ?? 'not given'}.</p>
+          <p className="text-slate-600 dark:text-slate-400">{result.explanation}</p>
+        </div>
       )}
     </div>
   );
 }
 
-function RecalculationStatus({ watching }) {
-  const { data } = useQuery({
-    queryKey: ['scale', 'status'],
-    queryFn: getScaleStatus,
-    refetchInterval: (q) => (q.state.data?.busy || watching ? 2000 : false),
-  });
-  if (!data) return null;
-  return (
-    <p data-testid="scale-status" className="text-[11px] text-slate-600 dark:text-slate-400">
-      {data.busy
-        ? 'Recalculating business sizes…'
-        : data.lastRunAt
-          ? `Last recalculation (rules version ${data.lastVersion}): ${data.lastChanged ?? 0} business(es) changed size, ${formatDateTime(data.lastRunAt)}.`
-          : 'No recalculation has run since the server started.'}
-      {data.lastError ? ` Last error: ${data.lastError}` : ''}
-    </p>
-  );
-}
-
 export default function ScaleSettingsPanel() {
   const queryClient = useQueryClient();
-  const [watching, setWatching] = useState(false);
   return (
     <SettingsSectionPanel
       section="Scale"
       title="Enterprise Scale"
       icon={BarChart3}
-      description="Micro, Small, Medium, Large and Extra Large per sector group. The size of every business is generated from these rules; a manual size is never changed."
+      description="One set of limits for every business. The system calculates Micro, Small, Medium, Large or Extra Large from the turnover and the employees; a manual size is never changed."
       fields={SCALE_FIELDS}
       confirmAfterPreview
       countLabels={{ businessesWillChange: 'Businesses that will change size' }}
       warning={(v) => (v?.toBeConfirmed ? 'These are the national SME framework values, to be confirmed by the chamber.' : null)}
-      onSaved={() => {
-        setWatching(true);
-        setTimeout(() => setWatching(false), 20000);
-        // The sizes were recalculated before the save answered: refresh every list and chart that shows a size.
-        queryClient.invalidateQueries();
-      }}
+      // The sizes were recalculated before the save answered: refresh every list and chart that shows a size.
+      onSaved={() => queryClient.invalidateQueries()}
     >
-      {({ draft, errors, setDraft }) => (
+      {({ draft, errors, change }) => (
         <div className="space-y-4">
-          <SectorMap draft={draft} setDraft={setDraft} errors={errors} />
+          <Limits draft={draft} errors={errors} change={change} />
           <Simulator />
-          <RecalculationStatus watching={watching} />
+          <SectorManager />
         </div>
       )}
     </SettingsSectionPanel>

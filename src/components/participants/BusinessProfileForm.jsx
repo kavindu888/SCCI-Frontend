@@ -1,25 +1,16 @@
 import { todayIso } from '@/lib/dates';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Eye, FileText, Lock, Plus, Unlock, UploadCloud, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Eye, FileText, Lock, Unlock, UploadCloud, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
-import { useQuery } from '@tanstack/react-query';
-import { classifyScale } from '@/api/scale.api';
-import { SECTOR_GROUPS } from '@/lib/enums';
-import { REGISTRATION_TYPES, SECTORS } from '@/lib/clientForm';
+import ScaleBadge from '@/components/common/ScaleBadge';
+import { useCalculatedScale } from '@/hooks/useCalculatedScale';
+import { useSectorOptions } from '@/hooks/useSectors';
+import { REGISTRATION_TYPES } from '@/lib/clientForm';
 import { BusinessGeoFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { businessProfileSchema } from '@/schemas/businessProfile.schema';
@@ -28,7 +19,7 @@ import { Chip } from '@/components/common/Chip';
 
 const EMPTY = {
   businessName: '', tradingName: '',
-  businessRegistrationNo: '', registrationDate: '', registeredAddress: '', websiteUrl: '', sector: '', sectorGroup: '',
+  businessRegistrationNo: '', registrationDate: '', registeredAddress: '', websiteUrl: '', sector: '',
   applicantEquityPercent: '', annualTurnoverMillions: '', employeeCount: '', sizeCategory: '',
   isPrimary: true, isFuture: false, isFamilyBusiness: false, isManualScaleOverride: false, scaleOverrideReason: '',
   dsDivision: '', gnDivision: '', establishmentDate: '',
@@ -63,24 +54,9 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
   const [isDragging, setIsDragging] = useState(false);
   const [previewDoc, setPreviewDoc] = useState(null);
 
-  const [customSectors, setCustomSectors] = useState(() => {
-    try {
-      const stored = localStorage.getItem('scci_custom_sector_groups');
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newSectorName, setNewSectorName] = useState('');
-  const [newSectorError, setNewSectorError] = useState('');
-  const [previousSector, setPreviousSector] = useState('');
-
   const dsDivision = form.watch('dsDivision');
   const turnover = form.watch('annualTurnoverMillions');
   const employees = form.watch('employeeCount');
-  const sectorGroup = form.watch('sectorGroup');
   const isFuture = form.watch('isFuture');
   const isManualOverride = form.watch('isManualScaleOverride');
 
@@ -98,97 +74,16 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
       form.setValue('annualTurnoverMillions', String(Number(exactTurnover) / 1_000_000));
     }
   }, [exactTurnover, form]);
-  const currentSector = form.watch('sector');
-  const sectorChoices = currentSector && !SECTORS.includes(currentSector) ? [...SECTORS, currentSector] : SECTORS;
+  const sectorChoices = useSectorOptions(form.watch('sector'));
 
-  // P5-5: the preview comes from the one scale engine (POST /api/scale/classify), the same as the saved value.
-  const scaleInput = {
-    turnoverMillions: turnover === '' || turnover == null ? null : Number(turnover),
-    employees: employees === '' || employees == null ? null : Number(employees),
-    sector: currentSector || null,
-    sectorGroup: sectorGroup || null,
-  };
-  const { data: scaleResult } = useQuery({
-    queryKey: ['scale', 'classify', scaleInput],
-    queryFn: () => classifyScale(scaleInput),
-    enabled: scaleInput.turnoverMillions != null || scaleInput.employees != null,
-    staleTime: 30_000,
-  });
-  const calculatedScale = scaleInput.turnoverMillions != null || scaleInput.employees != null ? scaleResult?.tier ?? null : null;
+  // The preview comes from the one scale engine (POST /api/scale/classify), the same as the saved value.
+  const { tier: calculatedScale, explanation } = useCalculatedScale(turnover, employees);
 
   useEffect(() => {
     if (!isManualOverride) {
       form.setValue('sizeCategory', calculatedScale || '');
     }
   }, [calculatedScale, isManualOverride, form]);
-
-  const scaleColorDot = useMemo(() => {
-    switch (calculatedScale) {
-      case 'Extra Large':
-        return 'bg-purple-500 shadow-xs shadow-purple-500/50';
-      case 'Large':
-        return 'bg-blue-500 shadow-xs shadow-blue-500/50';
-      case 'Medium':
-        return 'bg-cyan-500 shadow-xs shadow-cyan-500/50';
-      case 'Small':
-        return 'bg-emerald-500 shadow-xs shadow-emerald-500/50';
-      case 'Micro':
-        return 'bg-amber-500 shadow-xs shadow-amber-500/50';
-      default:
-        return 'bg-slate-300 dark:bg-slate-600';
-    }
-  }, [calculatedScale]);
-
-
-  // Combined options: base sector groups + any custom sector groups, with 'Other / Custom' at the bottom
-  const sectorOptions = useMemo(() => {
-    const baseList = SECTOR_GROUPS.filter((s) => s !== 'Other / Custom');
-    const combined = Array.from(new Set([...baseList, ...customSectors]));
-    return [...combined, 'Other / Custom'];
-  }, [customSectors]);
-
-  const handleSectorChange = (val) => {
-    if (val === 'Other / Custom') {
-      setPreviousSector(form.getValues('sectorGroup') || '');
-      setIsAddModalOpen(true);
-    }
-  };
-
-  const handleSaveCustomSector = () => {
-    const trimmed = newSectorName.trim();
-    if (!trimmed) {
-      setNewSectorError('Please enter a sector group name');
-      return;
-    }
-    if (trimmed.length < 2) {
-      setNewSectorError('Sector name must be at least 2 characters');
-      return;
-    }
-
-    const updated = Array.from(new Set([...customSectors, trimmed]));
-    setCustomSectors(updated);
-    try {
-      localStorage.setItem('scci_custom_sector_groups', JSON.stringify(updated));
-    } catch { }
-
-    form.setValue('sectorGroup', trimmed, { shouldValidate: true, shouldDirty: true });
-    if (!form.getValues('sector')) {
-      form.setValue('sector', trimmed);
-    }
-
-    setIsAddModalOpen(false);
-    setNewSectorName('');
-    setNewSectorError('');
-  };
-
-  const handleCancelModal = () => {
-    setIsAddModalOpen(false);
-    setNewSectorName('');
-    setNewSectorError('');
-    if (form.getValues('sectorGroup') === 'Other / Custom') {
-      form.setValue('sectorGroup', previousSector || customSectors[0] || 'Manufacturing');
-    }
-  };
 
   const handleFileSelect = (file) => {
     if (!file) return;
@@ -238,9 +133,6 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
 
     const payload = { ...values };
     if (!payload.isManualScaleOverride) { delete payload.sizeCategory; delete payload.scaleOverrideReason; }
-    if (!payload.sector && payload.sectorGroup && payload.sectorGroup !== 'Other / Custom') {
-      payload.sector = payload.sectorGroup;
-    }
     if (brFile) {
       payload.brDocumentUrl = brFile.dataUrl;
       payload.brDocumentName = brFile.name;
@@ -299,25 +191,6 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           <SelectField form={form} name="sector" label="Sector / Line of business" options={sectorChoices} />
           <SelectField form={form} name="registrationType" label="Registration type" options={REGISTRATION_TYPES} />
           <TextField form={form} name="mainProducts" maxLength={500} label="Main products / services" placeholder="e.g. Blue sapphires, cut and polished stones" />
-          <SelectField
-            form={form}
-            name="sectorGroup"
-            label="Sector group"
-            options={sectorOptions}
-            onValueChange={handleSectorChange}
-            action={
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviousSector(form.getValues('sectorGroup') || '');
-                  setIsAddModalOpen(true);
-                }}
-                className="text-[11px] text-blue-600 hover:text-blue-500 dark:text-cyan-400 dark:hover:text-cyan-300 font-medium flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <Plus className="h-3 w-3" /> Add Custom
-              </button>
-            }
-          />
           <BusinessGeoFields
             participantId={participantId}
             dsDivision={dsDivision}
@@ -410,19 +283,8 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/60 text-xs">
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span className={`h-2.5 w-2.5 rounded-full ${scaleColorDot}`} />
-                  {calculatedScale ? `${calculatedScale} Enterprise` : 'Not enough data'}
-                </span>
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                  {calculatedScale ? 'Calculated by the system' : 'Enter the turnover and the employees'}
-                </span>
-              </div>
+              <ScaleBadge tier={calculatedScale} explanation={explanation} />
             )}
-            <p className="text-[10px] text-slate-400 leading-tight">
-              <span data-testid="scale-explanation">{scaleResult?.explanation || 'Auto-evaluated from turnover, headcount and the sector group (Admin Settings → Enterprise Scale).'}</span>
-            </p>
           </div>
         </div>
 
@@ -536,7 +398,7 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Enterprise scale calculates dynamically based on annual turnover, employee headcount, and sector group thresholds configured in Admin Settings.
+          The enterprise scale is calculated from the annual turnover and the number of employees, using the limits in Admin Settings.
         </p>
 
         <div className="flex justify-end pt-1">
@@ -545,57 +407,6 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
           </LoadingButton>
         </div>
       </form>
-
-      {/* Add & Manage Custom Sector Groups Modal Dialog */}
-      <Dialog open={isAddModalOpen} onOpenChange={(open) => !open && handleCancelModal()}>
-        <DialogContent className="sm:max-w-[480px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-              <Plus className="w-5 h-5 text-blue-600 dark:text-cyan-400" />
-              Manage Sector Groups
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
-              Add a new business cluster or manage your custom sector groups.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                New Sector Group Name <span className="text-red-500">*</span>
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  value={newSectorName}
-                  onChange={(e) => {
-                    setNewSectorName(e.target.value);
-                    if (newSectorError) setNewSectorError('');
-                  }}
-                  placeholder="e.g. Gem Lapidary & Mining, Eco-Tourism"
-                  className="w-full text-sm rounded-xl border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50"
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleSaveCustomSector();
-                    }
-                  }}
-                />
-                <Button
-                  type="button"
-                  onClick={handleSaveCustomSector}
-                  className="shrink-0 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold px-4 cursor-pointer"
-                >
-                  Save Sector
-                </Button>
-              </div>
-              {newSectorError && (
-                <p className="text-xs text-red-500 mt-1 font-medium">{newSectorError}</p>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* In-Browser Document Preview Modal */}
       <DocumentPreviewModal

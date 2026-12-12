@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { UserAccountsPanel } from '@/components/admin/UserAccountsPanel';
 import LegacyBoardApprovedPanel from '@/components/admin/LegacyBoardApprovedPanel';
@@ -48,7 +49,8 @@ export default function AdminSettingsPage() {
   const fileInputRef = useRef(null);
 
   // Active Sub-Navigation Tab
-  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'security' | 'metadata' | 'fees' | 'scale' | 'policy' | 'signatories' | 'users'
+  const [params] = useSearchParams(); // ?tab=scale opens that tab
+  const [activeTab, setActiveTab] = useState(params.get('tab') || 'profile'); // 'profile' | 'security' | 'metadata' | 'fees' | 'scale' | 'policy' | 'signatories' | 'users'
 
   // Admin Profile Form
   const [profileForm, setProfileForm] = useState({

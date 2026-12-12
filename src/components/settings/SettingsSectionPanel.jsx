@@ -201,7 +201,7 @@ export function HistoryPanel({ section }) {
       {data.map((h) => (
         <li key={h.id} className="rounded-lg border border-[color:var(--glass-border)] p-2.5">
           <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-            {isList ? '' : `Version ${h.version} · `}{when(h.changedAt)} · {h.changedBy}
+            {isList ? '' : h.section === 'Sectors' ? 'Sector list · ' : `Version ${h.version} · `}{when(h.changedAt)} · {h.changedBy}
           </p>
           {h.reason && <p className="text-[11px] text-slate-600 dark:text-slate-400">{isList ? h.reason : `Reason: ${h.reason}`}</p>}
           {h.changes?.length > 0 && <ChangeList section={section} changes={h.changes} />}
@@ -387,10 +387,30 @@ export default function SettingsSectionPanel({ section, title, description, icon
                     {countLabels[k] || words(k)}: <strong>{v}</strong>
                   </p>
                 ))}
+                {previewResult.tiers?.length > 0 && (
+                  <table className="text-[11px]" data-testid="preview-tiers">
+                    <thead>
+                      <tr className="text-left">
+                        <th className="pr-4">Scale</th>
+                        <th className="pr-4 text-right">Before</th>
+                        <th className="text-right">After</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {previewResult.tiers.map((t) => (
+                        <tr key={t.tier} data-testid={`preview-tier-${t.tier}`}>
+                          <td className="pr-4">{t.tier}</td>
+                          <td className="pr-4 text-right tabular-nums">{t.before}</td>
+                          <td className="text-right tabular-nums">{t.after}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
                 {previewResult.samples?.length > 0 && (
                   <ul className="list-disc pl-5 text-[11px]">
                     {previewResult.samples.map((s, i) => (
-                      <li key={i}>{s.name || s.businessName || s.displayName || JSON.stringify(s)}{s.age != null ? ` (age ${s.age})` : ''}{s.from && s.to ? `: ${words(s.from)} → ${words(s.to)}` : ''}</li>
+                      <li key={i}>{s.name || s.businessName || s.displayName || JSON.stringify(s)}{s.age != null ? ` (age ${s.age})` : ''}{s.from && s.to ? `: ${section === 'Scale' ? s.from : words(s.from)} → ${section === 'Scale' ? s.to : words(s.to)}` : ''}</li>
                     ))}
                   </ul>
                 )}
