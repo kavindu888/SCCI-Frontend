@@ -78,8 +78,10 @@ test('QA1: "flag applications waiting longer than N days" marks the waiting rows
   await api.put('/settings/Alerts', { value: { ...saved.Alerts, staleApplicationDays: 1 }, reason: 'QA1 e2e stale 1' });
   await page.goto('/');
   await expect(page.getByTestId('stale-flag').first()).toBeVisible();
-  const flagged = await page.getByTestId('stale-flag').count();
-  expect(flagged).toBeGreaterThanOrEqual(waiting.length);
+  // The table shows 5 rows at a time, longest waiting first, so the waiting ones fill the first page(s).
+  await expect(page.getByTestId('stale-flag')).toHaveCount(Math.min(5, waiting.length));
+  await page.getByTestId('recent-applications').getByLabel('Per page').selectOption('20');
+  await expect.poll(() => page.getByTestId('stale-flag').count()).toBeGreaterThanOrEqual(Math.min(20, waiting.length));
 
   await api.put('/settings/Alerts', { value: { ...saved.Alerts, staleApplicationDays: 365 }, reason: 'QA1 e2e stale 365' });
   await page.goto('/');

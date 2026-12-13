@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, showAwaitingRow } from './helpers.js';
 
 // P6: the member number rule. The application has only its request number (SCCI-A-YYYY-NNNN) while Draft, Under
 // review, Pending further information and Committee approved; the member number SCCI-M-YYYY-NNNN appears on the
@@ -78,6 +78,7 @@ test('P6: request number at every stage before the Board; member number appears 
     await expectRequestNumber(await participantTabNumber(page, participantId), requestNo);
 
     await page.goto('/');
+    await showAwaitingRow(page, name);
     const row = dashboardRow(page, name);
     await expect(row, `${status}: listed on the Dashboard`).toHaveCount(1);
     await expectRequestNumber(row.getByTestId('application-number'), requestNo);
@@ -99,6 +100,7 @@ test('P6: request number at every stage before the Board; member number appears 
   // Decided, so it leaves the Dashboard's awaiting list.
   await page.goto('/');
   await expect(page.getByTestId('recent-applications')).toBeVisible();
+  await showAwaitingRow(page, name);
   await expect(dashboardRow(page, name)).toHaveCount(0);
 
   // The number never changes.

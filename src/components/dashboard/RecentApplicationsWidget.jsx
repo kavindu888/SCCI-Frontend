@@ -32,7 +32,7 @@ export default function RecentApplicationsWidget() {
   const [totalRows, setTotalRows] = useState(undefined);
   const paging = usePaging(totalRows);
   // The API returns this page only, longest waiting first.
-  const { data, isLoading, isError, refetch } = useAwaitingDecision({ page: paging.page, pageSize: paging.pageSize });
+  const { data, isLoading, isError, isPlaceholderData, refetch } = useAwaitingDecision({ page: paging.page, pageSize: paging.pageSize });
   if (data && data.totalRows !== totalRows) setTotalRows(data.totalRows);
   const [target, setTarget] = useState(null);
 
@@ -85,7 +85,7 @@ export default function RecentApplicationsWidget() {
           </Button>
         </DashboardEmpty>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" aria-busy={isPlaceholderData}>
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/60 dark:bg-slate-900/40">

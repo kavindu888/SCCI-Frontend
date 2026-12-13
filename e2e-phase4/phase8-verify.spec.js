@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, showAwaitingRow } from './helpers.js';
 
 // P8b-3: verification on a throwaway database seeded with `seed-demo --full` (E2E_SEED=full).
 // Numbers come from independent API counts, then the Dashboard is refreshed after each change.
@@ -92,6 +92,7 @@ test('P8b-3b: Dashboard refresh follows approve, reject, deactivate, reactivate,
   expect(a.kpis.intakePipeline).toBe(before.kpis.intakePipeline + 2);
   await page.goto('/');
   await expect(kpi(page, 'intake-pipeline')).toHaveText(String(a.kpis.intakePipeline));
+  await showAwaitingRow(page, one.name);
   await expect(page.getByTestId('awaiting-row').filter({ hasText: one.name })).toHaveCount(1);
   expect((await api.get('/dashboard/awaiting-decision')).total).toBe(awaitingBefore.total + 2);
 
@@ -103,6 +104,7 @@ test('P8b-3b: Dashboard refresh follows approve, reject, deactivate, reactivate,
   await page.reload();
   await expect(kpi(page, 'chamber-roll')).toHaveText(String(a.kpis.chamberRoll));
   await expect(kpi(page, 'intake-pipeline')).toHaveText(String(a.kpis.intakePipeline));
+  await showAwaitingRow(page, one.name);
   await expect(page.getByTestId('awaiting-row').filter({ hasText: one.name })).toHaveCount(0);
 
   // Reject: pipeline back to its start.
@@ -112,6 +114,7 @@ test('P8b-3b: Dashboard refresh follows approve, reject, deactivate, reactivate,
   expect(a.kpis.intakePipeline).toBe(before.kpis.intakePipeline);
   await page.reload();
   await expect(kpi(page, 'intake-pipeline')).toHaveText(String(a.kpis.intakePipeline));
+  await showAwaitingRow(page, two.name);
   await expect(page.getByTestId('awaiting-row').filter({ hasText: two.name })).toHaveCount(0);
 
   // Deactivate then reactivate the approved member.

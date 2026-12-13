@@ -15,6 +15,8 @@ Merging the backend into `main` deploys to production.
 * **Vendor line:** "Powered by Ceybase IT (Pvt) Ltd" on the login page and app footer only.
 * **Bulk member sheet:** upload, replace, preview and download of the registration details sheet (10 MB, content checked).
 * **Security review:** 0 Critical, 0 High; Medium and Low findings fixed (`SECURITY_REVIEW_R1.md`).
+* **Dashboard lists:** the long lists and tables (unpaid and overdue, subscriptions ending soon, applications awaiting a
+  decision, purged accounts) are paginated, 5 per page (5, 10 or 20). Totals and page order are unchanged.
 
 ## Behaviour to know
 * Saved scale rules are converted once at start-up (the former Services values) and sizes are recalculated; the number of

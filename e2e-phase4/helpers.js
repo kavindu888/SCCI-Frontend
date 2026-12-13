@@ -84,6 +84,27 @@ export function expectNoConsoleErrors(errors) {
   expect(errors, `console errors:\n${errors.join('\n')}`).toEqual([]);
 }
 
+// ---- Dashboard paging ----
+
+/**
+ * Turns the "Applications Awaiting Administrative Decision" table to the page that lists `name` (it shows 5 rows at a
+ * time, longest waiting first). When the name is not listed every page has been looked at, so toHaveCount(0) is true.
+ */
+export async function showAwaitingRow(page, name) {
+  const widget = page.getByTestId('recent-applications');
+  const row = widget.getByTestId('awaiting-row').filter({ hasText: name });
+  await expect(widget.getByTestId('awaiting-row').first().or(widget.getByTestId('dashboard-empty'))).toBeVisible();
+  const size = widget.getByLabel('Per page');
+  if (!(await size.count())) return row;
+  await size.selectOption('20');
+  const next = widget.getByRole('button', { name: 'Next page' });
+  for (;;) {
+    await expect(widget.locator('[aria-busy="false"]')).toBeVisible();
+    if ((await row.count()) || (await next.getAttribute('aria-disabled')) === 'true') return row;
+    await next.click();
+  }
+}
+
 // ---- Reports (R1 redesign): shared dialog helpers ----
 
 /** Waits until the report dialog's preview is the finished file (PDF page view, Excel sheet view or the Word notice). */

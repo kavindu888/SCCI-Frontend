@@ -6,7 +6,7 @@ import {
   login,
   openAs,
   pdfPages,
-  reportReady, setDate } from './helpers';
+  reportReady, setDate, showAwaitingRow } from './helpers';
 
 // P6-7..P6-12: every Dashboard tab shows the numbers of GET /api/dashboard/analytics (one metrics service), the
 // totals agree, and each tab has loading, empty and error states. Run on the throwaway database after
@@ -101,7 +101,7 @@ test("P6-7: Overview: KPIs, charts, awaiting decision and purged accounts are th
   await expect(
     count(page.getByTestId("awaiting-NeedsMoreInformation")),
   ).toHaveText(String(awaiting.needsMoreInformation));
-  await expect(page.getByTestId("awaiting-row")).toHaveCount(awaiting.total);
+  await expect(page.getByTestId("awaiting-row")).toHaveCount(Math.min(5, awaiting.total));
   expect(awaiting.total).toBe(a.kpis.intakePipeline);
   const row = page.getByTestId("awaiting-row").first();
   await expect(row.getByRole("link", { name: "Review dossier" })).toBeVisible();
@@ -227,6 +227,7 @@ test("P6-7: an application moves through Awaiting decision; Board approval remov
   const rowOf = (n) => page.getByTestId("awaiting-row").filter({ hasText: n });
   const stageOf = async (n, status) => {
     await page.goto("/");
+    await showAwaitingRow(page, n);
     await expect(rowOf(n)).toHaveAttribute("data-stage", status);
   };
 
@@ -242,6 +243,7 @@ test("P6-7: an application moves through Awaiting decision; Board approval remov
   await expect(
     page.getByTestId("kpi-chamber-roll").getByTestId("value"),
   ).toHaveText(String(before + 1));
+  await showAwaitingRow(page, name);
   await expect(rowOf(name)).toHaveCount(0);
 
   // Pending further information stays listed at that stage; Not approved leaves the list.
@@ -255,6 +257,7 @@ test("P6-7: an application moves through Awaiting decision; Board approval remov
   await api.post(`/membership-applications/${naId}/submit`, {});
   await decide(naId, "Committee", "NotApproved", "Outside the province");
   await stageOf(niName, "NeedsMoreInformation");
+  await showAwaitingRow(page, naName);
   await expect(rowOf(naName)).toHaveCount(0);
   expectNoConsoleErrors(errors);
 });

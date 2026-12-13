@@ -32,7 +32,7 @@ export default function PurgedAccountsAuditWidget() {
   const [matching, setMatching] = useState(undefined);
   const paging = usePaging(matching);
   // The API filters the whole trail first and returns this page of the matches.
-  const { data, isLoading, isError, isFetching, refetch } = usePurgedRecords(
+  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = usePurgedRecords(
     search,
     { page: paging.page, pageSize: paging.pageSize },
     { enabled: admin },
@@ -135,7 +135,7 @@ export default function PurgedAccountsAuditWidget() {
               No purged records match "{searchTerm}"
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800" aria-busy={isPlaceholderData}>
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 font-semibold">
                   <tr>
