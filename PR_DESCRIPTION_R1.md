@@ -18,6 +18,11 @@ Merging the backend into `main` deploys to production.
 * **Dashboard lists:** the long lists and tables (unpaid and overdue, subscriptions ending soon, applications awaiting a
   decision, purged accounts) are paginated, 5 per page (5, 10 or 20). Totals and page order are unchanged.
 
+* **Life Member number (13/12/2026):** granting Life Membership issues `SCCI-LM-YYYY-NNNN` (year of the grant, Asia/Colombo,
+  counter per year). The `SCCI-M` member number does not change; both are shown. Numbers are never reused: a reversed
+  grant keeps its number as voided. Existing Life Members get numbers from the migration, in grant-date order. Accounts can
+  be searched, filtered and sorted by it; it is in the lists, the Life Membership fee rows and the Excel/PDF exports.
+
 ## Behaviour to know
 * Saved scale rules are converted once at start-up (the former Services values) and sizes are recalculated; the number of
   changed businesses is logged. Manual sizes are never changed. The limit values are still to be confirmed by the chamber.
@@ -28,7 +33,8 @@ Merging the backend into `main` deploys to production.
 * **Everybody is signed out once at release** (tokens carry a password stamp).
 
 ## Deploy notes
-1. **Migrations:** `main` has 2, this release has 19 (17 new, all additive). They **apply automatically at start-up**, after the
+1. **Migrations:** `main` has 2, this release has 20 (18 new, all additive; the last one, `LifeMemberNumbers`,
+   also numbers the Life Members already in the database). They **apply automatically at start-up**, after the
    deploy script's backup. No manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`.
 2. **Server files:** copy the new `deploy/docker-compose.yml` to `/opt/scci/prod` (it adds the uploads volume).
 3. **Uploads:** create `/opt/scci/uploads/prod`, owner UID 1654, mode 700, **before** the deploy (`docs/SERVER-SETUP.md`).
