@@ -83,7 +83,8 @@ test('P7b-2: participant detail: header numbers, tabs and actions kept, timeline
     if (members.items.length) {
       const m = await api.get(`/participants/${members.items[0].id}`);
       await page.goto(`/participants/${m.id}`);
-      await expect(page.getByTestId('header-number')).toContainText(`Member No. ${m.member.membershipNo}`);
+      // A Life Member shows "Life Member No: ... (Member No: ...)" instead.
+      await expect(page.getByTestId('header-number')).toContainText(new RegExp(`Member No[.:] ${m.member.membershipNo}`));
       await expect(page.getByTestId('header-number')).toContainText('SCCI-M');
     }
   }

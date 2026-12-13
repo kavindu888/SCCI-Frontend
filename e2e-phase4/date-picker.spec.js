@@ -108,6 +108,8 @@ test('min and max disable days, and the calendar works inside a dialog in dark a
   await page.getByTestId('audit-report-button').click();
   const dialog = page.getByTestId('report-dialog');
   const start = dialog.getByTestId('report-start');
+  await expect(start).toBeVisible(); // opening the dialog does not open the calendar over its options
+  await expect(popup(page)).toHaveCount(0);
   for (const theme of ['dark', 'light']) {
     await page.evaluate((t) => {
       document.documentElement.classList.remove('dark', 'light');
