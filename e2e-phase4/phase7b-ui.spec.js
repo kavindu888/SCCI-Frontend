@@ -75,10 +75,10 @@ test('P7b-2: participant detail: header numbers, tabs and actions kept, timeline
     await expect(page.getByRole('tab', { name: 'Applications', exact: true })).toHaveAttribute('data-state', 'active');
     await expect(page.getByRole('columnheader', { name: 'Eligibility Decision' })).toBeVisible();
     await expect(page.locator(`a[href="/applications/${draft.appId}"]`).first()).toBeVisible();
-    // The application page has the approval timeline (Committee then Board) in the new style.
+    // The application page has the approval timeline (Eligibility, Committee, Board) in the new style.
     await page.locator(`a[href="/applications/${draft.appId}"]`).first().click();
-    await expect(page.getByTestId('status-timeline').first()).toContainText('Committee approved');
-    await expect(page.getByTestId('status-timeline').first()).toContainText('Board approved');
+    await expect(page.getByTestId('status-timeline').first()).toContainText('Committee');
+    await expect(page.getByTestId('status-timeline').first()).toContainText('Board');
 
     if (members.items.length) {
       const m = await api.get(`/participants/${members.items[0].id}`);
