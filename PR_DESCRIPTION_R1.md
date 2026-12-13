@@ -47,16 +47,16 @@ Merging the backend into `main` deploys to production.
 
 Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness evidence: `PR_READY_R1_B.md`.
 
-## Verification (2026-12-12, tag `r1-pr-ready-3`)
+## Verification (2026-12-13, tag `r1-pr-ready-4`)
 | Check | Result |
 |---|---|
-| Backend build, from a fresh clone | 0 errors, 5 warnings |
-| Backend tests, full run | 426 passed, 0 failed, 0 skipped |
-| Frontend `npm ci`, lint and build, from a fresh clone | Passed |
-| Browser tests (full Playwright suite) | 163 passed, 9 failed, 1 skipped. The 9 passed when re-run after the fixes (long sector names overlapping on narrow screens; one over-strict new test; two report tests that did not fail again) |
+| Backend build, from a fresh clone | 0 errors, 8 warnings |
+| Backend tests, full run | 434 passed, 0 failed, 0 skipped (the first run had 8 failures: tests that still expected 19 migrations and 2 history entries; updated, then the whole suite was run again) |
+| Frontend `npm ci`, lint, build and unit tests, from a fresh clone | Passed (5 unit tests) |
+| Browser tests (full Playwright suite) | 182 passed, 0 failed, 1 skipped (the first run had 3 failures: one old test, and the report dialog opening with the calendar over its options; both fixed, then the whole suite was run again) |
 | Security headers test (skipped above), against the built app | 1 passed |
-| Empty database, from a fresh clone | 19 migrations applied, forced password change works |
-| Upgrade of a `main` database with rows, and merge of the old scale rules | Migration tests passed, also run from the fresh clone |
+| Empty database, from a fresh clone | 20 migrations applied, forced password change works |
+| Upgrade of older databases with rows, and numbering of existing Life Members | Migration tests passed |
 | Merge into `main` (dry run) | No conflicts |
 
 Not verified: a Docker image build, and the GitHub workflow itself (this pull request is its first run, on Linux).
