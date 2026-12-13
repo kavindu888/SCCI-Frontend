@@ -61,7 +61,7 @@ export default function CommandPalette({ open, onOpenChange }) {
               <CommandInput
                 value={text}
                 onValueChange={setText}
-                placeholder={canSearch ? 'NIC / reg. no., or jump to a page…' : 'Jump to a page…'}
+                placeholder={canSearch ? 'NIC / reg. no. / member no., or jump to a page…' : 'Jump to a page…'}
                 aria-label="Quick find"
                 className="flex-1 bg-transparent border-none outline-none py-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-0"
               />
