@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -93,6 +94,7 @@ function PaymentStatusBody({ initial }) {
                 <td className="py-2 px-2">
                   <Link to={`/participants/${r.participantId}`} className="font-semibold text-[#2563EB] dark:text-[#1BA3C6]">{r.displayName}</Link>
                   <span className="block text-[10px] text-slate-500">{r.membershipNo}</span>
+                  {r.lifeMemberNo && <span className="block text-[10px] text-slate-500"><LifeMemberNo number={r.lifeMemberNo} /></span>}
                 </td>
                 <td className="py-2 px-2">{r.lineName}</td>
                 <td className="py-2 px-2">{r.year}</td>

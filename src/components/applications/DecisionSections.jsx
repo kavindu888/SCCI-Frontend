@@ -46,7 +46,7 @@ export function ProposerPicker({ application, editable }) {
 
   const filteredMembers = searchTerm.trim()
     ? allParticipants.filter((p) => {
-        const text = `${p.displayName || ''} ${p.identifier || ''} ${p.member?.membershipNo || ''}`.toLowerCase();
+        const text = `${p.displayName || ''} ${p.identifier || ''} ${p.member?.membershipNo || ''} ${p.member?.lifeMemberNo || ''}`.toLowerCase();
         return text.includes(searchTerm.toLowerCase());
       })
     : allParticipants.slice(0, 8);
@@ -243,7 +243,7 @@ export function ProposerPicker({ application, editable }) {
                             {m.displayName}
                           </p>
                           <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                            {m.type} • {m.identifier} {m.member?.membershipNo ? `• ${m.member.membershipNo}` : ''}
+                            {m.type} • {m.identifier} {m.member?.membershipNo ? `• ${m.member.membershipNo}` : ''}{m.member?.lifeMemberNo ? ` • ${m.member.lifeMemberNo}` : ''}
                           </p>
                         </div>
                         <Button size="sm" variant="outline" className="text-xs h-7 ml-2">

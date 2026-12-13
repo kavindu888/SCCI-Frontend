@@ -1,5 +1,6 @@
 // Dashboard report: one page (more if long) per ticked tab, in tab order. Every number comes from the same API the
 // Dashboard tabs read (/dashboard/analytics, /dashboard/awaiting-decision, /dashboard/historical-report); nothing is invented.
+import { numbersText } from '../core/memberNumbers';
 import { PAYMENT_STATUS_LABELS } from '@/components/fees/statusLabels';
 import { createPdfKit, fmtDate, standardMeta } from '../core/pdfKit';
 import { dmy, num, pct } from '../core/common';
@@ -178,7 +179,7 @@ function tabAlerts(kit, { analytics: a }) {
     else if (fees.unpaid?.length) {
       kit.table({
         head: ['Member No.', 'Member', 'Category / club', 'Year', 'Unpaid (LKR)', 'Status', 'Due date'],
-        body: fees.unpaid.map((r) => [r.membershipNo, r.displayName, r.lineName, String(r.year), num(r.amountDue - r.amountPaid), PAYMENT_STATUS_LABELS[r.status], dmy(r.dueDate)]),
+        body: fees.unpaid.map((r) => [numbersText(r.membershipNo, r.lifeMemberNo), r.displayName, r.lineName, String(r.year), num(r.amountDue - r.amountPaid), PAYMENT_STATUS_LABELS[r.status], dmy(r.dueDate)]),
         widths: [2.6, 3.4, 2.8, 0.9, 1.5, 1.5, 1.6],
         fontSize: 7.2,
       });
@@ -188,7 +189,7 @@ function tabAlerts(kit, { analytics: a }) {
     else if (fees.endingSoon?.length) {
       kit.table({
         head: ['Member No.', 'Member', 'Category', 'Valid until', 'Days left'],
-        body: fees.endingSoon.map((r) => [r.membershipNo, r.displayName, r.lineName, dmy(r.validUntil), num(r.daysRemaining)]),
+        body: fees.endingSoon.map((r) => [numbersText(r.membershipNo, r.lifeMemberNo), r.displayName, r.lineName, dmy(r.validUntil), num(r.daysRemaining)]),
         widths: [2.6, 3.8, 2.4, 1.8, 1.2],
         fontSize: 7.4,
       });
@@ -348,7 +349,7 @@ const xlsxTabs = {
       else if (a.fees.unpaid?.length) {
         s.table({
           head: ['Member No.', 'Member', 'Category / club', 'Year', 'Unpaid (LKR)', 'Status', 'Due date'],
-          rows: a.fees.unpaid.map((r) => [r.membershipNo, r.displayName, r.lineName, String(r.year), r.amountDue - r.amountPaid, PAYMENT_STATUS_LABELS[r.status], r.dueDate]),
+          rows: a.fees.unpaid.map((r) => [numbersText(r.membershipNo, r.lifeMemberNo), r.displayName, r.lineName, String(r.year), r.amountDue - r.amountPaid, PAYMENT_STATUS_LABELS[r.status], r.dueDate]),
           types: ['text', 'text', 'text', 'text', 'dec', 'text', 'date'],
         });
       } else s.none('Nobody is overdue.');
@@ -357,7 +358,7 @@ const xlsxTabs = {
       else if (a.fees.endingSoon?.length) {
         s.table({
           head: ['Member No.', 'Member', 'Category', 'Valid until', 'Days left'],
-          rows: a.fees.endingSoon.map((r) => [r.membershipNo, r.displayName, r.lineName, r.validUntil, r.daysRemaining]),
+          rows: a.fees.endingSoon.map((r) => [numbersText(r.membershipNo, r.lifeMemberNo), r.displayName, r.lineName, r.validUntil, r.daysRemaining]),
           types: ['text', 'text', 'text', 'date', 'int'],
         });
       } else s.none('No subscriptions are ending soon.');

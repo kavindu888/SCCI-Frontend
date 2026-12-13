@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { todayIso } from '@/lib/dates';
 import React, { useState, useMemo } from 'react';
 import {
@@ -679,6 +680,11 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                         <td className="py-3 px-3">
                           <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                             <span>{humanize(p.type)}</span>
+                            {p.type?.startsWith('LifeMember') && participant.member?.lifeMemberNo && (
+                              <span className="text-[10px] font-normal">
+                                <LifeMemberNo number={participant.member.lifeMemberNo} memberNo={participant.member.membershipNo} />
+                              </span>
+                            )}
                             {isEntrance && (
                               <Chip tone="blue">
                                 1-Time Intake

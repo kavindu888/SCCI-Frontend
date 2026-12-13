@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { EmptyState, StatusBadge } from '@/components/common/Common';
@@ -43,7 +44,12 @@ export default function PaymentHistoryTable({ member }) {
           <TableBody>
             {payments.map((p) => (
               <TableRow key={p.id}>
-                <TableCell>{humanize(p.type)}</TableCell>
+                <TableCell>
+                  {humanize(p.type)}
+                  {p.type?.startsWith('LifeMember') && member.lifeMemberNo && (
+                    <span className="block text-xs"><LifeMemberNo number={member.lifeMemberNo} memberNo={member.membershipNo} /></span>
+                  )}
+                </TableCell>
                 <TableCell>{p.year}</TableCell>
                 <TableCell className="text-right">{formatCurrency(p.amount)}</TableCell>
                 <TableCell>{formatDate(p.dueDate)}</TableCell>

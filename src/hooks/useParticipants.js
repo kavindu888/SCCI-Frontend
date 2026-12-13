@@ -26,6 +26,7 @@ export const useParticipantList = (
     category,
     registeredFrom,
     registeredTo,
+    sort,
   } = {},
   { enabled = true } = {}
 ) =>
@@ -53,6 +54,7 @@ export const useParticipantList = (
       category,
       registeredFrom,
       registeredTo,
+      sort,
     ],
     queryFn: () =>
       participantsApi.listParticipants({
@@ -76,6 +78,7 @@ export const useParticipantList = (
         category,
         registeredFrom,
         registeredTo,
+        sort,
       }),
     placeholderData: keepPreviousData,
     enabled,

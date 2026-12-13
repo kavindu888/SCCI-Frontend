@@ -59,6 +59,7 @@ const SECTION_FNS = {
     const outstanding = outstandingOf(payments);
     const rows = [
       ['Member No.', m?.membershipNo || 'Not a member yet'],
+      ...(m?.lifeMemberNo ? [['Life Member No.', m.lifeMemberNo]] : []),
       ['Request No.', latest?.requestNo || p.scciCode || ''],
     ];
     if (m) {

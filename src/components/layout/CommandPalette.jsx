@@ -88,6 +88,7 @@ export default function CommandPalette({ open, onOpenChange }) {
                         <span className="truncate font-medium">{p.displayName}</span>
                         <span className="text-xs text-slate-500 truncate">
                           {p.type} · {p.scciCode} · {p.identifier} · {p.isMember ? 'Member' : 'Non-member'}
+                          {p.lifeMemberNo ? ` · Life Member No: ${p.lifeMemberNo} (Member No: ${p.memberNo})` : ''}
                         </span>
                       </div>
                     </CommandItem>

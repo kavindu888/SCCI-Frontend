@@ -1,4 +1,5 @@
 // Payment status: PDF, Excel and Word from the same rows (GET /fees/payment-status, as the panel lists them).
+import { numbersText } from '../core/memberNumbers';
 import { createPdfKit, standardMeta } from '../core/pdfKit';
 import { dmy, num } from '../core/common';
 import { formatCurrency } from '@/lib/formatters';
@@ -6,7 +7,7 @@ import { PAYMENT_STATUS_LABELS } from '@/components/fees/statusLabels';
 
 const HEAD = ['Name', 'Member No.', 'Category / club', 'Year', 'Amount due', 'Amount paid', 'Status', 'Due date', 'Last payment', 'Recorded by'];
 const textRow = (r) => [
-  r.displayName, r.membershipNo || '', r.lineName, String(r.year), formatCurrency(r.amountDue), formatCurrency(r.amountPaid),
+  r.displayName, numbersText(r.membershipNo, r.lifeMemberNo), r.lineName, String(r.year), formatCurrency(r.amountDue), formatCurrency(r.amountPaid),
   PAYMENT_STATUS_LABELS[r.status] ?? r.status, dmy(r.dueDate), r.lastPaymentDate ? dmy(r.lastPaymentDate) : '-', r.recordedBy || '-',
 ];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -34,12 +35,12 @@ export async function buildPaymentStatus({ format, ctx, data, options, pageData 
   if (format === 'xlsx') {
     const { createXlsxKit } = await import('../core/xlsxKit');
     const kit = await createXlsxKit(cfg);
-    const s = kit.sheet({ name: 'Payment status', widths: [28, 18, 30, 8, 14, 14, 14, 12, 13, 26], kicker: 'Fees', title: 'Payment status', meta });
+    const s = kit.sheet({ name: 'Payment status', widths: [28, 38, 30, 8, 14, 14, 14, 12, 13, 26], kicker: 'Fees', title: 'Payment status', meta });
     s.kpis(kpis, 2);
     if (rows.length) {
       s.table({
         head: HEAD,
-        rows: rows.map((r) => [r.displayName, r.membershipNo, r.lineName, String(r.year), r.amountDue, r.amountPaid, PAYMENT_STATUS_LABELS[r.status] ?? r.status, r.dueDate, r.lastPaymentDate || '', r.recordedBy || '']),
+        rows: rows.map((r) => [r.displayName, numbersText(r.membershipNo, r.lifeMemberNo), r.lineName, String(r.year), r.amountDue, r.amountPaid, PAYMENT_STATUS_LABELS[r.status] ?? r.status, r.dueDate, r.lastPaymentDate || '', r.recordedBy || '']),
         types: ['text', 'text', 'text', 'text', 'dec', 'dec', 'text', 'date', 'date', 'text'],
         filter: true,
         freeze: true,

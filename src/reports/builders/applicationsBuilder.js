@@ -1,5 +1,6 @@
 // Applications list report. Page 1: summary with vector charts; then detail tables with repeated headers.
 // Rows are exactly the participants the page lists (same API, same filters), nothing else.
+import { numbersText } from '../core/memberNumbers';
 import { createPdfKit, standardMeta } from '../core/pdfKit';
 import { dmy, num } from '../core/common';
 import { formatCategory, humanize } from '@/lib/formatters';
@@ -20,6 +21,7 @@ export function applicationRecord(p) {
     type: clean(p.type),
     requestNo: p.scciCode,
     memberNo: p.member?.membershipNo || '',
+    lifeMemberNo: p.member?.lifeMemberNo || '',
     category: p.member ? formatCategory(p.member.category) : 'Not a member',
     standing: standing?.tag || standing?.label || '',
     // Account state: the participant record's own flag (what the Active / Deactivated tabs filter on). A prospect without a
@@ -87,11 +89,11 @@ export async function buildApplicationsXlsx({ ctx, data, options, pageData }) {
     if (options.includeSignature) await s.signature({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });
   }
   if (options.sections.includes('details')) {
-    const widths = [5, 28, 10, 15, 15, 20, 18, 11, 16, 11, 14, 26, 28, 16, 16, 16, 26, 22, 14, 16, 12, 8, 12, 12, 12, 12];
+    const widths = [5, 28, 10, 15, 15, 18, 20, 18, 11, 16, 11, 14, 26, 28, 16, 16, 16, 26, 22, 14, 16, 12, 8, 12, 12, 12, 12];
     const s = kit.sheet({ name: 'Details', widths, kicker: 'Applications report', title: `${title}: details`, meta });
-    const head = ['#', 'Name', 'Type', 'Request No.', 'Member No.', 'Category', 'Status', 'Account', 'NIC / Reg. No.', 'Gender', 'Mobile', 'Email', 'Address', 'District', 'DS Division', 'GN Division', 'Wings / clubs', 'Business', 'BR No.', 'Sector', 'Scale', 'Staff', 'Turnover (Mn)', 'Registered', 'Member since', 'Valid until'];
-    const r = rows.map((x, i) => [i + 1, x.name, x.type, x.requestNo, x.memberNo, x.category, x.standing, x.account, x.idNo, x.gender, x.mobile, x.email, x.address, x.district, x.ds, x.gn, x.wings, x.business, x.brNo, x.sector, x.scale, x.employees, x.turnoverMn, x.registered, x.joinDate, x.validUntil]);
-    const types = ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'int', 'dec', 'date', 'date', 'date'];
+    const head = ['#', 'Name', 'Type', 'Request No.', 'Member No.', 'Life Member No.', 'Category', 'Status', 'Account', 'NIC / Reg. No.', 'Gender', 'Mobile', 'Email', 'Address', 'District', 'DS Division', 'GN Division', 'Wings / clubs', 'Business', 'BR No.', 'Sector', 'Scale', 'Staff', 'Turnover (Mn)', 'Registered', 'Member since', 'Valid until'];
+    const r = rows.map((x, i) => [i + 1, x.name, x.type, x.requestNo, x.memberNo, x.lifeMemberNo, x.category, x.standing, x.account, x.idNo, x.gender, x.mobile, x.email, x.address, x.district, x.ds, x.gn, x.wings, x.business, x.brNo, x.sector, x.scale, x.employees, x.turnoverMn, x.registered, x.joinDate, x.validUntil]);
+    const types = ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'int', 'dec', 'date', 'date', 'date'];
     if (rows.length) s.table({ head, rows: r, types, filter: true, freeze: true });
     else s.none('No accounts match this selection.');
   }
@@ -160,7 +162,7 @@ export async function buildApplicationsReport({ ctx, data, options, pageData }) 
     else {
       kit.table({
         head: ['Name', 'Type', 'Request No.', 'Member No.', 'Category', 'Status'],
-        body: rows.map((r) => [r.name, r.type, r.requestNo, r.memberNo, r.category, r.standing]),
+        body: rows.map((r) => [r.name, r.type, r.requestNo, numbersText(r.memberNo, r.lifeMemberNo), r.category, r.standing]),
         widths: [3.6, 2.3, 3.3, 3.3, 2.6, 2.4],
         fontSize: 7,
       });

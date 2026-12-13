@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { wingSpelling } from '@/lib/fees';
 import { Fragment, useState } from 'react';
 import { CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, ORGANISATION_TYPES } from '@/lib/clientForm';
@@ -413,6 +414,11 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                   </h3>
                   <AccountStateBadge participant={participant} testId="membership-state" />
                 </div>
+                {member.lifeMemberNo && (
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mt-0.5">
+                    <LifeMemberNo number={member.lifeMemberNo} memberNo={member.membershipNo} />
+                  </p>
+                )}
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Official SCCI Membership Record
                 </p>
@@ -564,7 +570,9 @@ export default function ParticipantDetailPage() {
             {/* P7b-2: request number (SCCI-A) until Board approval, member number (SCCI-M) after; old paper number if any */}
             {participant.member?.membershipNo ? (
               <Chip tone="green" icon="member" size="md" data-testid="header-number">
-                Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span>
+                {participant.member.lifeMemberNo
+                  ? <LifeMemberNo number={participant.member.lifeMemberNo} memberNo={participant.member.membershipNo} />
+                  : <>Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span></>}
               </Chip>
             ) : (
               <Chip tone="cyan" size="md" data-testid="header-number">

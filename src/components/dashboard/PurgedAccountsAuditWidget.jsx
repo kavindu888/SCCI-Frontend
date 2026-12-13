@@ -167,6 +167,7 @@ export default function PurgedAccountsAuditWidget() {
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           {humanize(r.category || 'General')}
                           {r.membershipNo && ` • #${r.membershipNo}`}
+                          {r.lifeMemberNo && ` • Life Member No: ${r.lifeMemberNo}`}
                         </div>
                       </td>
                       <td className="py-3 px-3 max-w-xs">

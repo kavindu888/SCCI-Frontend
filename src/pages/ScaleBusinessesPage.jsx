@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -129,7 +130,10 @@ export default function ScaleBusinessesPage() {
                     <td className="py-2 px-3">
                       <Link to={`/participants/${b.participantId}`} className="font-semibold text-[#2563EB] dark:text-[#1BA3C6] hover:underline">{b.participantName}</Link>
                     </td>
-                    <td className="py-2 px-3 font-mono">{b.memberNo || b.participantCode || '-'}</td>
+                    <td className="py-2 px-3 font-mono">
+                      {b.memberNo || b.participantCode || '-'}
+                      {b.lifeMemberNo && <span className="block text-[10px] font-sans"><LifeMemberNo number={b.lifeMemberNo} /></span>}
+                    </td>
                     <td className="py-2 px-3">{b.sector}</td>
                     <td className="py-2 px-3 text-right tabular-nums">{b.turnoverMillions ?? '-'}</td>
                     <td className="py-2 px-3 text-right tabular-nums">{b.employees ?? '-'}</td>

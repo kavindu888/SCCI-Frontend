@@ -62,6 +62,7 @@ export function clubSummary(wing, items, youth, filters) {
         type: p.isMember ? 'Member' : 'Affiliate',
         nic: p.individualProfile?.nic || '',
         scciId: p.member?.membershipNo || p.scciCode || '',
+        lifeMemberNo: p.member?.lifeMemberNo || '',
         enrolled: en?.enrolledDate || '',
         years: yearsBetween(en?.enrolledDate, en?.exitDate),
         standing: STANDING_TEXT[wingStanding(en)],
@@ -112,12 +113,12 @@ export async function buildClubXlsx({ ctx, data, options, pageData }) {
   } else s.none();
   if (options.includeSignature) await s.signature({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });
   summaries.forEach((c) => {
-    const m = kit.sheet({ name: c.name, widths: [5, 28, 11, 16, 20, 10, 12, 12, 12, 18, 18, 30], kicker: 'Club report', title: `${c.name}: members`, meta: [...meta, `${num(c.rows.length)} members listed`] });
+    const m = kit.sheet({ name: c.name, widths: [5, 28, 11, 16, 20, 20, 10, 12, 12, 12, 18, 18, 30], kicker: 'Club report', title: `${c.name}: members`, meta: [...meta, `${num(c.rows.length)} members listed`] });
     if (!c.rows.length) { m.none('No members match this selection.'); return; }
     m.table({
-      head: ['#', 'Name', 'Type', 'NIC', 'SCCI ID', 'Gender', 'Standing', 'Years in club', 'Enrolled', 'Club fee', 'Phone', 'Enterprise'],
-      rows: c.rows.map((r, i) => [i + 1, r.name, r.type, r.nic, r.scciId, r.gender, r.standing, r.years, r.enrolled, r.fee, r.phone, r.enterprise]),
-      types: ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'dec', 'date', 'text', 'text', 'text'],
+      head: ['#', 'Name', 'Type', 'NIC', 'SCCI ID', 'Life Member No.', 'Gender', 'Standing', 'Years in club', 'Enrolled', 'Club fee', 'Phone', 'Enterprise'],
+      rows: c.rows.map((r, i) => [i + 1, r.name, r.type, r.nic, r.scciId, r.lifeMemberNo, r.gender, r.standing, r.years, r.enrolled, r.fee, r.phone, r.enterprise]),
+      types: ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'dec', 'date', 'text', 'text', 'text'],
       filter: true,
       freeze: true,
     });

@@ -43,6 +43,7 @@ export const listParticipants = ({
   category, // P8-2: membership category
   registeredFrom, // P8-2: registration date range (yyyy-MM-dd)
   registeredTo,
+  sort, // lifeMemberNo | lifeMemberNoDesc (default: by name)
 } = {}) =>
   client
     .get('/participants', {
@@ -50,6 +51,7 @@ export const listParticipants = ({
         page,
         pageSize,
         ...(search ? { search } : {}),
+        ...(sort ? { sort } : {}),
         ...(type && type !== 'All' ? { type } : {}),
         ...(wing && wing !== 'All' ? { wing } : {}),
         ...(status && status !== 'All' ? { status } : {}),

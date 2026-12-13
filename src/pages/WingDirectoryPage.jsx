@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -146,7 +147,8 @@ export default function WingDirectoryPage() {
         const busMatch = (p.businessProfiles || []).some((b) =>
           (b.businessName || b.tradingName || '').toLowerCase().includes(query)
         );
-        if (!nameMatch && !idMatch && !nicMatch && !busMatch) return false;
+        const numberMatch = `${p.member?.membershipNo || ''} ${p.member?.lifeMemberNo || ''}`.toLowerCase().includes(query);
+        if (!nameMatch && !idMatch && !nicMatch && !busMatch && !numberMatch) return false;
       }
 
       // 2. Gender match
@@ -455,6 +457,9 @@ export default function WingDirectoryPage() {
                       <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                         ID: {p.scciCode || '—'} {p.individualProfile?.nic ? `• NIC: ${p.individualProfile.nic}` : ''}
                       </p>
+                      {p.member?.lifeMemberNo && (
+                        <p className="text-[11px] mt-0.5"><LifeMemberNo number={p.member.lifeMemberNo} memberNo={p.member.membershipNo} /></p>
+                      )}
                     </div>
                   </div>
 
@@ -524,6 +529,9 @@ export default function WingDirectoryPage() {
                       <td className="px-4 py-3">
                         <div className="font-bold text-slate-900 dark:text-white">{p.displayName}</div>
                         <div className="text-[10px] text-slate-400">{p.isMember ? 'Full Member' : 'Club Affiliate'}</div>
+                        {p.member?.lifeMemberNo && (
+                          <div className="text-[10px]"><LifeMemberNo number={p.member.lifeMemberNo} memberNo={p.member.membershipNo} /></div>
+                        )}
                       </td>
                       <td className="px-3 py-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
                         {p.scciCode || '—'}

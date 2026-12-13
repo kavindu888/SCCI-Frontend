@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -46,7 +47,10 @@ export default function LifeMembershipCard({ participantId }) {
       </div>
 
       {data.isLifeMember ? (
-        <p className="font-semibold text-emerald-700 dark:text-emerald-300">Life Member. No yearly fee.</p>
+        <div className="space-y-1">
+          <p className="font-semibold text-emerald-700 dark:text-emerald-300">Life Member. No yearly fee.</p>
+          <p><LifeMemberNo number={data.lifeMemberNo} memberNo={data.membershipNo} /></p>
+        </div>
       ) : pending ? (
         <div className="space-y-2">
           <p>

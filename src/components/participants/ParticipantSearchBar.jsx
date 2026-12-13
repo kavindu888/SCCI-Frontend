@@ -37,6 +37,7 @@ import UnifiedFilterDrawer, {
 } from './UnifiedFilterDrawer';
 import { registrationValue } from '@/lib/codes';
 import { HistoricalEntryChip } from '@/components/participants/ExistingMemberPanel';
+import { LifeMemberChip } from '@/components/common/LifeMemberNo';
 
 const PAGE_SIZE = 10;
 
@@ -78,6 +79,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
             <WingChip wing={p.wingEnrollments[0].wingType}>{wingLabel(p.wingEnrollments[0].wingType)}</WingChip>
           ) : null}
           <HistoricalEntryChip participant={p} />
+          <LifeMemberChip number={p.member?.lifeMemberNo} />
           {p.district && <DistrictChip>{p.district}</DistrictChip>}
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -149,6 +151,7 @@ export default function ParticipantSearchBar({ onSelect }) {
   const [text, setText] = useState('');
   const debouncedSearch = useDebounce(text.trim(), 300);
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState(''); // '' = by name; lifeMemberNo | lifeMemberNoDesc
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   const [filters, setFilters] = useState(() => ({
@@ -239,6 +242,7 @@ export default function ParticipantSearchBar({ onSelect }) {
       category: filters.category,
       registeredFrom: filters.registeredFrom,
       registeredTo: filters.registeredTo,
+      sort: sort || undefined,
     },
     { enabled: allowed }
   );
@@ -290,9 +294,10 @@ export default function ParticipantSearchBar({ onSelect }) {
         category: filters.category,
         registeredFrom: filters.registeredFrom,
         registeredTo: filters.registeredTo,
+        sort: sort || undefined,
       },
     };
-  }, [filters, debouncedSearch, applicationStatus, rollSector, rollScale, total]);
+  }, [filters, debouncedSearch, applicationStatus, rollSector, rollScale, total, sort]);
 
   if (!allowed) {
     return (
@@ -310,7 +315,7 @@ export default function ParticipantSearchBar({ onSelect }) {
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
           <Input
             aria-label="Search by Name, NIC, or business registration number"
-            placeholder="Search by Name, NIC, Member No, or Business Name... (Esc to clear)"
+            placeholder="Search by Name, NIC, Member No, Life Member No, or Business Name... (Esc to clear)"
             className="pl-9 pr-20 h-10"
             value={text}
             onChange={(e) => {
@@ -349,10 +354,27 @@ export default function ParticipantSearchBar({ onSelect }) {
           >
             <option value="All">Standing: All Accounts</option>
             <option value="Member">🟢 Active Members</option>
+            <option value="LifeMember">⭐ Life Members</option>
             <option value="RenewalOverdue">🟠 Renewal Overdue</option>
             <option value="Affiliate">🔵 Club Affiliates</option>
             <option value="Pending">🟡 Applications In Review</option>
             <option value="Directory">⚪ Directory Contacts</option>
+          </select>
+        </div>
+
+        <div className="shrink-0">
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 w-full px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 shadow-xs cursor-pointer"
+            aria-label="Sort accounts"
+          >
+            <option value="">Sort: Name</option>
+            <option value="lifeMemberNo">Sort: Life Member No (first)</option>
+            <option value="lifeMemberNoDesc">Sort: Life Member No (latest)</option>
           </select>
         </div>
 
@@ -449,6 +471,7 @@ export default function ParticipantSearchBar({ onSelect }) {
             <Chip tone="green" size="md">
               Standing: {
                 filters.memberStatus === 'Member' ? 'Active Members' :
+                filters.memberStatus === 'LifeMember' ? 'Life Members' :
                 filters.memberStatus === 'RenewalOverdue' ? 'Renewal Overdue' :
                 filters.memberStatus === 'Affiliate' ? 'Club Affiliates' :
                 filters.memberStatus === 'Pending' ? 'Applications In Review' :

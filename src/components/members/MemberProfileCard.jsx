@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { InfoItem, StatusBadge } from '@/components/common/Common';
@@ -14,6 +15,11 @@ export default function MemberProfileCard({ member }) {
           <InfoItem label="Membership no.">
             <span className="text-base font-semibold">{member.membershipNo}</span>
           </InfoItem>
+          {member.lifeMemberNo && (
+            <div className="sm:col-span-2 lg:col-span-4 text-base font-semibold">
+              <LifeMemberNo number={member.lifeMemberNo} memberNo={member.membershipNo} />
+            </div>
+          )}
           <InfoItem label="Status">
             <div className="flex items-center gap-1.5 flex-wrap">
               <StatusBadge status={member.status} />

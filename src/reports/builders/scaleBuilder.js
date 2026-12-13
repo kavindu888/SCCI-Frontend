@@ -1,3 +1,4 @@
+import { numbersText } from '../core/memberNumbers';
 import { createPdfKit, standardMeta } from '../core/pdfKit';
 import { num } from '../core/common';
 
@@ -5,7 +6,7 @@ const HEAD = ['#', 'Business', 'Reg. No.', 'Participant / member', 'Number', 'Se
 
 const rows = (items) =>
   items.map((b, i) => [
-    i + 1, b.businessName || '', b.registrationNo || '', b.participantName, b.memberNo || b.participantCode || '', b.sector,
+    i + 1, b.businessName || '', b.registrationNo || '', b.participantName, numbersText(b.memberNo, b.lifeMemberNo, b.participantCode || ''), b.sector,
     b.turnoverMillions ?? '', b.employees ?? '', b.manualScale ? `${b.scale} (manual)` : b.scale, b.memberStatus || 'Not a member',
   ]);
 

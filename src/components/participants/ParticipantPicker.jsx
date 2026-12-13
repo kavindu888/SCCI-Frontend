@@ -52,7 +52,7 @@ export default function ParticipantPicker({ value, onChange, excludeId, label = 
                 }}
               >
                 <span className="font-semibold">{p.displayName}</span>
-                <span className="text-slate-500">{p.member?.membershipNo || p.scciCode || p.identifier}</span>
+                <span className="text-slate-500">{p.member?.membershipNo || p.scciCode || p.identifier}{p.member?.lifeMemberNo ? ` • ${p.member.lifeMemberNo}` : ''}</span>
               </button>
             </li>
           ))}

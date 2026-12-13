@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ export default function FeeBlocks({ analytics }) {
               <ul className="space-y-1">
                 {unpaidPaging.slice(fees.unpaid).map((r) => (
                   <li key={`${r.memberId}-${r.line}-${r.year}`} className="flex flex-wrap items-center justify-between gap-2">
-                    <span><Link className={nameLink} to={`/participants/${r.participantId}`}>{r.displayName}</Link> · {r.lineName} {r.year}</span>
+                    <span><Link className={nameLink} to={`/participants/${r.participantId}`}>{r.displayName}</Link> · {r.lineName} {r.year}{r.lifeMemberNo && <> · <LifeMemberNo number={r.lifeMemberNo} memberNo={r.membershipNo} /></>}</span>
                     <span className="flex items-center gap-2 tabular-nums">
                       {formatCurrency(r.amountDue - r.amountPaid)}
                       <Chip tone={PAYMENT_STATUS_TONES[r.status]}>{PAYMENT_STATUS_LABELS[r.status]}</Chip>
@@ -73,7 +74,7 @@ export default function FeeBlocks({ analytics }) {
             <ul className="space-y-1">
               {endingPaging.slice(fees.endingSoon).map((r) => (
                 <li key={r.memberId} className="flex justify-between gap-2">
-                  <span><Link className={nameLink} to={`/participants/${r.participantId}`}>{r.displayName}</Link> · {r.lineName}</span>
+                  <span><Link className={nameLink} to={`/participants/${r.participantId}`}>{r.displayName}</Link> · {r.lineName}{r.lifeMemberNo && <> · <LifeMemberNo number={r.lifeMemberNo} memberNo={r.membershipNo} /></>}</span>
                   <span>{formatDate(r.validUntil)}</span>
                 </li>
               ))}
