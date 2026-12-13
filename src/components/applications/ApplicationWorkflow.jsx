@@ -1,5 +1,5 @@
-// Review and approval of a membership application (Phase 4, BR-027): eligibility checks, submit, the Committee and
-// Board decisions, the status timeline and the audit log. The server decides every rule; this screen shows them.
+// Review and approval of a membership application (BR-027): eligibility checks, submit, the Eligibility, Committee and
+// Board decisions, the status track and the audit log. The server decides every rule; this screen shows them.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -14,6 +14,7 @@ import {
   Receipt,
   Send,
   ShieldAlert,
+  ShieldCheck,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ import { applicationStatusLabel, formatDate, formatDateTime, todayDateOnly } fro
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { eligibilityFailures, normalizeStatus } from '@/lib/applicationStatus';
+import { STAGES, STAGE_TITLES, askedByStage, currentStage, stageState, stageStep } from '@/lib/approvalStages';
 import { Section } from './DecisionSections';
 import { chipTone } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
@@ -38,44 +40,58 @@ const money = (n) => `LKR ${Number(n ?? 0).toLocaleString('en-LK', { minimumFrac
 
 // ---- Status timeline ---------------------------------------------------------------------------------------------
 
-const TRACK = [
-  { status: 'Draft', label: 'Draft' },
-  { status: 'UnderReview', label: 'Under review' },
-  { status: 'CommitteeApproved', label: 'Committee approved' },
-  { status: 'Approved', label: 'Board approved' },
-];
+const TRACK = [{ key: 'Draft', label: 'Draft' }, ...STAGES.map((key) => ({ key, label: key })), { key: 'Approved', label: 'Approved' }];
 
 export function StatusTimeline({ application }) {
   const status = normalizeStatus(application.status);
-  const steps = application.approvalSteps ?? [];
+  const asked = askedByStage(application);
   const offTrack = status === 'NeedsMoreInformation' || status === 'Rejected';
-  // Where an off-track status happened: the last step that moved the application there.
-  const offStep = offTrack ? [...steps].reverse().find((s) => s.toStatus === status) : null;
-  const reachedIndex = offTrack
-    ? Math.max(0, TRACK.findIndex((t) => t.status === normalizeStatus(offStep?.fromStatus)))
-    : TRACK.findIndex((t) => t.status === status);
+  // Where an off-track status happened: the last step that moved the application there, or kept it there.
+  const offStep = offTrack ? [...(application.approvalSteps ?? [])].reverse().find((x) => x.toStatus === status && x.stepType !== 'StageRestored') : null;
+
+  const stateOf = (key) => {
+    if (key === 'Draft') return status === 'Draft' ? 'current' : 'approved';
+    if (key === 'Approved') return status === 'Approved' ? 'approved' : 'upcoming';
+    return stageState(application, key);
+  };
+  const dateOf = (key) => {
+    if (key === 'Draft') return status === 'Draft' ? null : application.submittedDate;
+    const step = stageStep(application, key === 'Approved' ? 'Board' : key);
+    return step ? (step.meetingDate ?? step.createdAt) : null;
+  };
 
   return (
     <div data-testid="status-timeline" className="space-y-3">
-      <ol className="flex flex-wrap items-center gap-2" aria-label="Application status">
+      <ol className="flex flex-wrap items-start gap-2" aria-label="Application status">
         {TRACK.map((t, i) => {
-          const done = i < reachedIndex || (!offTrack && i === reachedIndex && status === 'Approved');
-          const current = i === reachedIndex && !done;
+          const state = stateOf(t.key);
+          const done = state === 'approved';
+          const current = state === 'current';
+          const date = done ? dateOf(t.key) : null;
           return (
-            <li key={t.status} className="flex items-center gap-2" aria-current={current ? 'step' : undefined}>
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
-                  done && 'border-[#2F9E44]/40 bg-[#2F9E44]/10 text-[#22753a] dark:text-[#7ddc95]',
-                  current && !offTrack && 'border-transparent bg-[#2563EB] text-white shadow-sm',
-                  current && offTrack && 'border-[color:var(--glass-border)] bg-white/60 text-slate-700 dark:bg-white/[0.05] dark:text-slate-300',
-                  !done && !current && 'border-[color:var(--glass-border)] bg-white/40 text-slate-400 dark:bg-white/[0.02] dark:text-slate-500',
+            <li key={t.key} className="flex items-start gap-2" data-testid={`track-${t.key}`} data-state={state} aria-current={current ? 'step' : undefined}>
+              <span className="flex flex-col items-center gap-1">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
+                    done && 'border-[#2F9E44]/40 bg-[#2F9E44]/10 text-[#22753a] dark:text-[#7ddc95]',
+                    current && !asked && 'border-transparent bg-[#2563EB] text-white shadow-sm',
+                    current && asked && chipTone('amber'),
+                    state === 'refused' && chipTone('red'),
+                    state === 'upcoming' && 'border-[color:var(--glass-border)] bg-white/40 text-slate-400 dark:bg-white/[0.02] dark:text-slate-500',
+                  )}
+                >
+                  {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : state === 'refused' ? <CircleX className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                  {t.label}
+                </span>
+                {date && <span className="text-[11px] text-slate-500 dark:text-slate-400">{formatDate(date)}</span>}
+                {current && asked && (
+                  <span data-testid="asked-badge" className={cn('rounded border px-1.5 py-0.5 text-center text-[10px] font-semibold', chipTone('amber'))}>
+                    Pending further information (asked by {asked})
+                  </span>
                 )}
-              >
-                {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
-                {t.label}
               </span>
-              {i < TRACK.length - 1 && <span className="h-px w-5 border-t border-dashed border-slate-400/70 dark:border-slate-600" aria-hidden />}
+              {i < TRACK.length - 1 && <span className="mt-3 h-px w-5 border-t border-dashed border-slate-400/70 dark:border-slate-600" aria-hidden />}
             </li>
           );
         })}
@@ -91,7 +107,10 @@ export function StatusTimeline({ application }) {
         >
           {status === 'Rejected' ? <CircleX className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />}
           <div>
-            <p className="font-semibold">{applicationStatusLabel(status)}</p>
+            <p className="font-semibold">
+              {applicationStatusLabel(status)}
+              {asked && ` (asked by ${asked})`}
+            </p>
             {offStep?.comments && <p className="mt-0.5">Reason: {offStep.comments}</p>}
             {offStep && (
               <p className="mt-0.5 text-xs opacity-80">
@@ -108,14 +127,22 @@ export function StatusTimeline({ application }) {
 
 // ---- Audit log ---------------------------------------------------------------------------------------------------
 
+const RETURNED_TO = { EligibilityReview: 'Eligibility', UnderReview: 'Committee', CommitteeApproved: 'Board' };
+const ELIGIBILITY_LABELS = { Approved: 'eligible', NotApproved: 'not eligible', Waiting: 'waiting for a decision' };
+
 const STEP_TITLES = {
-  Submission: (s) => (s.decision === 'Resubmitted' ? 'Resubmitted for review' : 'Submitted for review'),
+  Submission: (s) => {
+    if (s.decision !== 'Resubmitted') return 'Submitted for review';
+    const to = RETURNED_TO[s.toStatus];
+    return to ? `Resubmitted for review, returned to ${to}` : 'Resubmitted for review';
+  },
+  StageRestored: (s) => (s.decision === 'Restored' ? 'Committee approval kept' : 'Asking stage assumed'),
   MembershipDevelopmentCommittee: (s) => `Committee: ${decisionLabel(s.decision)}`,
   BoardOfDirectors: (s) => `Board: ${decisionLabel(s.decision)}`,
   EligibilityOverride: () => 'Eligibility override',
   AdminOverride: () => 'Activated by administrator (Committee and Board skipped)',
   Billing: (s) => (s.decision === 'FeeNotConfigured' ? 'Member created: fee not configured' : 'Member created and billed'),
-  EligibilityScreening: (s) => `Eligibility screening: ${decisionLabel(s.decision)}`,
+  EligibilityScreening: (s) => `Eligibility: ${ELIGIBILITY_LABELS[s.decision] ?? decisionLabel(s.decision)}`,
 };
 
 function decisionLabel(decision) {
@@ -154,7 +181,7 @@ export function ActivityLog({ steps }) {
     return <p className="text-sm text-slate-500 dark:text-slate-400">No changes recorded yet. Submitting the application starts the log.</p>;
   }
   return (
-    <ol data-testid="activity-log" className="space-y-2">
+    <ol data-testid="activity-log" id="activity-log" className="space-y-2">
       {ordered.map((s) => {
         const title = (STEP_TITLES[s.stepType] ?? ((x) => `${x.stepType}: ${decisionLabel(x.decision)}`))(s);
         return (
@@ -190,7 +217,7 @@ const AUDIT_GROUPS = [
   {
     key: 'committee',
     title: 'Committee deliberations',
-    types: ['MembershipDevelopmentCommittee', 'Committee'],
+    types: ['MembershipDevelopmentCommittee', 'Committee', 'StageRestored'],
     empty: 'No Committee decision recorded yet.',
   },
   {
@@ -349,57 +376,41 @@ function OverrideField({ value, onChange, id }) {
 // ---- Submit -----------------------------------------------------------------------------------------------------
 
 export function SubmitForReview({ application, onSubmitted }) {
-  const { can, isAdmin } = useCurrentUser();
-  const [overrideReason, setOverrideReason] = useState('');
-  const [failures, setFailures] = useState(null);
-  const submit = useSubmitApplication(application.id, {
-    onSuccess: () => {
-      setFailures(null);
-      setOverrideReason('');
-      onSubmitted?.();
-    },
-    onError: (error) => {
-      const f = eligibilityFailures(error);
-      if (f) setFailures(f);
-      return Boolean(f);
-    },
-  });
+  const { can } = useCurrentUser();
+  const submit = useSubmitApplication(application.id, { onSuccess: () => onSubmitted?.() });
   if (!can(P.Submit)) return null;
 
-  const checks = application.eligibilityChecks ?? [];
-  const failing = (failures ?? checks.filter(blocks)).length > 0;
-  const resubmit = normalizeStatus(application.status) === 'NeedsMoreInformation';
-  const needsOverride = failing && isAdmin();
-  const blocked = failing && !isAdmin();
+  const failing = (application.eligibilityChecks ?? []).some(blocks);
+  const asked = askedByStage(application);
 
   return (
-    <div className="space-y-3">
-      {needsOverride && <OverrideField id="submit-override" value={overrideReason} onChange={setOverrideReason} />}
-      {blocked && (
-        <p className="text-sm text-amber-800 dark:text-amber-300">
-          Complete the rules above, or ask an administrator to override them.
+    <div className="space-y-2">
+      {asked && (
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Optional, when the applicant has supplied the information. It returns the application to the{' '}
+          {asked === 'Eligibility' ? 'Eligibility screening' : asked}, which asked for it.
         </p>
       )}
-      <LoadingButton
-        loading={submit.isPending}
-        disabled={blocked || (needsOverride && !overrideReason.trim())}
-        onClick={() => submit.mutate(needsOverride ? { overrideReason: overrideReason.trim() } : {})}
-        className="gap-2"
-      >
+      {failing && (
+        <p className="text-sm text-amber-800 dark:text-amber-300">
+          Some rules are not met. You can still submit; marking the application Eligible or approving it needs an
+          administrator override reason.
+        </p>
+      )}
+      <LoadingButton loading={submit.isPending} onClick={() => submit.mutate({})} className="gap-2">
         <Send className="h-4 w-4" />
-        {resubmit ? 'Resubmit for review' : 'Submit for review'}
-        {needsOverride ? ' with override' : ''}
+        {asked ? 'Resubmit for review' : 'Submit for review'}
       </LoadingButton>
     </div>
   );
 }
 
-// ---- Committee / Board decision ---------------------------------------------------------------------------------
+// ---- Eligibility / Committee / Board decision ---------------------------------------------------------------------------------
 
-const DECISIONS = [
-  { value: 'Approved', label: 'Approve', icon: CheckCircle2 },
+const decisionsFor = (stage) => [
+  { value: 'Approved', label: stage === 'Eligibility' ? 'Eligible' : 'Approve', icon: CheckCircle2 },
   { value: 'NeedsMoreInformation', label: 'Pending further information', icon: FileClock },
-  { value: 'NotApproved', label: 'Not approved', icon: CircleX },
+  { value: 'NotApproved', label: stage === 'Eligibility' ? 'Not eligible' : 'Not approved', icon: CircleX },
 ];
 
 export function DecisionForm({ application, stage, onDone }) {
@@ -429,7 +440,7 @@ export function DecisionForm({ application, stage, onDone }) {
   const showOverride = decision === 'Approved' && checksFailing && isAdmin();
   const reasonRequired = decision !== 'Approved';
   const canSave = (!reasonRequired || reason.trim()) && (!showOverride || overrideReason.trim());
-  const stageLabel = stage === 'Committee' ? 'Membership Development Committee' : 'Board of Directors';
+  const stageLabel = STAGE_TITLES[stage];
   const idp = `${stage.toLowerCase()}-decision`;
 
   if (result && stage === 'Board' && decision === 'Approved') return <ApprovedSummary result={result} />;
@@ -454,9 +465,9 @@ export function DecisionForm({ application, stage, onDone }) {
       noValidate
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold text-slate-900 dark:text-white">{stageLabel} decision</legend>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${stageLabel} decision`}>
-          {DECISIONS.map((d) => {
+        <legend className="text-sm font-semibold text-slate-900 dark:text-white">{stage === 'Eligibility' ? 'Eligibility' : stageLabel} decision</legend>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${stage === 'Eligibility' ? 'Eligibility' : stageLabel} decision`}>
+          {decisionsFor(stage).map((d) => {
             const Icon = d.icon;
             const active = decision === d.value;
             return (
@@ -522,7 +533,7 @@ export function DecisionForm({ application, stage, onDone }) {
 
       <LoadingButton type="submit" loading={mutation.isPending} disabled={!canSave} className="gap-2">
         <Gavel className="h-4 w-4" />
-        Record {stage === 'Committee' ? 'Committee' : 'Board'} decision
+        Record {stage} decision
       </LoadingButton>
     </form>
   );
@@ -587,12 +598,15 @@ export function ApplicationStatusHeader({ application }) {
 
 // ---- Panel ------------------------------------------------------------------------------------------------------
 
-function Stage({ icon: Icon, title, state, children }) {
+const STAGE_ICONS = { Eligibility: ShieldCheck, Committee: Users, Board: Gavel };
+
+function Stage({ stage, state, children }) {
+  const Icon = STAGE_ICONS[stage];
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <div id={`stage-${stage}`} data-testid={`stage-${stage}`} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-          <Icon className="h-4 w-4 text-blue-600 dark:text-sky-400" /> {title}
+          <Icon className="h-4 w-4 text-blue-600 dark:text-sky-400" /> {STAGE_TITLES[stage]}
         </h3>
         {state && <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{state}</span>}
       </div>
@@ -601,87 +615,143 @@ function Stage({ icon: Icon, title, state, children }) {
   );
 }
 
-/** Eligibility checks and, when the application is open, the submit action. */
+/** A stage that has approved: final, read only, with the record behind it. */
+function ApprovedCard({ application, stage, onShowLog }) {
+  const step = stageStep(application, stage);
+  return (
+    <div data-testid={`${stage.toLowerCase()}-approved`} className="space-y-1 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
+      <p className="flex items-start gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          {step
+            ? `Approved on ${formatDate(step.meetingDate ?? step.createdAt)}${step.recordedBy ? ` by ${step.recordedBy}` : ''}${step.meetingNo ? ` (meeting ${step.meetingNo})` : ''}`
+            : 'Approved'}
+        </span>
+      </p>
+      {step?.comments && <p className="whitespace-pre-line text-slate-700 dark:text-slate-300">{step.comments}</p>}
+      <button type="button" onClick={onShowLog} className="text-xs font-semibold text-emerald-800 underline dark:text-emerald-300">
+        See the log
+      </button>
+    </div>
+  );
+}
+
+/** One stage: the decision form while it is the current one, else what happened or what it waits for. */
+function StageCard({ application, stage, onShowLog }) {
+  const { can } = useCurrentUser();
+  const status = normalizeStatus(application.status);
+  const state = stageState(application, stage);
+  const asked = askedByStage(application) === stage;
+  const heading = {
+    approved: 'Approved',
+    current: asked ? 'Pending further information' : 'Waiting for decision',
+    refused: 'Not approved',
+    upcoming: '',
+  }[state];
+
+  let body;
+  if (state === 'current') {
+    body = can(P.Approve) ? (
+      <div className="space-y-3">
+        {asked && (
+          <p className="text-sm text-amber-800 dark:text-amber-300">
+            Waiting for further information asked at this stage. A decision can be recorded at any time.
+          </p>
+        )}
+        {/* key: a saved decision starts the form afresh */}
+        <DecisionForm key={(application.approvalSteps ?? []).length} application={application} stage={stage} />
+      </div>
+    ) : (
+      <Note>Only an administrator records decisions.</Note>
+    );
+  } else if (state === 'approved') {
+    body =
+      stage === 'Board' ? (
+        <ApprovedSummary application={application} />
+      ) : (
+        <ApprovedCard application={application} stage={stage} onShowLog={onShowLog} />
+      );
+  } else if (state === 'refused') {
+    body = <Note>The application was not approved. See the reason above.</Note>;
+  } else if (status === 'Rejected') {
+    body = <Note>The application is closed.</Note>;
+  } else if (status === 'Draft') {
+    body = <Note>Opens after the application is submitted.</Note>;
+  } else if (currentStage(application) === 'Eligibility') {
+    body = (
+      <Note>
+        Waiting for eligibility.{' '}
+        <button type="button" onClick={onShowLog} className="underline">
+          See the log
+        </button>
+      </Note>
+    );
+  } else {
+    body = <Note>The Board decides after the Committee has approved.</Note>;
+  }
+
+  return (
+    <Stage stage={stage} state={heading}>
+      {body}
+    </Stage>
+  );
+}
+
+function Note({ children }) {
+  return <p className="text-sm text-slate-600 dark:text-slate-400">{children}</p>;
+}
+
+const showLog = () => document.getElementById('activity-log')?.scrollIntoView({ behavior: 'smooth' });
+
+function LogSection({ application }) {
+  return (
+    <div>
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+        <ClipboardCheck className="h-4 w-4 text-blue-600 dark:text-sky-400" /> Activity log
+      </h3>
+      <ActivityLog steps={application.approvalSteps} />
+    </div>
+  );
+}
+
+/** Eligibility checks (advice), the submit action and the Eligibility decision. */
 export function EligibilityPanel({ application }) {
   const status = normalizeStatus(application.status);
   const canSubmit = status === 'Draft' || status === 'NeedsMoreInformation';
   return (
     <Section
       title="Eligibility"
-      description="Checked on submit and before each approval: proposer, three reasons, one year in Sabaragamuwa, compliance documents, bank statements and required documents."
+      description="The rule check is advice: proposer, three reasons, one year in Sabaragamuwa (a warning) and the BR certificates. An administrator then records the Eligibility decision."
     >
       <div className="space-y-4">
         <EligibilityChecklist checks={application.eligibilityChecks} />
         {canSubmit && <SubmitForReview application={application} />}
+        {status !== 'Draft' && (
+          <>
+            <StageCard application={application} stage="Eligibility" onShowLog={showLog} />
+            <LogSection application={application} />
+          </>
+        )}
       </div>
     </Section>
   );
 }
 
-/** Status timeline, the decision for the current stage, and the audit log. */
+/** Status track, the three stages (the current one with its decision form) and the audit log. */
 export function ApprovalPanel({ application, showTimeline = true }) {
-  const { can } = useCurrentUser();
-  const status = normalizeStatus(application.status);
-  const mayDecide = can(P.Approve);
+  const pending = normalizeStatus(application.status) === 'NeedsMoreInformation';
   return (
-    <Section title="Review and approval" description="The Membership Development Committee decides first, then the Board of Directors.">
+    <Section title="Review and approval" description="Eligibility is decided first, then the Membership Development Committee, then the Board of Directors.">
       <div className="space-y-5">
         {showTimeline && <ApplicationStatusHeader application={application} />}
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Stage
-            icon={Users}
-            title="Membership Development Committee"
-            state={
-              status === 'UnderReview'
-                ? 'Waiting for decision'
-                : ['CommitteeApproved', 'Approved'].includes(status)
-                  ? 'Approved'
-                  : status === 'Draft'
-                    ? 'Opens after submit'
-                    : applicationStatusLabel(status)
-            }
-          >
-            {status === 'UnderReview' && mayDecide ? (
-              <DecisionForm application={application} stage="Committee" />
-            ) : (
-              <StageNote status={status} stage="Committee" mayDecide={mayDecide} />
-            )}
-          </Stage>
-          <Stage
-            icon={Gavel}
-            title="Board of Directors"
-            state={status === 'CommitteeApproved' ? 'Waiting for decision' : status === 'Approved' ? 'Approved' : 'After Committee approval'}
-          >
-            {status === 'CommitteeApproved' && mayDecide ? (
-              <DecisionForm application={application} stage="Board" />
-            ) : status === 'Approved' ? (
-              <ApprovedSummary application={application} />
-            ) : (
-              <StageNote status={status} stage="Board" mayDecide={mayDecide} />
-            )}
-          </Stage>
+        <div className="space-y-4">
+          {STAGES.map((stage) => (
+            <StageCard key={stage} application={application} stage={stage} onShowLog={showLog} />
+          ))}
         </div>
-
-        <div>
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-            <ClipboardCheck className="h-4 w-4 text-blue-600 dark:text-sky-400" /> Activity log
-          </h3>
-          <ActivityLog steps={application.approvalSteps} />
-        </div>
+        {pending && <SubmitForReview application={application} />}
+        <LogSection application={application} />
       </div>
     </Section>
   );
-}
-
-function StageNote({ status, stage, mayDecide }) {
-  let text;
-  if (status === 'Rejected') text = 'The application was not approved. See the reason above.';
-  else if (status === 'NeedsMoreInformation') text = 'Waiting for further information. Resubmit the application to continue the review.';
-  else if (status === 'Draft') text = 'The application has not been submitted yet.';
-  else if (stage === 'Committee') text = 'The Committee has approved this application.';
-  else if (status === 'UnderReview') text = 'The Board decides after the Committee has approved.';
-  else if (!mayDecide) text = 'Only an administrator records decisions.';
-  else text = '';
-  return text ? <p className="text-sm text-slate-600 dark:text-slate-400">{text}</p> : null;
 }

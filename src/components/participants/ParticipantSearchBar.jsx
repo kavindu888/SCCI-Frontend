@@ -128,7 +128,8 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
 }
 
 const APPLICATION_STAGE_LABELS = {
-  Draft: 'Pending eligibility',
+  Draft: 'Draft',
+  EligibilityReview: 'Pending eligibility',
   UnderReview: 'Awaiting Committee',
   CommitteeApproved: 'Awaiting Board',
   NeedsMoreInformation: 'Pending further information',

@@ -291,8 +291,8 @@ test('P7a-6: New Intake: mode switch, 3 forms, 5 steps, right column (eligibilit
   await expect(page.getByText('Step 5 of 5')).toBeVisible();
   await expect(page.getByTestId('submit-in-rail')).toBeVisible();
   await expect(rail.getByRole('button', { name: /Submit for review/ })).toBeVisible();
-  // Not every rule is met (incomplete draft): the Admin override reason field is in the rail.
-  await expect(rail.getByText('Administrator override reason')).toBeVisible();
+  // Not every rule is met (incomplete draft): submitting is still possible, the override is asked at Eligibility.
+  await expect(rail.getByText('Some rules are not met.')).toBeVisible();
 
   // Light mode renders the same content.
   await page.getByTestId('theme-toggle').click();

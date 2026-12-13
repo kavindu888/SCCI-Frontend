@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee, feeLine } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee, feeLine, screen } from './helpers.js';
 
 let token;
 let api;
@@ -30,6 +30,8 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
   await expect(page.getByTestId('eligibility-checks')).toContainText('All eligibility rules are met.');
   await page.getByRole('button', { name: 'Submit for review' }).click();
+  await expect(page.getByText('Current status:').locator('..')).toContainText('Eligibility screening');
+  await page.getByTestId('eligibility-decision').getByRole('button', { name: 'Record Eligibility decision' }).click();
   await expect(page.getByTestId('status-timeline')).toBeVisible();
   await expect(page.getByText('Current status:').locator('..')).toContainText('Under review');
 
@@ -67,6 +69,7 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
   // Audit log: every change with user and time.
   const log = page.getByTestId('activity-log');
   await expect(log).toContainText('Submitted for review');
+  await expect(log).toContainText('Eligibility: eligible');
   await expect(log).toContainText('Committee: pending further information');
   await expect(log).toContainText('Resubmitted for review');
   await expect(log).toContainText('Committee: approved');
@@ -76,7 +79,7 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
   expectNoConsoleErrors(errors);
 });
 
-test('P4-3: failing rules block submit; an admin override needs a reason and is logged', async ({ page }) => {
+test('P4-3: failing rules block Eligible; an admin override needs a reason and is logged', async ({ page }) => {
   const { appId } = await draftApplication(api, { complete: false });
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
@@ -87,10 +90,12 @@ test('P4-3: failing rules block submit; an admin override needs a reason and is 
   for (const t of ['Proposer', 'Three reasons for joining', 'One year in Sabaragamuwa', 'Required documents']) {
     await expect(checks).toContainText(t);
   }
-  const submit = page.getByRole('button', { name: 'Submit for review with override' });
-  await expect(submit).toBeDisabled();
-  await page.getByLabel(/Administrator override reason/).fill('Re-joining member; documents verified on paper');
-  await submit.click();
+  await page.getByRole('button', { name: 'Submit for review' }).click();
+  const eligibility = page.getByTestId('eligibility-decision');
+  const record = eligibility.getByRole('button', { name: 'Record Eligibility decision' });
+  await expect(record).toBeDisabled();
+  await eligibility.getByLabel(/Administrator override reason/).fill('Re-joining member; documents verified on paper');
+  await record.click();
 
   await expect(page.getByText('Current status:').locator('..')).toContainText('Under review');
   const log = page.getByTestId('activity-log');
@@ -103,6 +108,7 @@ test('P4-3: failing rules block submit; an admin override needs a reason and is 
 test('P4-2: Not approved needs a reason and shows it on the timeline', async ({ page }) => {
   const { appId } = await draftApplication(api);
   await api.post(`/membership-applications/${appId}/submit`, {});
+  await screen(api, appId);
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
 
@@ -124,6 +130,7 @@ test('P4-4: a zero fee bills 0 without blocking', async ({ page }) => {
   const before = await feeLine(api, 'Association');
   await setFee(api, 'Association', 0, 0);
   await api.post(`/membership-applications/${appId}/submit`, {});
+  await screen(api, appId);
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved' });
 
   const errors = await openAs(page, token);

@@ -95,6 +95,7 @@ const BADGE_TONES = {
   Eligible: 'green',
   Approved: 'green',
   Arrears: 'amber',
+  EligibilityReview: 'amber',
   UnderReview: 'amber',
   CommitteePending: 'amber',
   BoardPending: 'amber',
@@ -122,6 +123,7 @@ export const badgeTone = (status) => BADGE_TONES[status] ?? 'grey';
 export const APPLICATION_STATUS_LABELS = {
   Draft: 'Draft',
   Submitted: 'Under review',
+  EligibilityReview: 'Eligibility screening',
   UnderReview: 'Under review',
   CommitteePending: 'Under review',
   NeedsMoreInformation: 'Pending further information',

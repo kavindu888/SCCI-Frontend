@@ -35,7 +35,7 @@ function Summary({ application, participant }) {
   );
 }
 
-// Step 5: submit. An administrator continues with the Committee and Board decisions right here (same components and
+// Step 5: submit. An administrator continues with the Eligibility, Committee and Board decisions right here (same components and
 // rules as the application page); everyone else ends with "what happens next" and a link to the application.
 export default function StepSubmit({ application, participant, onStartAnother, onBack }) {
   const { can } = useCurrentUser();
@@ -53,8 +53,9 @@ export default function StepSubmit({ application, participant, onStartAnother, o
   const canDecide = can(P.Approve);
 
   if (open) {
-    // P7a-6: the eligibility checks, the Admin override + reason and the Submit button are in the right column.
+    // P7a-6: the eligibility checks and the Submit button are in the right column.
     return (
+      <>
       <Section title="Step 5: Submit" description="Check the details here and the eligibility rules in the right column, then submit the application for review.">
         <div className="space-y-6">
           <Summary application={application} participant={participant} />
@@ -76,6 +77,8 @@ export default function StepSubmit({ application, participant, onStartAnother, o
           </div>
         </div>
       </Section>
+      {canDecide && status === 'NeedsMoreInformation' && <div className="mt-6"><ApprovalPanel application={application} /></div>}
+      </>
     );
   }
 
@@ -115,7 +118,8 @@ export default function StepSubmit({ application, participant, onStartAnother, o
 
   // What the application waits for now (the approval flow is Committee, then Board).
   const waiting = {
-    UnderReview: 'Submitted, awaiting Committee decision',
+    EligibilityReview: 'Submitted, awaiting the Eligibility decision',
+    UnderReview: 'Eligible, awaiting Committee decision',
     CommitteeApproved: 'Committee approved, awaiting Board decision',
     Rejected: 'Not approved. The application is closed.',
   }[status] ?? applicationStatusLabel(status);
@@ -163,6 +167,7 @@ export default function StepSubmit({ application, participant, onStartAnother, o
           <div className="mt-4 space-y-2 rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-800" data-testid="what-happens-next">
             <h3 className="font-semibold text-slate-900 dark:text-white">What happens next</h3>
             <ol className="list-decimal space-y-1 pl-5 text-slate-600 dark:text-slate-400">
+              <li>Eligibility is screened.</li>
               <li>The Membership Development Committee reviews the application.</li>
               <li>After the Committee approves, the Board of Directors decides.</li>
               <li>On Board approval the member code is assigned and the first bill is created.</li>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { askedByStage } from '@/lib/approvalStages';
 import { cn } from '@/lib/utils';
 import { StatusPill } from '@/components/common/Chip';
 import { humanize } from '@/lib/formatters';
@@ -151,7 +152,8 @@ function resolveBaseStanding(p) {
 
 // P7d-2: board text format ("Application · In review") and the shared pill kind for each standing.
 function pillFor(standing, p) {
-  const appStatus = p?.pendingApplication?.status || p?.membershipApplications?.find((a) => a.status !== 'Approved' && a.status !== 'Rejected')?.status;
+  const application = p?.pendingApplication || p?.membershipApplications?.find((a) => a.status !== 'Approved' && a.status !== 'Rejected');
+  const appStatus = application?.status;
   switch (standing.key) {
     case 'active_member': return { pillKind: 'member', pillText: standing.label };
     case 'renewal_overdue': return { pillKind: 'overdue', pillText: `${standing.label} · Overdue` };
@@ -160,7 +162,7 @@ function pillFor(standing, p) {
     case 'application_pending':
       if (standing.label === 'Application Not Submitted') return { pillKind: 'inReview', pillText: 'Application · Draft' };
       if (appStatus === 'CommitteeApproved') return { pillKind: 'recommended', pillText: 'Application · Recommended' };
-      if (appStatus === 'NeedsMoreInformation') return { pillKind: 'pendingInfo', pillText: 'Application · Pending info' };
+      if (appStatus === 'NeedsMoreInformation') return { pillKind: 'pendingInfo', pillText: `Application · Pending info (${askedByStage(application)})` };
       return { pillKind: 'inReview', pillText: 'Application · In review' };
     default: return { pillKind: 'directory', pillText: 'Directory Contact' };
   }

@@ -46,6 +46,7 @@ import {
   Link2,
   Users,
   CheckCircle2,
+  Circle,
   Clock,
   ShieldAlert,
   XCircle,
@@ -73,6 +74,7 @@ import { cn } from '@/lib/utils';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
 import { normalizeStatus } from '@/lib/applicationStatus';
+import { STAGES, askedByLabel, askedByStage, stageState, stageStep } from '@/lib/approvalStages';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 import { Chip } from '@/components/common/Chip';
 import { askConfirm, notify } from '@/components/common/AppDialog';
@@ -80,6 +82,42 @@ import { askConfirm, notify } from '@/components/common/AppDialog';
 
 /** P4c-3: label of a stored option value. */
 const labelOf = (options) => (value) => options.find((o) => o.value === value)?.label ?? value;
+
+// Completed and current stages of an application, as on the application page.
+function StageTicks({ application }) {
+  if (normalizeStatus(application.status) === 'Draft') return null;
+  return (
+    <ul data-testid="stage-ticks" aria-label="Approval stages" className="space-y-0.5 text-[11px]">
+      {STAGES.map((stage) => {
+        const state = stageState(application, stage);
+        const step = stageStep(application, stage);
+        const asked = askedByStage(application) === stage;
+        const text = {
+          approved: step ? `approved ${formatDate(step.meetingDate ?? step.createdAt)}` : 'approved',
+          current: asked ? 'pending further information' : 'current stage',
+          refused: 'not approved',
+          upcoming: 'not yet',
+        }[state];
+        return (
+          <li
+            key={stage}
+            data-state={state}
+            className={cn(
+              'flex items-center gap-1',
+              state === 'approved' && 'text-emerald-700 dark:text-emerald-300',
+              state === 'current' && 'font-semibold text-slate-900 dark:text-white',
+              state === 'upcoming' && 'text-slate-400 dark:text-slate-500',
+              state === 'refused' && 'text-rose-700 dark:text-rose-300',
+            )}
+          >
+            {state === 'approved' ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
+            {stage}: {text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function EligibilityBadge({ status, notes }) {
   const norm = (status || 'Pending').toLowerCase().replace(/\s+/g, '');
@@ -1050,24 +1088,32 @@ export default function ParticipantDetailPage() {
                     const steps = [...(a.approvalSteps || [])].sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)));
                     const st = normalizeStatus(a.status);
                     const lastStep = steps[steps.length - 1];
-                    const movedTo = [...steps].reverse().find((s) => normalizeStatus(s.toStatus) === st && s.fromStatus !== s.toStatus);
+                    const movedTo = [...steps].reverse().find((s) => s.toStatus && normalizeStatus(s.toStatus) === st && s.stepType !== 'StageRestored');
                     const displayStatus = st;
                     const detailText = {
+                      EligibilityReview: 'Awaiting the Eligibility decision',
                       UnderReview: 'Awaiting Committee decision',
                       CommitteeApproved: 'Awaiting Board decision',
-                      NeedsMoreInformation: movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Waiting for further information',
+                      NeedsMoreInformation: `${askedByLabel(a)}. ${movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Waiting for further information'}`,
                       Rejected: movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Application closed',
                       Approved: `Membership granted${a.resultingMembershipNo ? ` (${a.resultingMembershipNo})` : ''}`,
                     }[st] ?? null;
                     const detailDate = lastStep?.createdAt || a.updatedAt || a.createdAt;
 
-                    const submissions = steps.filter((s) => s.stepType === 'Submission');
-                    const overrides = steps.filter((s) => s.stepType === 'EligibilityOverride');
-                    const lastOverride = overrides[overrides.length - 1];
-                    const eligDecision = lastOverride ? 'override' : submissions.length ? 'eligible' : 'pending';
+                    const screenings = steps.filter((s) => s.stepType === 'EligibilityScreening' && s.decision !== 'Waiting');
+                    const screened = screenings[screenings.length - 1];
+                    const lastOverride = steps.filter((s) => s.stepType === 'EligibilityOverride').pop();
+                    const eligDecision =
+                      screened?.decision === 'Approved'
+                        ? lastOverride ? 'override' : 'eligible'
+                        : screened?.decision === 'NotApproved'
+                          ? 'noteligible'
+                          : screened?.decision === 'NeedsMoreInformation'
+                            ? 'needsmoreinformation'
+                            : 'pending';
                     const eligNotes = lastOverride?.comments?.match(/Reason: ([\s\S]*?)\. Rules not met/)?.[1] ?? null;
-                    const eligDate = (lastOverride ?? submissions[submissions.length - 1])?.createdAt;
-                    const eligSteps = [...submissions, ...overrides];
+                    const eligDate = screened?.createdAt;
+                    const eligSteps = screenings;
 
                     const isExpanded = expandedAppId === a.id;
 
@@ -1092,6 +1138,7 @@ export default function ParticipantDetailPage() {
                           <TableCell>
                             <div className="space-y-1">
                               <ApplicationStatusBadge status={displayStatus} />
+                              <StageTicks application={a} />
                               {detailText && (
                                 <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium">
                                   {detailText}
@@ -1152,7 +1199,7 @@ export default function ParticipantDetailPage() {
                               asChild
                               className={cn(
                                 'gap-1.5 h-8 text-xs font-semibold',
-                                a.status === 'Submitted' || a.status === 'UnderReview' || a.status === 'CommitteeApproved' || a.status === 'CommitteePending' || a.status === 'BoardPending'
+                                a.status === 'Submitted' || a.status === 'EligibilityReview' || a.status === 'NeedsMoreInformation' || a.status === 'UnderReview' || a.status === 'CommitteeApproved' || a.status === 'CommitteePending' || a.status === 'BoardPending'
                                   ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
                                   : ''
                               )}

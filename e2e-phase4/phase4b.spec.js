@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee, setDate } from './helpers';
+import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee, setDate, screen } from './helpers.js';
 
 // Phase 4b addendum (items 8-12). The approval flow is locked by the client:
 // Intake -> Submit (eligibility) -> Committee -> Board -> Approved (member code + bill), with "Not approved" and
@@ -86,18 +86,19 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   await draftGeneralMembership(page);
   await page.getByRole('button', { name: /Continue to submit/ }).click();
 
-  // Submit: rules are not met (no proposer, reasons, ...), so the admin overrides with a reason.
-  const submit = page.getByRole('button', { name: 'Submit for review with override' });
-  await expect(submit).toBeDisabled();
-  await page.getByLabel(/Administrator override reason/).fill('Founding member of the Ratnapura traders; papers verified');
-  await submit.click();
+  // Submit: rules are not met (no proposer, reasons, ...); they are advice until the Eligibility decision.
+  await page.getByRole('button', { name: 'Submit for review' }).click();
 
   // Item 10: the intake says what happens next and opens the review screen.
   const banner = page.getByTestId('submitted-banner');
-  await expect(banner).toContainText('Submitted, awaiting Committee decision');
+  await expect(banner).toContainText('Submitted, awaiting the Eligibility decision');
   await banner.getByRole('link', { name: 'Open application review' }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]{36}$/);
   const appId = page.url().split('/').pop();
+  // Eligible, with the override reason the rules need.
+  const screening = page.getByTestId('eligibility-decision');
+  await screening.getByLabel(/Administrator override reason/).fill('Founding member of the Ratnapura traders; papers verified');
+  await screening.getByRole('button', { name: 'Record Eligibility decision' }).click();
   await expect(currentStatus(page)).toContainText('Under review');
 
   // Committee approves (meeting number and date), with the override reason the rules still need.
@@ -121,8 +122,8 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
 
   // Item 11: participant page, Applications tab, "Logs (n)" shows the real ApprovalSteps in three groups.
   const app = await api.get(`/membership-applications/${appId}`);
-  const n = app.approvalSteps.length; // submit, override, committee, override, board, override, billing
-  expect(n).toBe(7);
+  const n = app.approvalSteps.length; // submit, override, eligibility, override, committee, override, board, billing
+  expect(n).toBe(8);
   await page.goto(`/participants/${app.participantId}`);
   await page.getByRole('tab', { name: 'Applications' }).click();
   await page.getByRole('button', { name: `Logs (${n})` }).click();
@@ -130,7 +131,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   const eligibility = page.getByTestId('audit-group-eligibility');
   await expect(eligibility.getByRole('heading')).toHaveText('1. Eligibility screening');
   await expect(eligibility).toContainText('Submitted for review');
-  await expect(eligibility).toContainText('Admin override reason: Founding member of the Ratnapura traders; papers verified (on submit)');
+  await expect(eligibility).toContainText('Admin override reason: Founding member of the Ratnapura traders; papers verified (on Eligibility approval)');
   await expect(eligibility).toContainText('Admin override reason: Committee accepts the paper records (on Committee approval)');
   await expect(eligibility).toContainText('Rules not met: BR-025');
 
@@ -159,8 +160,10 @@ test('P4b-10: Pending further information needs a reason, then the application i
   await page.goto(`/applications/${appId}`);
 
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
-  await page.getByLabel(/Administrator override reason/).fill('Walk-in applicant, documents to follow');
-  await page.getByRole('button', { name: 'Submit for review with override' }).click();
+  await page.getByRole('button', { name: 'Submit for review' }).click();
+  const screening = page.getByTestId('eligibility-decision');
+  await screening.getByLabel(/Administrator override reason/).fill('Walk-in applicant, documents to follow');
+  await screening.getByRole('button', { name: 'Record Eligibility decision' }).click();
   await expect(currentStatus(page)).toContainText('Under review');
 
   const committee = page.getByTestId('committee-decision');
@@ -172,17 +175,17 @@ test('P4b-10: Pending further information needs a reason, then the application i
   await expect(currentStatus(page)).toContainText('Pending further information');
   await expect(page.getByTestId('status-timeline')).toContainText('Reason: Provide six months of bank statements');
 
-  // Resubmit (the rules still fail, so the override reason is asked again).
-  await page.getByLabel(/Administrator override reason/).fill('Bank statements received at the counter');
-  await page.getByRole('button', { name: 'Resubmit for review with override' }).click();
+  // Resubmit: optional, and it goes back to the Committee, which asked.
+  await page.getByRole('button', { name: 'Resubmit for review' }).click();
   await expect(currentStatus(page)).toContainText('Under review');
-  await expect(page.getByTestId('activity-log')).toContainText('Resubmitted for review');
+  await expect(page.getByTestId('activity-log')).toContainText('Resubmitted for review, returned to Committee');
   expectNoConsoleErrors(errors);
 });
 
 test('P4b-10: Not approved needs a reason and closes the application', async ({ page }) => {
   const { appId } = await individualDraft(`P4b Closed ${stamp()}`);
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Test applicant' });
+  await screen(api, appId);
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
 
@@ -200,7 +203,7 @@ test('P4b-10: Not approved needs a reason and closes the application', async ({ 
   await expect(page.getByTestId('board-decision')).toHaveCount(0);
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
   await expect(page.getByRole('button', { name: /Submit for review|Resubmit for review/ })).toHaveCount(0);
-  await expect(api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'again' })).rejects.toThrow(/400/);
+  await expect(api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'again' })).rejects.toThrow(/409/);
   expectNoConsoleErrors(errors);
 });
 
@@ -209,6 +212,7 @@ test('P4b-12: the dashboard "Awaiting decision" counts are real and open the fil
   const name = `P4b Board Wait ${stamp()}`;
   const { appId } = await individualDraft(name);
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Test applicant' });
+  await screen(api, appId);
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved', overrideReason: 'Test applicant' });
   const counts = await api.get('/dashboard/awaiting-decision');
   expect(counts.committeeApproved).toBeGreaterThanOrEqual(1);

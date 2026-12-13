@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ClipboardCheck, FileClock, Gavel, Users } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, FileClock, FilePen, Gavel, Users } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAwaitingDecision } from '@/hooks/useDashboard';
 import { DashboardError } from './DashboardStates';
 
 // P6-7: applications waiting for a decision, per stage, from GET /api/dashboard/awaiting-decision (the metrics
-// service). The four counts add up to the Intake pipeline. Each count opens the Applications list filtered to those
+// service). The five counts add up to the Intake pipeline. Each count opens the Applications list filtered to those
 // applicants (the API counts them the same way the list filters them).
 const STAGES = [
-  { key: 'pendingEligibility', status: 'Draft', label: 'Pending eligibility', hint: 'Draft, not yet submitted', icon: ClipboardCheck },
-  { key: 'underReview', status: 'UnderReview', label: 'Awaiting Committee', hint: 'Submitted, under review', icon: Users },
+  { key: 'draft', status: 'Draft', label: 'Draft', hint: 'Not yet submitted', icon: FilePen },
+  { key: 'pendingEligibility', status: 'EligibilityReview', label: 'Pending eligibility', hint: 'Submitted, not screened', icon: ClipboardCheck },
+  { key: 'underReview', status: 'UnderReview', label: 'Awaiting Committee', hint: 'Eligibility approved', icon: Users },
   { key: 'committeeApproved', status: 'CommitteeApproved', label: 'Awaiting Board', hint: 'Committee approved', icon: Gavel },
   { key: 'needsMoreInformation', status: 'NeedsMoreInformation', label: 'Pending further information', hint: 'Waiting for the applicant', icon: FileClock },
 ];
@@ -34,7 +35,7 @@ export default function AwaitingDecisionCard() {
       {isError ? (
         <DashboardError message="The counts could not be loaded." onRetry={refetch} />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           {STAGES.map(({ key, status, label, hint, icon: Icon }) => (
             <li key={key}>
               <Link

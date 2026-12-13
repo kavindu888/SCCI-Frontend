@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, randomNic, setDate } from './helpers';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, randomNic, setDate, screen } from './helpers.js';
 
 // Fix pass R1: the things a person sees. BR-016 districts setting, documents counter, one payment button, the legacy box,
 // plain-words change history, the business edit dialog, existing member Step 1 date and "To verify", Admin profile "Not configured".
@@ -51,6 +51,7 @@ test('FIX-2/3/4: documents counter never above the limit, one "Record payment" b
 
   // Billing: after approval there is a member; exactly one payment action.
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'fix pass' });
+  await screen(api, appId);
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved', meetingNo: 'FIX' });
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Board', decision: 'Approved', meetingNo: 'FIX' });
   await page.goto(`/participants/${participantId}?tab=billing`);

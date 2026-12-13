@@ -15,7 +15,7 @@ test('P5-2: Record payment takes its amount from the Fees screen', async ({ page
   const errors = await openAs(page, token);
   const { appId, participantId } = await draftApplication(api, { category: 'Corporate' });
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Fee e2e' });
-  for (const stage of ['Committee', 'Board']) {
+  for (const stage of ['Eligibility', 'Committee', 'Board']) {
     await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'M-1', overrideReason: 'Fee e2e' });
   }
 

@@ -1,18 +1,18 @@
 // Small pure helpers for the row-level quick actions. They only decide WHEN an action is offered; the rules
 // themselves (what an action is allowed to do) still live in the backend and in the existing forms.
 
-import { normalizeStatus } from './applicationStatus';
+import { currentStage } from './approvalStages.js';
 
 const OUTSTANDING = ['Due', 'Overdue'];
 
-// A Committee or Board decision is waiting (the server checks the same thing, BR-027).
+// A decision is waiting at one of the three stages (also while further information is awaited).
 export function isApprovalActionable(application) {
-  return ['UnderReview', 'CommitteeApproved'].includes(normalizeStatus(application?.status));
+  return currentStage(application) !== null;
 }
 
-// The stage a quick "Record decision" offers: the Committee first, then the Board.
+// The stage a quick "Record decision" offers: the current one.
 export function nextApprovalStage(application) {
-  return normalizeStatus(application?.status) === 'CommitteeApproved' ? 'Board' : 'Committee';
+  return currentStage(application);
 }
 
 export const outstandingPayments = (payments = []) =>

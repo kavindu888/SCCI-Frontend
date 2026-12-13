@@ -43,6 +43,7 @@ test('P6-14 regression: Dashboard tabs, Intake to Approved, participant detail f
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
   await expect(page.getByTestId('eligibility-checks')).toContainText('All eligibility rules are met.');
   await page.getByRole('button', { name: 'Submit for review' }).click();
+  await page.getByTestId('eligibility-decision').getByRole('button', { name: 'Record Eligibility decision' }).click();
   await expect(status(page)).toContainText('Under review');
   await page.getByTestId('committee-decision').getByRole('button', { name: 'Record Committee decision' }).click();
   await expect(status(page)).toContainText('Committee approved');

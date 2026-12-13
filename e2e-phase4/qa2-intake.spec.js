@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR, setDate } from './helpers';
+import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR, setDate, screen } from './helpers.js';
 
 // QA part 2, section B. New Intake in BOTH modes (New application and Existing member) for every category.
 // Step 1 is filled through the real form with EVERY field (optional ones too); businesses, representatives, wings and
@@ -273,6 +273,7 @@ async function runCategory(page, cat, mode) {
     expect(before.requestNo).toMatch(/^SCCI-A-\d{4}-\d{4}$/);
     expect(before.membershipNo ?? before.resultingMembershipNo ?? null, 'no member number before the Board').toBeNull();
     await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'QA2 intake: eligibility checked by hand' });
+    await screen(api, appId);
     await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved', meetingNo: 'QA2' });
     const done = await api.post(`/membership-applications/${appId}/decision`, { stage: 'Board', decision: 'Approved', meetingNo: 'QA2' });
     memberNo = done.membershipNo;

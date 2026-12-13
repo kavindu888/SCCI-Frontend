@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as applicationsApi from '@/api/membershipApplications.api';
 import { useApiMutation } from './useApiMutation';
 
@@ -71,19 +71,24 @@ export const useSubmitApplication = (id, { onSuccess, onError } = {}) =>
       ['dashboard', 'analytics'],
       ['members'],
     ],
-    success: 'Application submitted. It is now under review.',
+    success: (data) =>
+      ({
+        UnderReview: 'Resubmitted. Returned to the Committee.',
+        CommitteeApproved: 'Resubmitted. Returned to the Board.',
+      })[data?.status] ?? 'Submitted. Waiting for the Eligibility decision.',
     onSuccess,
     onError,
   });
 
 const DECISION_TOASTS = {
-  Approved: (stage) => (stage === 'Board' ? 'Board approval recorded. Member created.' : 'Committee approval recorded.'),
+  Approved: (stage) => (stage === 'Board' ? 'Board approval recorded. Member created.' : `${stage} approval recorded.`),
   NeedsMoreInformation: () => 'Marked as pending further information.',
   NotApproved: () => 'Marked as not approved.',
 };
 
-export const useRecordDecision = (id, { onSuccess, onError } = {}) =>
-  useApiMutation({
+export const useRecordDecision = (id, { onSuccess, onError } = {}) => {
+  const queryClient = useQueryClient();
+  return useApiMutation({
     mutationFn: (payload) => applicationsApi.recordDecision(id, payload),
     invalidate: () => [
       ['application', id],
@@ -97,8 +102,12 @@ export const useRecordDecision = (id, { onSuccess, onError } = {}) =>
     ],
     success: (_data, v) => DECISION_TOASTS[v.decision]?.(v.stage),
     onSuccess,
-    onError,
+    onError: (error) => {
+      if (error?.response?.status === 409) queryClient.invalidateQueries({ queryKey: ['application', id] });
+      return onError?.(error);
+    },
   });
+};
 
 export const useUpdateDraftApplication = (id, { onSuccess } = {}) =>
   useApiMutation({

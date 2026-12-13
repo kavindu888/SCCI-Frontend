@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, showAwaitingRow } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, showAwaitingRow, screen } from './helpers.js';
 
 // P6: the member number rule. The application has only its request number (SCCI-A-YYYY-NNNN) while Draft, Under
 // review, Pending further information and Committee approved; the member number SCCI-M-YYYY-NNNN appears on the
@@ -62,7 +62,8 @@ test('P6: request number at every stage before the Board; member number appears 
 
   // Under review, Pending further information and Committee approved: request number on the Dashboard too.
   const stages = [
-    ['UnderReview', () => api.post(`/membership-applications/${appId}/submit`, {})],
+    ['EligibilityReview', () => api.post(`/membership-applications/${appId}/submit`, {})],
+    ['UnderReview', () => screen(api, appId)],
     ['NeedsMoreInformation', () => decide(appId, 'Committee', 'NeedsMoreInformation', 'Send the latest BR copy')],
     ['CommitteeApproved', async () => {
       await api.post(`/membership-applications/${appId}/submit`, {});
@@ -108,11 +109,12 @@ test('P6: request number at every stage before the Board; member number appears 
   expectNoConsoleErrors(errors);
 });
 
-for (const stage of ['Committee', 'Board']) {
+for (const stage of ['Eligibility', 'Committee', 'Board']) {
   test(`P6: Not approved by the ${stage} never shows a member number`, async ({ page }) => {
     const stamp = Date.now().toString().slice(-6);
     const { appId, participantId } = await draftApplication(api, { name: `Declined ${stage} ${stamp}` });
     await api.post(`/membership-applications/${appId}/submit`, {});
+    if (stage !== 'Eligibility') await screen(api, appId);
     if (stage === 'Board') await decide(appId, 'Committee', 'Approved');
     const r = await decide(appId, stage, 'NotApproved', 'Outside the province');
     expect(r.membershipNo ?? null).toBeNull();

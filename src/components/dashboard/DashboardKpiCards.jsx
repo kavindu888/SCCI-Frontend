@@ -35,8 +35,8 @@ export default function DashboardKpiCards({ kpis, isLoading }) {
       title: 'Intake Pipeline',
       value: k.intakePipeline ?? 0,
       badgeText: 'Open applications',
-      subtitle: 'Draft, Under review, Further information, Committee approved',
-      footer: `${k.draft ?? 0} Draft • ${k.underReview ?? 0} Committee • ${k.committeeApproved ?? 0} Board • ${k.needsMoreInformation ?? 0} Info`,
+      subtitle: 'Draft, Eligibility, Committee, Board, Further information',
+      footer: `${k.draft ?? 0} Draft • ${k.eligibilityReview ?? 0} Eligibility • ${k.underReview ?? 0} Committee • ${k.committeeApproved ?? 0} Board • ${k.needsMoreInformation ?? 0} Info`,
       icon: FileCheck2,
     },
     {

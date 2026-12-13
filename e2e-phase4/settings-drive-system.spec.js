@@ -34,7 +34,7 @@ const stamp = () => `${Date.now()}`.slice(-7);
 async function member(label) {
   const { appId, participantId, name } = await draftApplication(api, { name: `${label} ${stamp()}` });
   await api.post(`/membership-applications/${appId}/submit`, {});
-  for (const stage of ['Committee', 'Board']) {
+  for (const stage of ['Eligibility', 'Committee', 'Board']) {
     await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'DS-1' });
   }
   const p = await api.get(`/participants/${participantId}`);

@@ -19,42 +19,36 @@ import { ApplicationStatusHeader, ApprovalPanel, EligibilityPanel } from './Appl
 import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
 import { useParticipant } from '@/hooks/useParticipants';
 import { normalizeStatus } from '@/lib/applicationStatus';
+import { currentStage } from '@/lib/approvalStages';
 import ReasonsToJoinInput from './ReasonsToJoinInput';
 import { CategoryDataDisplay } from './CategorySpecificFormFields';
 
 const STEPS = [
   { label: 'Reasons & Proposer', icon: UserCheck, desc: 'Membership motivation & nominator' },
   { label: 'Documents', icon: FileText, desc: 'Verification files dropzone' },
-  { label: 'Eligibility & submit', icon: ShieldCheck, desc: 'Rules checked before review' },
+  { label: 'Eligibility & submit', icon: ShieldCheck, desc: 'Rule check and Eligibility decision' },
   { label: 'Review & approval', icon: CheckCircle2, desc: 'Committee, then Board' },
 ];
 
 const P = PERMISSIONS.Application;
 
-// The stepper status is driven by the SERVER's application.status.
-function stepState(rawStatus) {
-  switch (normalizeStatus(rawStatus)) {
-    case 'Draft':
-      return { done: [], current: [0, 1, 2] };
-    case 'NeedsMoreInformation':
-      return { done: [], current: [0, 1, 2] };
-    case 'UnderReview':
-    case 'CommitteeApproved':
-      return { done: [0, 1, 2], current: [3] };
-    case 'Approved':
-      return { done: [0, 1, 2, 3], current: [] };
-    default: // Rejected
-      return { done: [0, 1, 2], current: [] };
-  }
+// The stepper status is driven by the SERVER's application: its status and, when pending, the stage that asked.
+function stepState(application) {
+  const status = normalizeStatus(application.status);
+  if (status === 'Draft') return { done: [], current: [0, 1, 2] };
+  if (status === 'Approved') return { done: [0, 1, 2, 3], current: [] };
+  if (status === 'Rejected') return { done: [0, 1, 2], current: [] };
+  return currentStage(application) === 'Eligibility' ? { done: [0, 1], current: [2] } : { done: [0, 1, 2], current: [3] };
 }
 
-function getDefaultStep(rawStatus) {
-  const status = normalizeStatus(rawStatus);
-  return status === 'Draft' ? 0 : status === 'NeedsMoreInformation' ? 2 : 3;
+// Opens on the step that holds the current stage's decision.
+function getDefaultStep(application) {
+  if (normalizeStatus(application.status) === 'Draft') return 0;
+  return currentStage(application) === 'Eligibility' ? 2 : 3;
 }
 
-function Stepper({ status, activeIndex, onSelectStep }) {
-  const { done, current } = stepState(status);
+function Stepper({ application, activeIndex, onSelectStep }) {
+  const { done, current } = stepState(application);
 
   return (
     <div className="rounded-xl bg-white dark:bg-[#0c0e15] border border-slate-200/80 dark:border-slate-800 shadow-xs p-2.5">
@@ -119,13 +113,13 @@ function Stepper({ status, activeIndex, onSelectStep }) {
 export default function ApplicationWizard({ application }) {
   const { data: participant } = useParticipant(application?.participantId);
   const { can } = useCurrentUser();
-  const [activeStep, setActiveStep] = useState(() => getDefaultStep(application.status));
+  const [activeStep, setActiveStep] = useState(() => getDefaultStep(application));
   // When the status changes (submitted, decided, sent back for information), show the step that needs attention.
-  const status = normalizeStatus(application.status);
-  const [shownFor, setShownFor] = useState(status);
-  if (shownFor !== status) {
-    setShownFor(status);
-    setActiveStep(getDefaultStep(status));
+  const at = `${normalizeStatus(application.status)}:${currentStage(application)}`;
+  const [shownFor, setShownFor] = useState(at);
+  if (shownFor !== at) {
+    setShownFor(at);
+    setActiveStep(getDefaultStep(application));
   }
 
   // Reasons, proposer and documents can change while the application is a draft or pending further information.
@@ -135,7 +129,7 @@ export default function ApplicationWizard({ application }) {
     <div className="space-y-6">
       {/* Stepper with Stage Selector */}
       <Stepper
-        status={application.status}
+        application={application}
         activeIndex={activeStep}
         onSelectStep={setActiveStep}
       />

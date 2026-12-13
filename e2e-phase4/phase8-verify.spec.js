@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, showAwaitingRow } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, showAwaitingRow, screen } from './helpers.js';
 
 // P8b-3: verification on a throwaway database seeded with `seed-demo --full` (E2E_SEED=full).
 // Numbers come from independent API counts, then the Dashboard is refreshed after each change.
@@ -21,7 +21,7 @@ const MEMBER_NO = new RegExp(`^SCCI-M-${YEAR}-\\d{4}$`);
 
 async function approve(appId) {
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'P8b verify' });
-  for (const stage of ['Committee', 'Board']) {
+  for (const stage of ['Eligibility', 'Committee', 'Board']) {
     await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'M-8', overrideReason: 'P8b verify' });
   }
 }
@@ -109,6 +109,7 @@ test('P8b-3b: Dashboard refresh follows approve, reject, deactivate, reactivate,
 
   // Reject: pipeline back to its start.
   await api.post(`/membership-applications/${two.appId}/submit`, { overrideReason: 'P8b verify' });
+  await screen(api, two.appId);
   await api.post(`/membership-applications/${two.appId}/decision`, { stage: 'Committee', decision: 'NotApproved', reason: 'P8b verify', meetingNo: 'M-8' });
   a = await analytics();
   expect(a.kpis.intakePipeline).toBe(before.kpis.intakePipeline);
@@ -221,6 +222,7 @@ test('P8b-3e: member numbers: SCCI-A until Board approval, SCCI-M after, never r
   expect((await api.get(`/participants/${x.participantId}`)).member?.membershipNo ?? null).toBeNull();
 
   await api.post(`/membership-applications/${x.appId}/submit`, { overrideReason: 'P8b verify' });
+  await screen(api, x.appId);
   await api.post(`/membership-applications/${x.appId}/decision`, { stage: 'Committee', decision: 'Approved', meetingNo: 'M-8', overrideReason: 'P8b verify' });
   expect((await api.get(`/participants/${x.participantId}`)).member?.membershipNo ?? null).toBeNull(); // Committee is not the Board
   expect((await api.get(`/membership-applications/${x.appId}`)).requestNo).toBe(reqX);
@@ -230,6 +232,7 @@ test('P8b-3e: member numbers: SCCI-A until Board approval, SCCI-M after, never r
 
   // Rejected applications never take a member number; a later approval gets a new, higher one.
   await api.post(`/membership-applications/${y.appId}/submit`, { overrideReason: 'P8b verify' });
+  await screen(api, y.appId);
   await api.post(`/membership-applications/${y.appId}/decision`, { stage: 'Committee', decision: 'NotApproved', reason: 'P8b verify', meetingNo: 'M-8' });
   expect((await api.get(`/participants/${y.participantId}`)).member?.membershipNo ?? null).toBeNull();
   const z = await draftApplication(api, { category: 'Corporate', name: `P8b Number Three ${stamp}` });

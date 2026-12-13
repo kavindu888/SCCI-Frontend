@@ -66,6 +66,7 @@ function tabOverview(kit, { analytics: a, awaiting, activity }, options) {
   kit.section(5, 'Applications waiting for a decision');
   if (awaiting) {
     kit.kpis([
+      { value: num(awaiting.draft), label: 'Draft', tone: 'grey' },
       { value: num(awaiting.pendingEligibility), label: 'Pending eligibility', tone: 'grey' },
       { value: num(awaiting.underReview), label: 'Under review', tone: 'blue' },
       { value: num(awaiting.committeeApproved), label: 'Committee approved (awaiting Board)', tone: 'green' },
@@ -280,7 +281,7 @@ const xlsxTabs = {
     if (awaiting) {
       s.table({
         head: ['Stage', 'Applications'],
-        rows: [['Pending eligibility', awaiting.pendingEligibility], ['Under review', awaiting.underReview], ['Committee approved (awaiting Board)', awaiting.committeeApproved], ['Needs more information', awaiting.needsMoreInformation], ['Total open', awaiting.total]],
+        rows: [['Draft', awaiting.draft], ['Pending eligibility', awaiting.pendingEligibility], ['Under review', awaiting.underReview], ['Committee approved (awaiting Board)', awaiting.committeeApproved], ['Needs more information', awaiting.needsMoreInformation], ['Total open', awaiting.total]],
         types: ['text', 'int'],
         total: true,
       });

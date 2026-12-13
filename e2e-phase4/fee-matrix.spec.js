@@ -15,7 +15,7 @@ test.beforeAll(async ({ playwright }) => {
 async function approved(name) {
   const { appId, participantId } = await draftApplication(api, { category: 'Corporate', name });
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'Fees e2e' });
-  for (const stage of ['Committee', 'Board']) {
+  for (const stage of ['Eligibility', 'Committee', 'Board']) {
     await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'F-1', overrideReason: 'Fees e2e' });
   }
   const p = await api.get(`/participants/${participantId}`);

@@ -4,7 +4,7 @@ One pull request `DEV_SD` -> `main` in each repository. **Merge and deploy the b
 Merging the backend into `main` deploys to production.
 
 ## Scope
-* **Membership workflow:** intake, submit, Committee, Board, approved; SCCI-A and SCCI-M numbers; lifecycle (grace, arrears,
+* **Membership workflow:** intake, submit, Eligibility, Committee, Board, approved; SCCI-A and SCCI-M numbers; lifecycle (grace, arrears,
   deactivation); existing paper-file members; family and handover links; district / DS / GN lists; business scale engine.
 * **Enterprise scale (12/12/2026):** one set of limits for every business; an editable sector list; a "Businesses by
   scale" page for the Administrator. See `SCALE_SETTINGS.md` in the backend.
@@ -15,6 +15,8 @@ Merging the backend into `main` deploys to production.
 * **Vendor line:** "Powered by Ceybase IT (Pvt) Ltd" on the login page and app footer only.
 * **Bulk member sheet:** upload, replace, preview and download of the registration details sheet (10 MB, content checked).
 * **Security review:** 0 Critical, 0 High; Medium and Low findings fixed (`SECURITY_REVIEW_R1.md`).
+* **Security package pin (backend):** `Microsoft.Bcl.Cryptography` is pinned to 10.0.16 for the advisory
+  GHSA-jhxf-6qff-p2jg.
 * **Dashboard lists:** the long lists and tables (unpaid and overdue, subscriptions ending soon, applications awaiting a
   decision, purged accounts) are paginated, 5 per page (5, 10 or 20). Totals and page order are unchanged.
 
@@ -24,6 +26,12 @@ Merging the backend into `main` deploys to production.
   be searched, filtered and sorted by it; it is in the lists, the Life Membership fee rows and the Excel/PDF exports.
 
 ## Behaviour to know
+* **Approval flow (13/12/2026, `APPROVAL_FLOW.md`):** Eligibility is now its own decision (Eligible, Pending further
+  information, Not eligible) before the Committee. An approval once given is remembered; "Resubmit" returns to the stage
+  that asked (before, a resubmission after a Board request went back to the Committee); the current stage can decide
+  at any time until final approval, also while pending; repeated or already-approved actions are refused with 409.
+  Failing eligibility rules no longer block Submit; an override reason is needed to mark Eligible.
+  **Staff need to know** that a submitted application now waits for the Eligibility decision before the Committee.
 * Saved scale rules are converted once at start-up (the former Services values) and sizes are recalculated; the number of
   changed businesses is logged. Manual sizes are never changed. The limit values are still to be confirmed by the chamber.
 * Fees are one list: 3 main categories (Individual, Corporate, Association) and 4 clubs, each with a one-time entrance fee
@@ -33,8 +41,9 @@ Merging the backend into `main` deploys to production.
 * **Everybody is signed out once at release** (tokens carry a password stamp).
 
 ## Deploy notes
-1. **Migrations:** `main` has 2, this release has 20 (18 new, all additive; the last one, `LifeMemberNumbers`,
-   also numbers the Life Members already in the database). They **apply automatically at start-up**, after the
+1. **Migrations:** `main` has 2, this release has 21 (19 new, all additive columns and tables). `LifeMemberNumbers`
+   also numbers the Life Members already in the database; the last one, `ApprovalPendingStage`, records the
+   Eligibility approval of applications already in progress (log rows are added, none changed). They **apply automatically at start-up**, after the
    deploy script's backup. No manual step. Emergency off switch: `Database__MigrateOnStartup=false` in the server `.env`.
 2. **Server files:** copy the new `deploy/docker-compose.yml` to `/opt/scci/prod` (it adds the uploads volume).
 3. **Uploads:** create `/opt/scci/uploads/prod`, owner UID 1654, mode 700, **before** the deploy (`docs/SERVER-SETUP.md`).

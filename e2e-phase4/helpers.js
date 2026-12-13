@@ -60,6 +60,10 @@ export async function draftApplication(api, { category = 'Corporate', complete =
   return { appId: app.id, participantId: org.id, name };
 }
 
+/** Records "Eligible" for a submitted application, so the Committee decides next. */
+export const screen = (api, appId) =>
+  api.post(`/membership-applications/${appId}/decision`, { stage: 'Eligibility', decision: 'Approved', meetingNo: 'E2E', overrideReason: 'E2E screening' });
+
 /** Sets one line of the Fees screen (a main category or a club). */
 export async function setFee(api, code, entranceFee, yearlyFee) {
   return api.put(`/fees/${code}`, { entranceFee, yearlyFee: code === 'LifeMember' ? null : yearlyFee });

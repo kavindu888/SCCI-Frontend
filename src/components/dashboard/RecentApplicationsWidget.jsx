@@ -89,7 +89,7 @@ export default function RecentApplicationsWidget() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-50/60 dark:bg-slate-900/40">
-                {['Applicant', 'Category', 'Submitted', 'Days waiting', 'Stage', 'Eligibility'].map((h) => (
+                {['Applicant', 'Category', 'Submitted', 'Days waiting', 'Stage', 'Rule check'].map((h) => (
                   <TableHead key={h} className="text-slate-600 dark:text-slate-400 font-bold text-xs uppercase tracking-wider py-3 px-4">
                     {h}
                   </TableHead>
@@ -101,7 +101,7 @@ export default function RecentApplicationsWidget() {
             </TableHeader>
             <TableBody>
               {rows.map((r) => {
-                const application = { id: r.applicationId, status: r.status, requestNo: r.requestNo };
+                const application = { id: r.applicationId, status: r.status, requestNo: r.requestNo, askedByStage: r.askedByStage };
                 const actionable = canDecide && isApprovalActionable(application);
                 return (
                   <TableRow key={r.applicationId} data-testid="awaiting-row" data-stage={r.status}>
@@ -122,7 +122,10 @@ export default function RecentApplicationsWidget() {
                     <TableCell className="py-3 px-4 text-xs font-bold tabular-nums" data-testid="days-waiting">
                       {r.daysWaiting}
                     </TableCell>
-                    <TableCell className="py-3 px-4 text-xs font-semibold" data-testid="stage">{r.stage}</TableCell>
+                    <TableCell className="py-3 px-4 text-xs font-semibold" data-testid="stage">
+                      {r.stage}
+                      {r.askedByStage && <span className="block text-[11px] font-medium text-amber-700 dark:text-amber-300">Asked by {r.askedByStage}</span>}
+                    </TableCell>
                     <TableCell className="py-3 px-4">
                       <span
                         data-testid="eligibility"

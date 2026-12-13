@@ -1,12 +1,5 @@
 import { test, expect } from "@playwright/test";
-import {
-  apiClient,
-  draftApplication,
-  expectNoConsoleErrors,
-  login,
-  openAs,
-  pdfPages,
-  reportReady, setDate, showAwaitingRow } from './helpers';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages, reportReady, setDate, showAwaitingRow, screen } from './helpers.js';
 
 // P6-7..P6-12: every Dashboard tab shows the numbers of GET /api/dashboard/analytics (one metrics service), the
 // totals agree, and each tab has loading, empty and error states. Run on the throwaway database after
@@ -61,6 +54,7 @@ test("P6-7: Overview: KPIs, charts, awaiting decision and purged accounts are th
   expect(a.kpis.chamberRoll).toBe(a.kpis.active + a.kpis.grace);
   expect(a.kpis.intakePipeline).toBe(
     a.kpis.draft +
+      a.kpis.eligibilityReview +
       a.kpis.underReview +
       a.kpis.needsMoreInformation +
       a.kpis.committeeApproved,
@@ -90,6 +84,9 @@ test("P6-7: Overview: KPIs, charts, awaiting decision and purged accounts are th
 
   // Awaiting decision: the four stage counts, and one row per open application.
   await expect(count(page.getByTestId("awaiting-Draft"))).toHaveText(
+    String(awaiting.draft),
+  );
+  await expect(count(page.getByTestId("awaiting-EligibilityReview"))).toHaveText(
     String(awaiting.pendingEligibility),
   );
   await expect(count(page.getByTestId("awaiting-UnderReview"))).toHaveText(
@@ -233,6 +230,8 @@ test("P6-7: an application moves through Awaiting decision; Board approval remov
 
   await stageOf(name, "Draft");
   await api.post(`/membership-applications/${appId}/submit`, {});
+  await stageOf(name, "EligibilityReview");
+  await screen(api, appId);
   await stageOf(name, "UnderReview");
   await decide(appId, "Committee", "Approved");
   await stageOf(name, "CommitteeApproved");
@@ -248,6 +247,7 @@ test("P6-7: an application moves through Awaiting decision; Board approval remov
 
   // Pending further information stays listed at that stage; Not approved leaves the list.
   await api.post(`/membership-applications/${niId}/submit`, {});
+  await screen(api, niId);
   await decide(
     niId,
     "Committee",
@@ -255,6 +255,7 @@ test("P6-7: an application moves through Awaiting decision; Board approval remov
     "Send the latest BR copy",
   );
   await api.post(`/membership-applications/${naId}/submit`, {});
+  await screen(api, naId);
   await decide(naId, "Committee", "NotApproved", "Outside the province");
   await stageOf(niName, "NeedsMoreInformation");
   await showAwaitingRow(page, naName);

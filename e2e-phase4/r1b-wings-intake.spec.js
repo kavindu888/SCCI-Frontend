@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate } from './helpers';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen } from './helpers.js';
 
 // R1 final verification, part B, task 1. Youth Business Club and Life Member through the FULL intake, in both modes
 // (New application, Existing member): Step 1 form, Step 3 wing enrolment through the form, Step 4/5, then the saved
@@ -133,6 +133,7 @@ for (const { wing, label, age } of WINGS.filter((w) => w.wing !== 'LifeMember'))
     for (const reason of ['Networking', 'Advocacy', 'Training']) await api.post(`/membership-applications/${appId}/reasons`, { reason });
     await api.post(`/membership-applications/${appId}/proposer`, { proposerMembershipNo: 'SCCI-M-2020-0001', proposerName: 'Proposer One' });
     await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'R1B: eligibility checked by hand' });
+    await screen(api, appId);
     await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved', meetingNo: 'R1B', overrideReason: 'R1B: eligibility checked by hand' });
     const done = await api.post(`/membership-applications/${appId}/decision`, { stage: 'Board', decision: 'Approved', meetingNo: 'R1B', overrideReason: 'R1B: eligibility checked by hand' });
     expect(done.membershipNo).toMatch(new RegExp(`^SCCI-M-${YEAR}-\\d{4}$`));

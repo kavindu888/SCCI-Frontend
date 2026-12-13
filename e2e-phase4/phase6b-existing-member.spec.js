@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate } from './helpers';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen } from './helpers.js';
 
 // P6b: existing (paper-file) members entered through New Intake in "Existing member" mode. Saved directly as members
 // (SCCI-M-<member-since year>-NNNN), with the "Historical entry" chip; no Committee, Board or fee invoice. The normal
@@ -205,6 +205,7 @@ test('P6b-6: a normal new application still goes Intake -> Submit -> Committee -
   expect(before.resultingMembershipNo ?? null).toBeNull();
 
   await api.post(`/membership-applications/${appId}/submit`, {});
+  await screen(api, appId);
   expect((await api.get(`/membership-applications/${appId}`)).status).toBe('UnderReview');
   await api.post(`/membership-applications/${appId}/decision`, { stage: 'Committee', decision: 'Approved', meetingNo: 'P6b' });
   expect((await api.get(`/membership-applications/${appId}`)).status).toBe('CommitteeApproved');

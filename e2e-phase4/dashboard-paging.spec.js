@@ -1,5 +1,5 @@
 import { expect, request as playwrightRequest, test } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, showAwaitingRow } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, showAwaitingRow, screen } from './helpers.js';
 
 // Dashboard "Overview & KPIs": the four long lists show 5 rows at a time. Applications and purged records are real
 // data of the throwaway database; the two fee lists are made long by answering /dashboard/analytics with extra rows.
@@ -100,6 +100,7 @@ test('Applications table: paged by the API, order and counts kept, a decision on
   while ((await api.get('/dashboard/awaiting-decision')).total % 5 !== 0) await draftApplication(api, { complete: false, name: `Aaa Filler ${randomNic()}` });
   const last = await draftApplication(api, { name: `Zzzz Last ${randomNic()}` });
   await api.post(`/membership-applications/${last.appId}/submit`, { overrideReason: 'Paging e2e' });
+  await screen(api, last.appId);
   const all = await api.get('/dashboard/awaiting-decision');
   const lastPage = Math.ceil(all.total / 5);
   expect(all.rows.at(-1).applicationId).toBe(last.appId);
@@ -173,7 +174,7 @@ test('Empty lists show their messages and no pager', async ({ page }) => {
   const errors = await openAs(page, token);
   await longFeeLists(page, { unpaid: 0, ending: 0 });
   await page.route('**/api/dashboard/awaiting-decision*', (route) =>
-    route.fulfill({ json: { pendingEligibility: 0, underReview: 0, committeeApproved: 0, needsMoreInformation: 0, total: 0, totalRows: 0, page: 1, rows: [] } }));
+    route.fulfill({ json: { draft: 0, pendingEligibility: 0, underReview: 0, committeeApproved: 0, needsMoreInformation: 0, total: 0, totalRows: 0, page: 1, rows: [] } }));
   await page.route('**/api/dashboard/purged-records*', (route) => route.fulfill({ json: { total: 0, filtered: 0, page: 1, items: [] } }));
   await page.goto('/');
   await expect(page.getByTestId('dash-unpaid')).toContainText('Nobody is overdue.');

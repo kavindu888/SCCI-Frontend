@@ -250,7 +250,7 @@ test('Master lists: add, rename and delete appear in the change history', async 
 test('Fees: a billed fee is edited with a reason; amber note; history in words', async ({ page }) => {
   const { appId } = await draftApplication(api, { category: 'Corporate' });
   await api.post(`/membership-applications/${appId}/submit`, { overrideReason: 'All-work e2e' });
-  for (const stage of ['Committee', 'Board'])
+  for (const stage of ['Eligibility', 'Committee', 'Board'])
     await api.post(`/membership-applications/${appId}/decision`, { stage, decision: 'Approved', meetingNo: 'M-1', overrideReason: 'All-work e2e' });
   const before = (await api.get('/fees')).lines.find((l) => l.code === 'Corporate');
 

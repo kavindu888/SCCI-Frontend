@@ -124,8 +124,8 @@ export default function IntakeSideRail({ step, application, existingMode, select
           </div>
         ) : (
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            The rules are checked once the application is drafted in step 4. An administrator can override a rule with a reason
-            when submitting.
+            The rules are checked once the application is drafted in step 4. They are advice until the Eligibility decision,
+            where an administrator can override a rule with a reason.
           </p>
         )}
       </RailCard>
@@ -137,6 +137,7 @@ export default function IntakeSideRail({ step, application, existingMode, select
       <RailCard icon={ArrowRightCircle} color="#2F9E44" title="Next after submit" testId="rail-next">
         <ol className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
           {[
+            'Eligibility is screened.',
             'The Membership Development Committee reviews the application.',
             'After the Committee approves, the Board of Directors decides.',
             'On Board approval the member number (SCCI-M) is assigned and the first bill is created.',

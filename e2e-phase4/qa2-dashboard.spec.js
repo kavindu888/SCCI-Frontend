@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages, reportReady, setFee, YEAR, setDate } from './helpers';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, pdfPages, reportReady, setFee, YEAR, setDate, screen } from './helpers.js';
 
 // QA part 2, section A (page side). The Dashboard page shows the API numbers (which the backend tests reconcile with
 // independent SQL) and they move the moment an action is done, with no stale cache: the page is kept open, an action
@@ -32,7 +32,7 @@ async function expectPageEqualsApi(page, step) {
   await expect(kpi(page, 'youth'), `${step}: youth`).toContainText(`${a.kpis.youthPercent}%`);
   await expect(kpi(page, 'women'), `${step}: women`).toContainText(`${a.kpis.womenPercent}%`);
   const aw = await api.get('/dashboard/awaiting-decision');
-  for (const [status, n] of [['Draft', aw.pendingEligibility], ['UnderReview', aw.underReview], ['CommitteeApproved', aw.committeeApproved], ['NeedsMoreInformation', aw.needsMoreInformation]]) {
+  for (const [status, n] of [['Draft', aw.draft], ['EligibilityReview', aw.pendingEligibility], ['UnderReview', aw.underReview], ['CommitteeApproved', aw.committeeApproved], ['NeedsMoreInformation', aw.needsMoreInformation]]) {
     await expect(page.getByTestId(`awaiting-${status}`).getByTestId('count'), `${step}: awaiting ${status}`).toHaveText(String(n));
   }
   await page.getByTestId('dashboard-tab-sectors').click();
@@ -72,6 +72,7 @@ test('QA2-A: the open Dashboard page follows every action: intake, submit, Commi
   await expectPageEqualsApi(page, 'new intake (two Drafts)');
 
   await api.post(`/membership-applications/${one.appId}/submit`, {});
+  await screen(api, one.appId);
   await goHome(page);
   await expectPageEqualsApi(page, 'submit');
 
@@ -86,6 +87,7 @@ test('QA2-A: the open Dashboard page follows every action: intake, submit, Commi
   expect((await api.get('/dashboard/analytics')).kpis.chamberRoll).toBe(before + 1);
 
   await api.post(`/membership-applications/${two.appId}/submit`, {});
+  await screen(api, two.appId);
   await decide(two.appId, 'Committee', 'NotApproved', 'QA2 reject');
   await goHome(page);
   await expectPageEqualsApi(page, 'reject');
