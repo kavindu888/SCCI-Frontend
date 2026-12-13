@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/common/Chip';
+import Pager from '@/components/common/Pager';
 import PaymentStatusDialog from '@/components/fees/PaymentStatusDialog';
 import { PAYMENT_STATUS_LABELS, PAYMENT_STATUS_TONES } from '@/components/fees/statusLabels';
+import { usePaging } from '@/hooks/usePaging';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 
 const card = 'p-4 rounded-2xl glass text-slate-900 dark:text-white text-xs space-y-3';
@@ -13,6 +15,8 @@ const nameLink = 'font-semibold text-[#2563EB] dark:text-[#1BA3C6]';
 export default function FeeBlocks({ analytics }) {
   const [open, setOpen] = useState(false);
   const fees = analytics.fees;
+  const unpaidPaging = usePaging(fees?.unpaid.length);
+  const endingPaging = usePaging(fees?.endingSoon.length);
   if (!fees) return null;
   const showUnpaid = analytics.alerts?.showArrearsAlerts !== false;
   const showEnding = analytics.alerts?.showExpiryAlerts !== false;
@@ -36,7 +40,7 @@ export default function FeeBlocks({ analytics }) {
                 {fees.byLine.filter((l) => l.unpaid > 0).map((l) => <Chip key={l.line} tone="amber">{l.name}: {l.unpaid}</Chip>)}
               </p>
               <ul className="space-y-1">
-                {fees.unpaid.slice(0, 8).map((r) => (
+                {unpaidPaging.slice(fees.unpaid).map((r) => (
                   <li key={`${r.memberId}-${r.line}-${r.year}`} className="flex flex-wrap items-center justify-between gap-2">
                     <span><Link className={nameLink} to={`/participants/${r.participantId}`}>{r.displayName}</Link> · {r.lineName} {r.year}</span>
                     <span className="flex items-center gap-2 tabular-nums">
@@ -46,6 +50,14 @@ export default function FeeBlocks({ analytics }) {
                   </li>
                 ))}
               </ul>
+              <Pager
+                label="Unpaid and overdue"
+                page={unpaidPaging.page}
+                pageSize={unpaidPaging.pageSize}
+                total={fees.unpaid.length}
+                onPageChange={unpaidPaging.setPage}
+                onPageSizeChange={unpaidPaging.setPageSize}
+              />
             </>
           )}
         </section>
@@ -57,14 +69,24 @@ export default function FeeBlocks({ analytics }) {
           {fees.endingSoonCount === 0 ? (
             <p className="text-slate-500">No subscriptions are ending soon.</p>
           ) : (
+            <>
             <ul className="space-y-1">
-              {fees.endingSoon.slice(0, 8).map((r) => (
+              {endingPaging.slice(fees.endingSoon).map((r) => (
                 <li key={r.memberId} className="flex justify-between gap-2">
                   <span><Link className={nameLink} to={`/participants/${r.participantId}`}>{r.displayName}</Link> · {r.lineName}</span>
                   <span>{formatDate(r.validUntil)}</span>
                 </li>
               ))}
             </ul>
+            <Pager
+              label="Subscriptions ending soon"
+              page={endingPaging.page}
+              pageSize={endingPaging.pageSize}
+              total={fees.endingSoon.length}
+              onPageChange={endingPaging.setPage}
+              onPageSizeChange={endingPaging.setPageSize}
+            />
+            </>
           )}
         </section>
       )}

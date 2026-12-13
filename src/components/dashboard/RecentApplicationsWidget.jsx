@@ -10,10 +10,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import Pager from '@/components/common/Pager';
 import QuickApprovalDialog from '@/components/applications/QuickApprovalDialog';
 import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useAwaitingDecision } from '@/hooks/useDashboard';
+import { usePaging } from '@/hooks/usePaging';
 import { humanize, formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
@@ -27,11 +29,16 @@ export default function RecentApplicationsWidget() {
   const { can } = useCurrentUser();
   const allowed = can(PERMISSIONS.Application.View) || can(PERMISSIONS.Application.RecordApproval);
   const canDecide = can(PERMISSIONS.Application.RecordApproval);
-  const { data, isLoading, isError, refetch } = useAwaitingDecision();
+  const [totalRows, setTotalRows] = useState(undefined);
+  const paging = usePaging(totalRows);
+  // The API returns this page only, longest waiting first.
+  const { data, isLoading, isError, refetch } = useAwaitingDecision({ page: paging.page, pageSize: paging.pageSize });
+  if (data && data.totalRows !== totalRows) setTotalRows(data.totalRows);
   const [target, setTarget] = useState(null);
 
   if (!allowed) return null;
   const rows = data?.rows ?? [];
+  const openCount = data?.totalRows ?? 0;
 
   return (
     <div
@@ -53,9 +60,9 @@ export default function RecentApplicationsWidget() {
           </div>
         </div>
         <div className="flex items-center gap-2.5">
-          {rows.length > 0 && (
+          {openCount > 0 && (
             <Chip tone="amber" icon="inReview" size="md">
-              {rows.length} open
+              {openCount} open
             </Chip>
           )}
           <Button variant="ghost" size="sm" asChild className="text-xs font-semibold text-blue-600 dark:text-sky-400 gap-1 h-8 px-2.5">
@@ -71,7 +78,7 @@ export default function RecentApplicationsWidget() {
         <DashboardLoading className="p-6" rows={3} />
       ) : isError ? (
         <DashboardError className="m-6" message="Could not load the applications waiting for a decision." onRetry={refetch} />
-      ) : rows.length === 0 ? (
+      ) : openCount === 0 ? (
         <DashboardEmpty title="No applications currently awaiting a decision" hint="Every application has been decided.">
           <Button size="sm" asChild className="mt-3 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">
             <Link to="/intake/new">Start New Applicant Intake</Link>
@@ -155,6 +162,18 @@ export default function RecentApplicationsWidget() {
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {!isLoading && !isError && (
+        <Pager
+          className="border-t border-[color:var(--glass-border)] px-4 py-3"
+          label="Applications awaiting decision"
+          page={paging.page}
+          pageSize={paging.pageSize}
+          total={openCount}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
       )}
 
       {target && (

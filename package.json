@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:unit": "node --test tests/unit/pager.test.mjs",
     "demo": "npm run build -- --mode demo && vite preview --mode demo"
   },
   "dependencies": {

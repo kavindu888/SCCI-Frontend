@@ -15,7 +15,7 @@ const STAGES = [
 ];
 
 export default function AwaitingDecisionCard() {
-  const { data, isLoading, isError, refetch } = useAwaitingDecision();
+  const { data, isLoading, isError, refetch } = useAwaitingDecision({ page: 1, pageSize: 1 });
 
   return (
     <section

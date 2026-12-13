@@ -14,9 +14,11 @@ import { Button } from '@/components/ui/button';
 import { usePurgedRecords } from '@/hooks/useDashboard';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDebounce } from '@/hooks/useDebounce';
+import { usePaging } from '@/hooks/usePaging';
 import { formatDateTime, humanize } from '@/lib/formatters';
 import { DashboardError, DashboardLoading } from './DashboardStates';
 import { Chip } from '@/components/common/Chip';
+import Pager from '@/components/common/Pager';
 
 // P6-7: the protected deletion audit trail (PurgedParticipantRecords). READ-ONLY: filter and refresh only; these
 // records can never be deleted (no endpoint does it and the database refuses it). Administrators only (the API
@@ -27,11 +29,20 @@ export default function PurgedAccountsAuditWidget() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isExpanded, setIsExpanded] = useState(true);
   const search = useDebounce(searchTerm.trim(), 300);
-  const { data, isLoading, isError, isFetching, refetch } = usePurgedRecords(search, { enabled: admin });
+  const [matching, setMatching] = useState(undefined);
+  const paging = usePaging(matching);
+  // The API filters the whole trail first and returns this page of the matches.
+  const { data, isLoading, isError, isFetching, refetch } = usePurgedRecords(
+    search,
+    { page: paging.page, pageSize: paging.pageSize },
+    { enabled: admin },
+  );
+  if (data && data.filtered !== matching) setMatching(data.filtered);
 
   if (!admin) return null;
-  const filteredRecords = data?.items ?? [];
+  const pageRecords = data?.items ?? [];
   const totalRecords = data?.total ?? 0;
+  const filteredCount = data?.filtered ?? 0;
 
   return (
     <Card data-testid="purged-records" className="glass bg-[color:var(--glass-bg)] dark:bg-[color:var(--glass-bg)] rounded-2xl overflow-hidden">
@@ -90,13 +101,16 @@ export default function PurgedAccountsAuditWidget() {
                   type="text"
                   placeholder="Filter by name, identifier, reason..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    paging.setPage(1);
+                  }}
                   className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                Showing <strong className="text-slate-800 dark:text-slate-200">{filteredRecords.length}</strong> of{' '}
+                Showing <strong className="text-slate-800 dark:text-slate-200">{pageRecords.length}</strong> of{' '}
                 {totalRecords} purged entries
               </div>
             </div>
@@ -116,7 +130,7 @@ export default function PurgedAccountsAuditWidget() {
                 All participant registry accounts are active and intact. When a participant is permanently deleted, their details and administrative justification will be logged here for audit compliance.
               </p>
             </div>
-          ) : filteredRecords.length === 0 ? (
+          ) : filteredCount === 0 ? (
             <div className="text-center py-8 text-xs text-slate-500 dark:text-slate-400">
               No purged records match "{searchTerm}"
             </div>
@@ -133,7 +147,7 @@ export default function PurgedAccountsAuditWidget() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                  {filteredRecords.map((r) => (
+                  {pageRecords.map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="py-3 px-3">
                         <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -182,6 +196,17 @@ export default function PurgedAccountsAuditWidget() {
                 </tbody>
               </table>
             </div>
+          )}
+
+          {!isLoading && !isError && (
+            <Pager
+              label="Purged records"
+              page={paging.page}
+              pageSize={paging.pageSize}
+              total={filteredCount}
+              onPageChange={paging.setPage}
+              onPageSizeChange={paging.setPageSize}
+            />
           )}
         </CardContent>
       )}
