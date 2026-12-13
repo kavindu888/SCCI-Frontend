@@ -56,16 +56,15 @@ Merging the backend into `main` deploys to production.
 
 Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness evidence: `PR_READY_R1_B.md`.
 
-## Verification (2026-12-13, tag `r1-pr-ready-4`)
+## Verification (2026-12-13, tag `r1-pr-ready-5`)
 | Check | Result |
 |---|---|
-| Backend build, from a fresh clone | 0 errors, 8 warnings |
-| Backend tests, full run | 434 passed, 0 failed, 0 skipped (the first run had 8 failures: tests that still expected 19 migrations and 2 history entries; updated, then the whole suite was run again) |
-| Frontend `npm ci`, lint, build and unit tests, from a fresh clone | Passed (5 unit tests) |
-| Browser tests (full Playwright suite) | 182 passed, 0 failed, 1 skipped (the first run had 3 failures: one old test, and the report dialog opening with the calendar over its options; both fixed, then the whole suite was run again) |
-| Security headers test (skipped above), against the built app | 1 passed |
-| Empty database, from a fresh clone | 20 migrations applied, forced password change works |
-| Upgrade of older databases with rows, and numbering of existing Life Members | Migration tests passed |
+| Backend build, from a fresh clone | 0 errors, 4 warnings |
+| Backend tests, full run | 454 passed, 0 failed, 0 skipped (two earlier runs had 8 and 1 failures: tests that still expected the old migration count, position and refusal code; updated, then the whole suite was run again) |
+| Frontend `npm ci`, lint, build and unit tests, from a fresh clone | Passed (9 unit tests) |
+| Browser tests (full Playwright suite) | 186 passed, 0 failed, 1 skipped. Earlier runs: 2 failures (old status track wording; one test that passes on its own), and one run cut short when the test web server stopped while the backend suite ran beside it |
+| Security headers test (skipped above), against the built app from a fresh clone | 1 passed |
+| From a fresh clone: empty database (21 migrations), upgrade of `main`'s database keeping its rows, forced password change, approval-flow migration | 48 tests passed |
 | Merge into `main` (dry run) | No conflicts |
 
 Not verified: a Docker image build, and the GitHub workflow itself (this pull request is its first run, on Linux).
