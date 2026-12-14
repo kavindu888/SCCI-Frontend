@@ -1,5 +1,6 @@
 import PoweredBy from '@/components/common/PoweredBy';
 import React, { useState, useEffect, useRef, useContext } from 'react';
+import LoginBackground from '@/components/common/LoginBackground';
 import { ThemeContext } from '@/context/ThemeContext';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from 'framer-motion';
@@ -22,29 +23,10 @@ export default function LoginPage({ onLogin, setToken }) {
   // P5-6: chamber name and login text from the Chamber settings (public, read before sign-in).
   const { data: publicChamber } = useQuery({ queryKey: ['public-chamber'], queryFn: getPublicChamber, retry: false, staleTime: 300_000 });
 
-  const videoRef = useRef(null);
-
   // The app shell's light-theme rules (labels, inputs) are scoped to body.shell-canvas, which stays on <body> after a sign-out.
   // The login page is always dark, so it must not inherit them: drop the class here (the shell adds it again when it mounts).
   useEffect(() => {
     document.body.classList.remove('shell-canvas');
-  }, []);
-
-  // Guarantee smooth video autoplay across all modern browsers (Chrome/Edge/Safari)
-  useEffect(() => {
-    const vid = videoRef.current;
-    if (vid) {
-      vid.muted = true;
-      vid.defaultMuted = true;
-      const playPromise = vid.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // Fallback if browser policies require user interaction or re-muting
-          vid.muted = true;
-          vid.play().catch(() => {});
-        });
-      }
-    }
   }, []);
 
   // P7b-5: the login page follows the saved light / dark theme (ThemeProvider sets the html class).
@@ -63,17 +45,6 @@ export default function LoginPage({ onLogin, setToken }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isMorphing, setIsMorphing] = useState(false);
   const [showChamberReveal, setShowChamberReveal] = useState(false);
-  const [isVideoDimmed, setIsVideoDimmed] = useState(false);
-
-  const handleVideoTimeUpdate = () => {
-    if (videoRef.current) {
-      const t = videoRef.current.currentTime;
-      // Between ~5.8s and the end of the video (~15.04s), the map displays an intensely bright flare.
-      // Smoothly dim the video brightness during this phase so text remains crystal-clear.
-      const shouldDim = t >= 5.8;
-      setIsVideoDimmed((prev) => (prev !== shouldDim ? shouldDim : prev));
-    }
-  };
 
   const [error, setError] = useState('');
   const [usernameError, setUsernameError] = useState('');
@@ -200,39 +171,9 @@ export default function LoginPage({ onLogin, setToken }) {
   return (
     <div className={`relative min-h-screen w-full flex items-center justify-center overflow-hidden select-none font-sans ${isDark ? 'bg-[#0F121B]' : 'bg-[#EEF3FB]'}`} data-theme-login={isDark ? 'dark' : 'light'}>
 
-      {/* 1. Video (bottom layer, z-0), both themes: the globe plays behind the card and keeps playing during the
-             success animation. Layers: video, scrim (dark only), card (z-10), success overlay (z-50). */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" data-testid="login-video-layer">
-        <video
-          ref={videoRef}
-          src="/bg-video.mp4?v=c9bc4565"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          onTimeUpdate={handleVideoTimeUpdate}
-          onSeeked={handleVideoTimeUpdate}
-          className="absolute inset-0 w-full h-full object-cover z-0 opacity-100 pointer-events-none"
-          style={{
-            filter: isDark && isVideoDimmed ? 'brightness(0.68) contrast(1.06)' : 'brightness(1) contrast(1)',
-            transition: 'filter 1000ms ease-in-out',
-          }}
-        >
-          <source src="/bg-video.mp4?v=c9bc4565" type="video/mp4" />
-        </video>
-        {/* Scrim: dark theme only */}
-        {isDark && (
-          <>
-            <div
-              data-testid="login-scrim"
-              className="absolute inset-0 pointer-events-none bg-black/25 transition-opacity duration-1000 ease-in-out z-[1]"
-              style={{ opacity: isVideoDimmed ? 1 : 0 }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/25 pointer-events-none z-[2]" />
-          </>
-        )}
-      </div>
+      {/* 1. Background video (bottom layer, z-0): it keeps playing during the success animation.
+             Layers: background, card (z-10), success overlay (z-50). */}
+      <LoginBackground data-testid="login-video-layer" />
 
       {/* 2. Interactive 3D Stage (Dead Center) */}
       <div
