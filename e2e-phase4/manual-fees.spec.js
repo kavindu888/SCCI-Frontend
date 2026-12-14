@@ -81,6 +81,9 @@ test('MF-1: a new member has an empty ledger; every fee is added by hand at the 
   // A second time: refused, with a link to the record.
   await page.getByTestId('add-fee').click();
   await dialogOf(page).locator('#add-fee-type').selectOption('AnnualFee');
+  // This year is billed, so the next one is offered; asking for this year again is refused.
+  await expect(dialogOf(page).locator('#add-fee-year')).toHaveValue(String(new Date().getFullYear() + 1));
+  await dialogOf(page).locator('#add-fee-year').fill(String(new Date().getFullYear()));
   await expect(dialogOf(page).getByTestId('add-fee-duplicate')).toContainText('already in the ledger');
   await expect(dialogOf(page).getByTestId('add-fee-save')).toBeDisabled();
   await dialogOf(page).getByRole('button', { name: 'Show the existing record' }).click();
@@ -98,6 +101,15 @@ test('MF-1: a new member has an empty ledger; every fee is added by hand at the 
   const amounts = (await ledger(m)).filter((p) => p.type === 'AnnualFee').map((p) => Number(p.amount)).sort();
   expect(amounts).toEqual([4000, 4500]);
   await setFee(api, 'Corporate', 10000, 4000);
+
+  // Record payment settles the pending bill of the same fee; no second record appears.
+  await page.getByTestId('record-payment').click();
+  await page.getByLabel('Fee type').selectOption('EntranceFee');
+  await page.getByLabel('Amount received').fill('10000');
+  await page.getByLabel('Receipt / Voucher No').fill(`MF-R-${stamp()}`);
+  await page.getByRole('button', { name: 'Save payment' }).click();
+  await expect.poll(async () => (await ledger(m)).filter((p) => p.status === 'Paid').map((p) => p.type)).toEqual(['EntranceFee']);
+  expect(await ledger(m)).toHaveLength(3);
   expectNoConsoleErrors(errors);
 });
 
@@ -133,13 +145,10 @@ test('MF-2: club fees for a person; a pending record is removed with a reason; M
   await page.getByRole('button', { name: 'Confirm Settlement' }).click();
   await expect.poll(async () => (await ledger(m)).filter((p) => p.status === 'Paid').length).toBe(1);
 
-  // Record payment settles the other pending bill.
-  await page.getByTestId('record-payment').click();
-  const pending = (await ledger(m)).find((p) => p.status !== 'Paid');
-  await page.getByLabel('Fee type').selectOption(pending.type);
-  await page.getByLabel('Amount received').fill(String(pending.amount));
-  await page.getByLabel('Receipt / Voucher No').fill(`MF-R-${stamp()}`);
-  await page.getByRole('button', { name: 'Save payment' }).click();
+  // A paper-file member's other pending bill is settled the same way (their "Record payment" adds a historical one).
+  await page.getByRole('button', { name: 'Mark Paid' }).first().click();
+  await page.getByPlaceholder('e.g. REC-2026-0091').fill(`MF-2-${stamp()}`);
+  await page.getByRole('button', { name: 'Confirm Settlement' }).click();
   await expect.poll(async () => (await ledger(m)).filter((p) => p.status === 'Paid').length).toBe(2);
   expect(await ledger(m)).toHaveLength(2);
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0); // paid records cannot be removed

@@ -67,7 +67,7 @@ export const screen = (api, appId) =>
 /** No bill is created automatically: adds fees the way the ledger's "Add fee" does (amount from the Fees screen). */
 export async function addFees(api, memberId, types = ['EntranceFee', 'AnnualFee']) {
   const added = [];
-  for (const type of types) added.push(await api.post(`/members/${memberId}/fees`, { type }));
+  for (const type of types) added.push(await api.post(`/members/${memberId}/fees`, { type, year: YEAR }));
   return added;
 }
 
