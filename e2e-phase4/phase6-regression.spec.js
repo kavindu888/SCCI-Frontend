@@ -116,7 +116,7 @@ test('P6-14 regression: Dashboard tabs, Intake to Approved, participant detail f
     await openSettings(/Fee Matrix/);
     await page.getByRole('button', { name: 'Edit Association' }).click();
     await page.getByLabel('Entrance fee (one time)').fill('2100');
-    await page.getByLabel('Yearly subscription').fill('1100');
+    await page.getByRole('spinbutton', { name: 'Yearly subscription' }).fill('1100');
     await page.getByTestId('fee-edit-dialog').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Association saved.' })).toBeVisible();
     await page.reload();

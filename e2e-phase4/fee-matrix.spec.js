@@ -47,7 +47,7 @@ test('FEES-1: three main categories and four clubs, one amount for Life Membersh
   await page.getByRole('button', { name: 'Edit Life Members Wing' }).click();
   const dialog = page.getByTestId('fee-edit-dialog');
   await expect(dialog.getByLabel('Life Membership fee (one time)')).toBeVisible();
-  await expect(dialog.getByLabel('Yearly subscription')).toHaveCount(0);
+  await expect(dialog.getByRole('spinbutton', { name: 'Yearly subscription' })).toHaveCount(0);
   expectNoConsoleErrors(errors);
 });
 
@@ -57,7 +57,7 @@ test('FEES-2: edit, save, reload; change history shows who and when', async ({ p
   await page.getByRole('button', { name: 'Edit Youth Business Club' }).click();
   const dialog = page.getByTestId('fee-edit-dialog');
   await dialog.getByLabel('Entrance fee (one time)').fill('1250.50');
-  await dialog.getByLabel('Yearly subscription').fill('650');
+  await dialog.getByRole('spinbutton', { name: 'Yearly subscription' }).fill('650');
   await dialog.getByLabel('Reason (optional)').fill('Fees e2e change');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Youth Business Club saved.' })).toBeVisible();

@@ -20,7 +20,10 @@ test('SF-1: the intake form asks no email and ticks no club', async ({ page }) =
   await expect(email).toBeVisible();
   await expect(email).not.toHaveAttribute('required', '');
   await expect(page.locator(`label[for="${await email.getAttribute('id')}"]`)).not.toContainText('*');
-  await expect(page.getByRole('checkbox', { name: /Youth|Women|Differently|Life Members/ })).toHaveCount(0);
+  // The form's "entrepreneur category" answers name the same groups; they are not club selections and none is pre-ticked.
+  for (const box of await page.getByRole('checkbox', { name: /Youth|Women|Differently|Life Members/ }).all()) {
+    await expect(box).not.toBeChecked();
+  }
   await expect(page.getByRole('checkbox', { name: 'Link Parent' })).not.toBeChecked();
   expectNoConsoleErrors(errors);
 });
@@ -46,7 +49,7 @@ for (const [wing, gender] of [['YouthBusinessClub', 'Male'], ['WomensWing', 'Fem
     await page.reload();
     await expect(page.getByTestId(`wing-chip-${wing}`)).toContainText('Enrolled');
     expect(await clubs()).toEqual([wing]);
-    await page.goto(`/participants/${child.id}`);
+    await page.goto(`/participants/${child.id}?tab=profile`);
     await expect(page.locator('body')).toContainText('Not provided');
     expectNoConsoleErrors(errors);
   });
