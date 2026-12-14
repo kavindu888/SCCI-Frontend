@@ -142,8 +142,8 @@ test('P6-14 regression: Dashboard tabs, Intake to Approved, participant detail f
     // Policies: the expiry alert window (Membership lifecycle).
     await openSettings(/Policies & DB Maintenance/);
     const days = originals.Lifecycle.expiryAlertDays === 45 ? 46 : 45;
-    await saveSection('Lifecycle', 'Membership lifecycle', 'Expiry alert (days before)', days);
-    await reloadAndCheck(/Policies & DB Maintenance/, 'Lifecycle', 'Expiry alert (days before)', days);
+    await saveSection('Lifecycle', 'Membership lifecycle', 'Renewal notice window (days before valid-until)', days);
+    await reloadAndCheck(/Policies & DB Maintenance/, 'Lifecycle', 'Renewal notice window (days before valid-until)', days);
 
     // User accounts: the list loads with the administrator.
     await openSettings(/User Accounts & Roles/);

@@ -147,7 +147,7 @@ export function ChangeHistory({ participantId }) {
 
 export const categoryLabel = (c) => CATEGORY_LABELS[c] ?? c;
 
-/** P6b-3: Admin adds a past payment from the paper file. It is marked Historical and raises no invoice. */
+/** P6b-3: Admin adds a past payment from the paper file. It is marked Historical and raises no bill. */
 export function HistoricalPaymentForm({ member, participantId, onDone }) {
   const [form, setForm] = useState({ paidDate: '', amount: '', year: '', purpose: '', receiptNo: '' });
   const [error, setError] = useState('');
@@ -176,7 +176,7 @@ export function HistoricalPaymentForm({ member, participantId, onDone }) {
     <form onSubmit={submit} data-testid="historical-payment-form"
       className="glass grid gap-3 rounded-2xl p-4 sm:grid-cols-5 shadow-[inset_4px_0_0_#D9A021]">
       <p className="text-xs text-slate-600 sm:col-span-5 dark:text-slate-400">
-        A past payment from the paper file. Marked <strong>Historical</strong>; it does not raise an invoice and does not change Valid until or the status.
+        A past payment from the paper file. Marked <strong>Historical</strong>; it adds no bill and does not change Valid until or the status.
       </p>
       <div className="space-y-1"><Label htmlFor="hp-date">Payment date</Label>
         <DatePicker id="hp-date" max={todayDateOnly()} value={form.paidDate} onChange={set('paidDate')} /></div>

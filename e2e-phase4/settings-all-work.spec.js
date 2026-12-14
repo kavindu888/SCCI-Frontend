@@ -125,7 +125,7 @@ test('Membership: validity, life years and the districts wording', async ({ page
 
 test('Lifecycle: every field saves, reloads and is in the history in words', async ({ page }) => {
   await api.put('/settings/Lifecycle', {
-    value: { ...original.Lifecycle, gracePeriodDays: 90, graceKeepsMemberBenefits: true, deactivateAfterYearsUnpaid: 3, deactivationMode: 'RequireAdminConfirmation', reactivationRule: 'PayAllArrears', renewalAnchor: 'FromPreviousExpiry', expiryAlertDays: 90, annualBillingEnabled: true, allowDeleteOnlyWhenDeactivated: true },
+    value: { ...original.Lifecycle, gracePeriodDays: 90, graceKeepsMemberBenefits: true, deactivateAfterYearsUnpaid: 3, deactivationMode: 'RequireAdminConfirmation', reactivationRule: 'PayAllArrears', renewalAnchor: 'FromPreviousExpiry', expiryAlertDays: 90, allowDeleteOnlyWhenDeactivated: true },
     reason: 'All-work e2e start',
   });
   const errors = await openAs(page, token);
@@ -138,8 +138,7 @@ test('Lifecycle: every field saves, reloads and is in the history in words', asy
       await p.getByLabel('Deactivation', { exact: true }).selectOption('Automatic');
       await p.getByLabel('Reactivation rule').selectOption('PayCurrentYearOnly');
       await p.getByLabel('A renewal runs').selectOption('FromPaymentDate');
-      await p.getByLabel('Expiry alert (days before)').fill('60');
-      await p.getByLabel('Bill the annual fee every year').uncheck();
+      await p.getByLabel(/Renewal notice window/).fill('60');
       await p.getByLabel('Allow deleting a record only when it is deactivated').uncheck();
     },
     check: async (p) => {
@@ -149,15 +148,14 @@ test('Lifecycle: every field saves, reloads and is in the history in words', asy
       await expect(p.getByLabel('Deactivation', { exact: true })).toHaveValue('Automatic');
       await expect(p.getByLabel('Reactivation rule')).toHaveValue('PayCurrentYearOnly');
       await expect(p.getByLabel('A renewal runs')).toHaveValue('FromPaymentDate');
-      await expect(p.getByLabel('Expiry alert (days before)')).toHaveValue('60');
-      await expect(p.getByLabel('Bill the annual fee every year')).not.toBeChecked();
+      await expect(p.getByLabel(/Renewal notice window/)).toHaveValue('60');
       await expect(p.getByLabel('Allow deleting a record only when it is deactivated')).not.toBeChecked();
     },
     lines: [
       'Grace period after expiry (days): 90 → 45', 'Members keep their benefits during the grace period: Yes → No',
       'Deactivate after unpaid years: 3 → 2', 'Deactivation: An administrator confirms each deactivation → Automatic',
       'Reactivation rule: Pay all arrears → Pay the current year only', 'A renewal runs: From the previous expiry date → From the payment date',
-      'Expiry alert (days before): 90 → 60', 'Bill the annual fee every year: Yes → No',
+      'Renewal notice window (days before valid-until): 90 → 60',
     ],
   });
   expectNoConsoleErrors(errors);

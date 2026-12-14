@@ -82,8 +82,7 @@ export const LIFECYCLE_FIELDS = [
       { value: 'FromPaymentDate', label: 'From the payment date' },
     ],
   },
-  { path: 'expiryAlertDays', label: 'Expiry alert (days before)', type: 'number', min: 0, max: 365 },
-  { path: 'annualBillingEnabled', label: 'Bill the annual fee every year', type: 'boolean' },
+  { path: 'expiryAlertDays', label: 'Renewal notice window (days before valid-until)', type: 'number', min: 0, max: 365, help: 'Members appear in "Subscriptions ending soon" this many days before their validity ends. Fees are never billed automatically.' },
   { path: 'allowDeleteOnlyWhenDeactivated', label: 'Allow deleting a record only when it is deactivated', type: 'boolean' },
 ];
 
@@ -122,7 +121,7 @@ export const LIFECYCLE_COUNT_LABELS = {
 };
 
 export const ALERT_FIELDS = [
-  { path: 'showExpiryAlerts', label: 'Show expiry alerts on the dashboard', type: 'boolean' },
+  { path: 'showExpiryAlerts', label: 'Show expiry alerts on the dashboard', type: 'boolean', help: 'The Renewals overdue list is always shown.' },
   { path: 'showArrearsAlerts', label: 'Show arrears alerts on the dashboard', type: 'boolean' },
   { path: 'showYouthAgeOutAlerts', label: 'Show Youth Club age-out alerts on the dashboard', type: 'boolean' },
   { path: 'staleApplicationDays', label: 'Flag applications waiting longer than (days)', type: 'number', min: 1, max: 365 },

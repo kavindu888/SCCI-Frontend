@@ -34,8 +34,3 @@ export const statutoryComplianceSchema = z.object({
 });
 
 // Mirrors schedulePaymentSchema.
-export const scheduleFeeSchema = z.object({
-  feeScheduleYear: z.preprocess((v) => Number(v), z.number().int().min(2000).max(2100)),
-  paymentType: z.enum(PAYMENT_TYPES),
-  dueDate: z.union([z.literal(''), dateOnly]).optional(),
-});

@@ -9,9 +9,9 @@ export const lookupMembers = ({ search = '', limit = 20 } = {}) =>
 
 export const listInArrears = () => client.get('/members/arrears').then((r) => r.data);
 
-// Not in the brief's list, but recordPayment needs a Due payment to exist.
-export const scheduleFee = (memberId, payload) =>
-  client.post(`/members/${memberId}/payments`, payload).then((r) => r.data);
+// "Add fee": the only way a bill is created. No amount is sent: it comes from the Fee Matrix.
+export const getFeeOptions = (memberId) => client.get(`/members/${memberId}/fee-options`).then((r) => r.data);
+export const addFee = (memberId, payload) => client.post(`/members/${memberId}/fees`, payload).then((r) => r.data);
 
 // MISMATCH vs. the brief (POST /members/:id/payments/:paymentId): the real route ends in /record.
 export const recordPayment = (memberId, paymentId, payload) =>
@@ -30,8 +30,9 @@ export const issuePayment = (memberId, payload) =>
 export const updatePayment = (memberId, paymentId, payload) =>
   client.put(`/members/${memberId}/payments/${paymentId}`, payload).then((r) => r.data);
 
-export const deletePayment = (memberId, paymentId) =>
-  client.delete(`/members/${memberId}/payments/${paymentId}`).then((r) => r.data);
+// Removes a pending (unpaid) record; the reason is kept in the change history.
+export const removePayment = (memberId, paymentId, reason) =>
+  client.delete(`/members/${memberId}/payments/${paymentId}`, { params: { reason } }).then((r) => r.data);
 
 export const initializeParticipantBilling = (participantId) =>
   client.post(`/participants/${participantId}/initialize-billing`).then((r) => r.data);

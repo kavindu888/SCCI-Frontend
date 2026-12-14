@@ -63,7 +63,7 @@ export default function LifeMembershipCard({ participantId }) {
                   Only {data.yearsCompleted} of {data.minYears} years completed. Enter a reason to grant anyway.
                 </p>
               )}
-              <p>Life Membership fee (one time): {data.fee === null ? 'Not set (billed 0)' : formatCurrency(data.fee)}. After this there is no yearly fee.</p>
+              <p>Life Membership fee (one time): {data.fee === null ? 'Not set in Settings' : formatCurrency(data.fee)}. It is not billed automatically: after granting, use Add fee in Billing &amp; Ledger. There is no yearly fee.</p>
               <div className="space-y-1">
                 <Label htmlFor="life-reason">Reason{enough ? ' (needed to decline)' : ''}</Label>
                 <Input id="life-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />

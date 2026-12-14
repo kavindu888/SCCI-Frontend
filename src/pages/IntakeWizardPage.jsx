@@ -239,7 +239,7 @@ export default function IntakeWizardPage() {
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300">
             {existingMode
-              ? 'Existing member from a paper file: saved directly as a member. No Committee, Board or fee invoice.'
+              ? 'Existing member from a paper file: saved directly as a member. No Committee, Board or fee bill.'
               : 'New applicant: Submit, then Committee and Board approval.'}
             {summary && ' The mode is fixed for this intake.'}
           </p>

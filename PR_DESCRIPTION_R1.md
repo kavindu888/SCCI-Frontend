@@ -4,6 +4,11 @@ One pull request `DEV_SD` -> `main` in each repository. **Merge and deploy the b
 Merging the backend into `main` deploys to production.
 
 ## Scope
+* **Manual billing (14/12/2026):** no bill is created automatically (approval, clubs, Life Membership, yearly run,
+  affiliates). Administrators add each fee on Billing & Ledger ("Add fee", amount from the Fee Matrix) and can remove a
+  pending one with a reason. The Dashboard lists **Renewals overdue**; the payment status panel has "No renewal
+  recorded"; the renewal notice window is a setting (default 60 days; a saved value is kept). No new migration.
+  Existing bills and payments are unchanged.
 * **Membership workflow:** intake, submit, Eligibility, Committee, Board, approved; SCCI-A and SCCI-M numbers; lifecycle (grace, arrears,
   deactivation); existing paper-file members; family and handover links; district / DS / GN lists; business scale engine.
 * **Enterprise scale (12/12/2026):** one set of limits for every business; an editable sector list; a "Businesses by
@@ -36,7 +41,7 @@ Merging the backend into `main` deploys to production.
   changed businesses is logged. Manual sizes are never changed. The limit values are still to be confirmed by the chamber.
 * Fees are one list: 3 main categories (Individual, Corporate, Association) and 4 clubs, each with a one-time entrance fee
   and a yearly subscription. The admin can change them at any time; issued bills keep their amount. Life Membership is
-  requested by the member, billed once, and has no yearly fee. See `FEE_MODEL_SIMPLIFIED_R1.md` (backend).
+  requested by the member, has one fee (added by hand) and no yearly fee. See `FEE_MODEL_SIMPLIFIED_R1.md` (backend).
 * The one-year residence rule (BR-016) is a warning only; it never blocks.
 * **Everybody is signed out once at release** (tokens carry a password stamp).
 

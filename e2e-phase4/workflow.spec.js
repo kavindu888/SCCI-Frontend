@@ -21,7 +21,7 @@ test('P4-7: the dashboard shows "Role: Admin"', async ({ page }) => {
   expectNoConsoleErrors(errors);
 });
 
-test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and Board approve, member and bill', async ({ page }) => {
+test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and Board approve, member and no bill', async ({ page }) => {
   await setFee(api, 'Corporate', 10000, 4000);
   const { appId } = await draftApplication(api, { category: 'Corporate' });
   const errors = await openAs(page, token);
@@ -60,10 +60,7 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
 
   const summary = page.getByTestId('approved-summary').first();
   await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
-  // The configured fee (read from the Fees screen).
-  const fee = await feeLine(api, 'Corporate');
-  const bill = (Number(fee.entranceFee) + Number(fee.yearlyFee)).toLocaleString('en-US', { minimumFractionDigits: 2 });
-  await expect(summary).toContainText(`First bill: LKR ${bill}`);
+  await expect(summary).toContainText('No bill is created automatically');
   await expect(page.getByText('Fee not configured')).toHaveCount(0);
 
   // Audit log: every change with user and time.
@@ -74,7 +71,7 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
   await expect(log).toContainText('Resubmitted for review');
   await expect(log).toContainText('Committee: approved');
   await expect(log).toContainText('Board: approved');
-  await expect(log).toContainText('Member created and billed');
+  await expect(log).toContainText('Member created');
   await expect(log.getByText(/^By .*admin/).first()).toBeVisible();
   expectNoConsoleErrors(errors);
 });
@@ -125,7 +122,7 @@ test('P4-2: Not approved needs a reason and shows it on the timeline', async ({ 
   expectNoConsoleErrors(errors);
 });
 
-test('P4-4: a zero fee bills 0 without blocking', async ({ page }) => {
+test('P4-4: a zero fee does not block approval, and approval adds no bill', async ({ page }) => {
   const { appId } = await draftApplication(api, { category: 'Association' });
   const before = await feeLine(api, 'Association');
   await setFee(api, 'Association', 0, 0);
@@ -136,7 +133,9 @@ test('P4-4: a zero fee bills 0 without blocking', async ({ page }) => {
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
   await page.getByTestId('board-decision').getByRole('button', { name: 'Record Board decision' }).click();
-  await expect(page.getByTestId('approved-summary').first()).toContainText('First bill: LKR 0.00');
+  await expect(page.getByTestId('approved-summary').first()).toContainText('No bill is created automatically');
+  const { participantId } = await api.get(`/membership-applications/${appId}`);
+  expect((await api.get(`/participants/${participantId}`)).member.payments).toHaveLength(0);
   await setFee(api, 'Association', before.entranceFee ?? 5000, before.yearlyFee ?? 2500);
   expectNoConsoleErrors(errors);
 });

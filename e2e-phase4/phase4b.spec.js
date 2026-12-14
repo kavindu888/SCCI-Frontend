@@ -14,7 +14,6 @@ test.beforeAll(async ({ playwright }) => {
   api = apiClient(request, token);
 });
 
-const money = (n) => `LKR ${Number(n).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const stamp = () => Date.now().toString().slice(-6);
 const currentStatus = (page) => page.getByText('Current status:').locator('..');
 const progress = (page) => page.getByRole('list', { name: 'Application progress' });
@@ -76,9 +75,8 @@ test('P4b-8: an Individual is offered only the Individual category', async ({ pa
 
 // P4b-9 (NIC copy as a required document) was replaced in Phase 5: see phase5-documents.spec.js.
 
-test('P4b-10/11: fresh Individual: override submit, Committee, Board, member code and bill; logs in three groups', async ({ page }) => {
+test('P4b-10/11: fresh Individual: override submit, Committee, Board, member code and no bill; logs in three groups', async ({ page }) => {
   await setFee(api, 'IndividualNormal', 2000, 1500);
-  const expectedBill = 3500;
 
   const name = `P4b Flow ${stamp()}`;
   const errors = await openAs(page, token);
@@ -109,7 +107,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   await committee.getByRole('button', { name: 'Record Committee decision' }).click();
   await expect(currentStatus(page)).toContainText('Committee approved');
 
-  // Board approves: member code SCCI-M-YYYY-NNNN and the first bill.
+  // Board approves: member code SCCI-M-YYYY-NNNN. No bill is created.
   const board = page.getByTestId('board-decision');
   await board.getByLabel('Meeting reference').fill('BOD 12/2026');
   await setDate(board.getByLabel('Meeting date'), '2026-12-03');
@@ -117,7 +115,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   await board.getByRole('button', { name: 'Record Board decision' }).click();
   const summary = page.getByTestId('approved-summary').first();
   await expect(summary).toContainText(new RegExp(`Member SCCI-M-${YEAR}-\\d{4} created`));
-  await expect(summary).toContainText(`First bill: ${money(expectedBill)}`);
+  await expect(summary).toContainText('No bill is created automatically');
   const memberCode = (await summary.textContent()).match(new RegExp(`SCCI-M-${YEAR}-\\d{4}`))[0];
 
   // Item 11: participant page, Applications tab, "Logs (n)" shows the real ApprovalSteps in three groups.
@@ -145,7 +143,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   await expect(boardLog.getByRole('heading')).toHaveText('3. Board governance');
   await expect(boardLog).toContainText('Board: approved');
   await expect(boardLog).toContainText('Meeting BOD 12/2026');
-  await expect(boardLog).toContainText(`Billing result: Member ${memberCode} created. Billed ${Number(expectedBill).toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
+  await expect(boardLog).toContainText(`Result: Member ${memberCode} created. No bill is created automatically`);
 
   // Every entry names the user and the time.
   const entries = page.getByTestId('audit-entry');

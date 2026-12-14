@@ -141,7 +141,7 @@ const STEP_TITLES = {
   BoardOfDirectors: (s) => `Board: ${decisionLabel(s.decision)}`,
   EligibilityOverride: () => 'Eligibility override',
   AdminOverride: () => 'Activated by administrator (Committee and Board skipped)',
-  Billing: (s) => (s.decision === 'FeeNotConfigured' ? 'Member created: fee not configured' : 'Member created and billed'),
+  Billing: (s) => ({ MemberCreated: 'Member created', FeeNotConfigured: 'Member created: fee not configured' }[s.decision] ?? 'Member created and billed'),
   EligibilityScreening: (s) => `Eligibility: ${ELIGIBILITY_LABELS[s.decision] ?? decisionLabel(s.decision)}`,
 };
 
@@ -242,7 +242,7 @@ function auditDetail(s) {
       : [{ label: 'Admin override', value: text }];
   }
   if (s.stepType === 'AdminOverride') return [{ label: 'Admin override reason', value: text.replace(/^.*?Reason: /, '') }];
-  if (s.stepType === 'Billing') return [{ label: 'Billing result', value: text }];
+  if (s.stepType === 'Billing') return [{ label: s.decision === 'MemberCreated' ? 'Result' : 'Billing result', value: text }];
   if (!text) return [];
   const isReason = s.decision === 'NotApproved' || s.decision === 'Rejected' || s.decision === 'NeedsMoreInformation';
   return [{ label: isReason ? 'Reason' : 'Notes', value: text }];
@@ -542,8 +542,8 @@ export function DecisionForm({ application, stage, onDone }) {
 function ApprovedSummary({ result, application }) {
   const memberId = result?.memberId ?? application?.resultingMemberId;
   const membershipNo = result?.membershipNo ?? application?.resultingMembershipNo;
-  const billed = result?.billedAmount ?? application?.billedAmount;
-  const feeNotConfigured = result?.feeNotConfigured ?? application?.feeNotConfigured;
+  // Only approvals from before manual billing have a billed amount.
+  const billed = application?.billedAmount;
   return (
     <div data-testid="approved-summary" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
@@ -551,10 +551,15 @@ function ApprovedSummary({ result, application }) {
           <UserCheck className="mt-0.5 h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           <div>
             <p className="font-semibold text-emerald-950 dark:text-white">Board approved. Member {membershipNo || 'record'} created.</p>
-            {billed != null && (
+            {billed > 0 ? (
               <p className="text-sm text-emerald-900 dark:text-emerald-200">
                 <Receipt className="mr-1 inline h-4 w-4" />
-                First bill: {money(billed)} (entrance and annual fee)
+                Billed at approval (earlier system): {money(billed)}
+              </p>
+            ) : (
+              <p className="text-sm text-emerald-900 dark:text-emerald-200">
+                <Receipt className="mr-1 inline h-4 w-4" />
+                No bill is created automatically. Add each fee from the member&apos;s Billing &amp; Ledger.
               </p>
             )}
           </div>
@@ -565,21 +570,6 @@ function ApprovedSummary({ result, application }) {
           </Link>
         )}
       </div>
-      {feeNotConfigured && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            <strong>Fee not configured.</strong> No fee was set for this category and year, so the bill is 0. Set the fee in{' '}
-            <Link to="/admin/settings" className="underline">
-              Admin Settings
-            </Link>{' '}
-            and bill the member from the member record.
-          </span>
-        </div>
-      )}
     </div>
   );
 }

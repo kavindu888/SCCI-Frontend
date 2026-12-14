@@ -9,7 +9,7 @@ import { formatCurrency } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 
 // P7a-6: the New Intake right column. Eligibility checks (with the Admin override + reason and Submit on step 5),
-// the fees that will be billed on Board approval (from the fee schedule; "Fee not configured" when none), and what
+// the current fees (from the fee matrix; added by an administrator after approval), and what
 // happens after submit. Display only: the same components, data and rules as before.
 
 function RailCard({ icon: Icon, color, title, children, testId }) {
@@ -46,7 +46,7 @@ function FeesOnApproval({ category }) {
   if (!admin) {
     return (
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        {CATEGORY_LABELS[category] ?? category}: the entrance and annual fee are billed on Board approval.
+        {CATEGORY_LABELS[category] ?? category}: fees are added from Billing &amp; Ledger after approval.
       </p>
     );
   }
@@ -55,7 +55,7 @@ function FeesOnApproval({ category }) {
   return (
     <div className="space-y-2 text-xs">
       <p className="text-slate-600 dark:text-slate-300">
-        {CATEGORY_LABELS[category] ?? category}
+        {CATEGORY_LABELS[category] ?? category}. Not billed automatically: add them from Billing &amp; Ledger after approval.
       </p>
       {fee.configured ? (
         <dl className="grid grid-cols-2 gap-2">
@@ -80,7 +80,7 @@ function FeesOnApproval({ category }) {
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            <strong>Fee not configured.</strong> {fee.message}. The bill on approval would be 0; set it in Admin Settings → Fees.
+            <strong>Fee not configured.</strong> {fee.message}. Set it in Admin Settings → Fees before adding the fee.
           </span>
         </div>
       )}

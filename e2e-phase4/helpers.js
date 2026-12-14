@@ -64,6 +64,13 @@ export async function draftApplication(api, { category = 'Corporate', complete =
 export const screen = (api, appId) =>
   api.post(`/membership-applications/${appId}/decision`, { stage: 'Eligibility', decision: 'Approved', meetingNo: 'E2E', overrideReason: 'E2E screening' });
 
+/** No bill is created automatically: adds fees the way the ledger's "Add fee" does (amount from the Fees screen). */
+export async function addFees(api, memberId, types = ['EntranceFee', 'AnnualFee']) {
+  const added = [];
+  for (const type of types) added.push(await api.post(`/members/${memberId}/fees`, { type }));
+  return added;
+}
+
 /** Sets one line of the Fees screen (a main category or a club). */
 export async function setFee(api, code, entranceFee, yearlyFee) {
   return api.put(`/fees/${code}`, { entranceFee, yearlyFee: code === 'LifeMember' ? null : yearlyFee });

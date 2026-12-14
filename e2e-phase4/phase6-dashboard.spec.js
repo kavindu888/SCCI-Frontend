@@ -392,6 +392,9 @@ test("P6-10: Alerts: renewal horizon, urgent, pending deactivation, age-out; reg
   if (alerts.expiring.length > 0) {
     await page.getByTestId("renew-dues").first().click();
     await expect(page).toHaveURL(/\/participants\/[0-9a-f-]{36}\?tab=billing/);
+    // The link opens "Add fee" straight away (renewals are billed by hand).
+    await expect(page.getByTestId("add-fee-dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("tab", { name: /Billing/ })).toHaveAttribute(
       "data-state",
       "active",

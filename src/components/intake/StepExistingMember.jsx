@@ -52,7 +52,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
   return (
     <Section
       title="Step 4: Membership from the paper file"
-      description="Enter the membership as recorded in the paper file. Past dates are allowed. No Committee, Board or fee invoice."
+      description="Enter the membership as recorded in the paper file. Past dates are allowed. No Committee, Board or fee bill."
     >
       <div className="space-y-5" data-testid="existing-membership-step">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -174,7 +174,7 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
         </dl>
         <MemberSheetReview participant={participant} />
         <p className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <FileArchive className="h-4 w-4" /> Saved directly as a member with a "Historical entry" mark. No Committee, Board or fee invoice.
+          <FileArchive className="h-4 w-4" /> Saved directly as a member with a "Historical entry" mark. No Committee, Board or fee bill.
         </p>
         {problem && <p role="alert" className="text-sm font-medium text-rose-600">{problem} Go back to step 4.</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800/60">

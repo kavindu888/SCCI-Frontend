@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, randomNic, setFee } from './helpers';
+import { API, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, randomNic, setFee, addFees } from './helpers';
 
 // A setting is proved by what the system DOES after it changes, twice, not by the screen saving. Screen saving and the
 // history entry of every card are in settings-all-work.spec.js; this spec restores every value it touches.
@@ -41,6 +41,7 @@ async function member(label) {
   return { participantId, name, id: p.member.id, data: p.member };
 }
 
+const billed = async (m) => { await addFees(api, m.id); m.data = await reload(m); return m; };
 const bill = (m, type) => m.data.payments.find((b) => (b.type ?? b.paymentType) === type);
 const reload = async (m) => (await api.get(`/participants/${m.participantId}`)).member;
 
@@ -69,12 +70,12 @@ test('B signatories drive the audit report', async () => {
 
 test('C fees drive new bills only; issued bills keep their amount; the history says who, old, new and why', async () => {
   await setFee(api, 'Corporate', 7000, 3000);
-  const first = await member('Fee One');
+  const first = await billed(await member('Fee One'));
   expect(Number(bill(first, 'EntranceFee').amount)).toBe(7000);
   expect(Number(bill(first, 'AnnualFee').amount)).toBe(3000);
 
   await api.put('/fees/Corporate', { entranceFee: 8000, yearlyFee: 3500, reason: 'Drive-system fee change' });
-  const second = await member('Fee Two');
+  const second = await billed(await member('Fee Two'));
   expect(Number(bill(second, 'EntranceFee').amount)).toBe(8000);
   expect(Number(bill(second, 'AnnualFee').amount)).toBe(3500);
   first.data = await reload(first);
@@ -86,11 +87,14 @@ test('C fees drive new bills only; issued bills keep their amount; the history s
   expect(entry.changedBy).toBeTruthy();
   expect(JSON.stringify(entry.changes)).toContain('8000');
 
-  // A club fee is billed when a member joins the club, at the saved amount.
+  // Joining a club bills nothing; the club fee added afterwards has the saved amount.
   for (const [amount, m] of [[1200, first], [1500, second]]) {
     await setFee(api, 'YouthBusinessClub', amount, 600);
     await api.put('/settings/YouthClub', { value: { ...original.YouthClub, maxAge: 80 }, reason: 'Drive-system club' });
     await api.post(`/participants/${m.participantId}/wing-enrollments`, { wingType: 'YouthBusinessClub', enrolledDate: new Date().toISOString().slice(0, 10) });
+    m.data = await reload(m);
+    expect(bill(m, 'YouthBusinessClubEntranceFee')).toBeUndefined();
+    await addFees(api, m.id, ['YouthBusinessClubEntranceFee']);
     m.data = await reload(m);
     expect(Number(bill(m, 'YouthBusinessClubEntranceFee').amount)).toBe(amount);
   }
@@ -115,7 +119,10 @@ test('E Life Membership: the years setting drives the reason rule, the fee drive
   await save('Membership', { lifeMemberMinYears: 0 });
   await setFee(api, 'LifeMember', 24000, null);
   const granted = await api.post(`/life-membership/requests/${asked.id}/grant`, {});
-  expect(Number(granted.billed)).toBe(24000);
+  expect(granted.lifeMemberNo).toBeTruthy();
+  expect((await reload(m)).payments).toHaveLength(0); // the grant bills nothing
+  const [added] = await addFees(api, m.id, ['LifeMemberEntranceFee']);
+  expect(Number(added.amount)).toBe(24000);
   m.data = await reload(m);
   expect(m.data.payments.filter((b) => (b.type ?? b.paymentType) === 'LifeMemberEntranceFee')).toHaveLength(1);
   await expect(api.post(`/participants/${m.participantId}/life-membership/requests`, {})).rejects.toThrow(/already a Life Member/);
@@ -124,7 +131,7 @@ test('E Life Membership: the years setting drives the reason rule, the fee drive
 test('F expiry alert days and the alert switches drive the Dashboard fee cards', async () => {
   await setFee(api, 'Corporate', 7000, 3000);
   await save('Membership', { defaultValidityYears: 1 });
-  const m = await member('Alert Drive'); // valid for one year, with unpaid bills
+  const m = await billed(await member('Alert Drive')); // valid for one year, with unpaid bills
   const cards = async () => (await api.get('/dashboard/analytics')).fees;
   const ending = async () => (await cards()).endingSoon.some((r) => r.memberId === m.id);
   const unpaid = async () => (await cards()).unpaid.some((r) => r.memberId === m.id);

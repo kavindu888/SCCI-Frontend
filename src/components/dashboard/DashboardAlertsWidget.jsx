@@ -5,6 +5,7 @@ import { formatDate, humanize } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { DashCard, DashboardEmpty } from './DashboardStates';
 import { chipTone } from '@/components/common/Chip';
+import RenewalsOverdue from './RenewalsOverdue';
 
 // P6-10: Alerts & Renewals. Windows come from the settings (Lifecycle.expiryAlertDays, YouthClub.nearAgeOutAlertDays,
 // YouthClub.maxAge) through GET /api/dashboard/analytics; the Grace / Arrears / Pending deactivation counts are the
@@ -64,7 +65,7 @@ export default function DashboardAlertsWidget({ analytics }) {
           value={expiring.length}
           badge="members"
           subtitle={`Validity ends within ${a.expiryAlertDays} days (or has ended)`}
-          footer="Window from Admin Settings, Lifecycle"
+          footer="Renewal notice window: Admin Settings, Membership lifecycle"
           icon={Clock}
           tone="amber"
         />}
@@ -115,6 +116,8 @@ export default function DashboardAlertsWidget({ analytics }) {
         <DashboardEmpty title="All dashboard alerts are switched off" hint="Turn them on in Admin Settings, Policies, Dashboard alerts." />
       )}
 
+      <RenewalsOverdue rows={a.renewalsOverdue ?? []} />
+
       {showExpiry && <DashCard
         testId="validity-register"
         title={`${a.expiryAlertDays}-day validity register`}
@@ -152,7 +155,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                     </td>
                     <td className="py-2 px-3 text-right">
                       <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs gap-1">
-                        <Link to={`/participants/${m.participantId}?tab=billing`} data-testid="renew-dues">
+                        <Link to={`/participants/${m.participantId}?tab=billing&addFee=1`} data-testid="renew-dues">
                           <CreditCard className="h-3 w-3" /> Renew dues
                         </Link>
                       </Button>

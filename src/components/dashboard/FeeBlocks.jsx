@@ -24,6 +24,12 @@ export default function FeeBlocks({ analytics }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <section className={`${card} lg:col-span-2 flex flex-wrap items-center justify-between gap-2 !space-y-0`} data-testid="dash-renewals">
+        <h3 className="text-sm font-bold">
+          Renewals overdue: <span data-testid="dash-renewals-count">{analytics.alerts?.renewalsOverdue?.length ?? 0}</span>
+        </h3>
+        <Link className={nameLink} to="/?tab=alerts">Open the list</Link>
+      </section>
       {showUnpaid && (
         <section className={card} data-testid="dash-unpaid">
           <div className="flex items-center justify-between gap-2">

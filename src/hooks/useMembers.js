@@ -19,14 +19,6 @@ export const useArrears = ({ enabled = true } = {}) =>
 
 const refreshMember = (memberId) => () => [['member', memberId], ['members', 'arrears']];
 
-export const useScheduleFee = (memberId, { onSuccess } = {}) =>
-  useApiMutation({
-    mutationFn: (payload) => membersApi.scheduleFee(memberId, payload),
-    invalidate: refreshMember(memberId),
-    success: 'Fee scheduled',
-    onSuccess,
-  });
-
 export const useRecordPayment = (memberId, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: ({ paymentId, ...payload }) => membersApi.recordPayment(memberId, paymentId, payload),

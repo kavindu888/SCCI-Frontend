@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, setFee } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, setFee, addFees } from './helpers.js';
 
 // Admin Settings, Fees: 3 main categories and 4 clubs; change history; payment status; Dashboard blocks; Life Membership.
 
@@ -82,6 +82,8 @@ test('FEES-3: Payment status lists paid and unpaid members; the Dashboard shows 
   const stamp = Date.now().toString().slice(-6);
   const paid = await approved(`Fees Paid ${stamp}`);
   const unpaid = await approved(`Fees Unpaid ${stamp}`);
+  for (const m of [paid, unpaid]) await addFees(api, m.member.id);
+  paid.member = (await api.get(`/participants/${paid.participantId}`)).member;
   for (const bill of paid.member.payments) {
     await api.post(`/members/${paid.member.id}/payments/${bill.id}/record`, { receiptNo: `FEE-${stamp}`, paymentMethod: 'Cash' });
   }
@@ -110,7 +112,7 @@ test('FEES-3: Payment status lists paid and unpaid members; the Dashboard shows 
   expectNoConsoleErrors(errors);
 });
 
-test('FEES-4: Life Membership: request, warning and reason for too few years, grant bills once; decline', async ({ page }) => {
+test('FEES-4: Life Membership: request, warning and reason for too few years, grant bills nothing, the fee is added once; decline', async ({ page }) => {
   await setFee(api, 'LifeMember', 25000, null);
   const stamp = Date.now().toString().slice(-6);
   const young = await approved(`Fees Life ${stamp}`);
@@ -133,6 +135,10 @@ test('FEES-4: Life Membership: request, warning and reason for too few years, gr
   await card.getByRole('button', { name: 'Grant Life Membership' }).click();
   await expect(card).toContainText('Life Member. No yearly fee.');
   await expect(card.getByTestId('life-history')).toContainText('Founding member, paper records seen', { ignoreCase: true });
+  const granted = (await api.get(`/participants/${young.participantId}`)).member;
+  expect(granted.payments).toHaveLength(0);
+  await addFees(api, granted.id, ['LifeMemberEntranceFee']);
+  await expect(addFees(api, granted.id, ['LifeMemberEntranceFee'])).rejects.toThrow(/409|already/);
   const after = (await api.get(`/participants/${young.participantId}`)).member;
   const bills = after.payments.filter((b) => (b.type ?? b.paymentType) === 'LifeMemberEntranceFee');
   expect(bills).toHaveLength(1);

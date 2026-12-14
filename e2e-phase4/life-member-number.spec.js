@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { apiClient, downloadReport, draftApplication, expectNoConsoleErrors, login, openAs, setFee } from './helpers.js';
+import { apiClient, downloadReport, draftApplication, expectNoConsoleErrors, login, openAs, setFee, addFees } from './helpers.js';
 
 // Life Member number (SCCI-LM-YYYY-NNNN): issued at grant, shown next to the unchanged member number.
 
@@ -66,6 +66,7 @@ test('LM-1: granting Life Membership issues the number; profile shows both; the 
   expect(p.member.membershipNo).toBe(life.memberNo);
   expect(p.member.lifeMemberNo).toMatch(new RegExp(`^SCCI-LM-${year}-\\d{4}$`));
   life.lifeNo = p.member.lifeMemberNo;
+  await addFees(api, p.member.id, ['LifeMemberEntranceFee']); // an unpaid Life fee for the lists below
 
   await expect(card.getByTestId('life-member-no')).toHaveText(full());
   await page.reload();

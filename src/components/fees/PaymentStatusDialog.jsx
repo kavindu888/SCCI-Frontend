@@ -37,7 +37,10 @@ function PaymentStatusBody({ initial }) {
     setPage(1);
   };
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
+  // "No renewal recorded": the Dashboard's Renewals overdue members, one row each. No year or amounts apply.
+  const noRenewal = status === 'NoRenewal';
   const filterSummary = [
+    ...(noRenewal ? ['Year and Due date show the Valid until that has passed'] : []),
     line === 'All' ? 'All categories and clubs' : FEE_LINE_NAMES[line],
     year === 'All' ? 'All years' : `Year ${year}`,
     status === 'All' ? 'Every status' : status === 'Unpaid' ? 'Unpaid' : PAYMENT_STATUS_LABELS[status],
@@ -56,7 +59,7 @@ function PaymentStatusBody({ initial }) {
             {CLUB_CODES.map((c) => <option key={c} value={c}>{FEE_LINE_NAMES[c]}</option>)}
           </optgroup>
         </select>
-        <select aria-label="Year" className={select} value={year} onChange={change(setYear)}>
+        <select aria-label="Year" className={select} value={year} onChange={change(setYear)} disabled={noRenewal}>
           <option value="All">All years</option>
           {(data?.years ?? [new Date().getFullYear()]).map((y) => <option key={y} value={String(y)}>{y}</option>)}
         </select>
@@ -83,7 +86,7 @@ function PaymentStatusBody({ initial }) {
         <table className="w-full text-xs" data-testid="payment-status-table">
           <thead>
             <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
-              {['Member', 'Category / club', 'Year', 'Amount due', 'Amount paid', 'Status', 'Due date', 'Last payment', 'Recorded by'].map((h) => (
+              {['Member', 'Category / club', 'Year', 'Amount due', 'Amount paid', 'Status', noRenewal ? 'Valid until' : 'Due date', 'Last payment', 'Recorded by'].map((h) => (
                 <th key={h} className="py-2 px-2 font-semibold whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -98,8 +101,8 @@ function PaymentStatusBody({ initial }) {
                 </td>
                 <td className="py-2 px-2">{r.lineName}</td>
                 <td className="py-2 px-2">{r.year}</td>
-                <td className="py-2 px-2 tabular-nums whitespace-nowrap">{formatCurrency(r.amountDue)}</td>
-                <td className="py-2 px-2 tabular-nums whitespace-nowrap">{formatCurrency(r.amountPaid)}</td>
+                <td className="py-2 px-2 tabular-nums whitespace-nowrap">{r.status === 'NoRenewal' ? '-' : formatCurrency(r.amountDue)}</td>
+                <td className="py-2 px-2 tabular-nums whitespace-nowrap">{r.status === 'NoRenewal' ? '-' : formatCurrency(r.amountPaid)}</td>
                 <td className="py-2 px-2"><Chip tone={PAYMENT_STATUS_TONES[r.status]}>{PAYMENT_STATUS_LABELS[r.status]}</Chip></td>
                 <td className="py-2 px-2">{formatDate(r.dueDate)}</td>
                 <td className="py-2 px-2">{r.lastPaymentDate ? formatDate(r.lastPaymentDate) : '-'}</td>
@@ -129,7 +132,7 @@ export default function PaymentStatusDialog({ open, onOpenChange, initial = {} }
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto" data-testid="payment-status-dialog">
         <DialogHeader>
           <DialogTitle>Payment status</DialogTitle>
-          <DialogDescription>Who has paid and who has not. A member with no bill for the year is not due yet.</DialogDescription>
+          <DialogDescription>Who has paid and who has not. Only bills added to a ledger are counted; "No renewal recorded" lists members whose membership has ended.</DialogDescription>
         </DialogHeader>
         {open && <PaymentStatusBody initial={initial} />}
       </DialogContent>
