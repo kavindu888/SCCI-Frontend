@@ -31,6 +31,7 @@ export const feeCategoryLabel = (category) =>
 export function findFee(lines, category) {
   const code = normalizeCategory(category);
   const line = (lines ?? []).find((x) => x.code === code);
-  if (!line?.isSet) return { entranceFee: null, annualFee: null, configured: false, message: `No fee set for ${feeCategoryLabel(code)}` };
-  return { entranceFee: Number(line.entranceFee), annualFee: Number(line.yearlyFee ?? 0), configured: true, message: null };
+  const active = line?.isActive !== false;
+  if (!line?.isSet) return { entranceFee: null, annualFee: null, configured: false, active, message: `No fee set for ${feeCategoryLabel(code)}` };
+  return { entranceFee: Number(line.entranceFee), annualFee: Number(line.yearlyFee ?? 0), configured: true, active, message: null };
 }

@@ -32,7 +32,7 @@ import {
 import { useFeeSettings } from '@/hooks/useAdminSettings';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { HistoricalPaymentForm } from '@/components/participants/ExistingMemberPanel';
-import { findFee } from '@/lib/fees';
+import { CLUB_CODES, FEE_LINE_NAMES, findFee } from '@/lib/fees';
 import { askDialog } from '@/components/common/AppDialog';
 import { Chip } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
@@ -213,6 +213,13 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   });
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
 
+  // Due until the due date has passed; then Overdue with the number of days (Asia/Colombo dates). Paid stays Paid.
+  const today = todayIso();
+  const overdueDays = (p) => (p.status === 'Paid' || !p.dueDate ? 0
+    : Math.max(0, Math.round((Date.parse(today) - Date.parse(String(p.dueDate).slice(0, 10))) / 86400000)));
+  const shownStatus = (p) => (p.status === 'Paid' ? 'Paid' : p.status === 'Overdue' || overdueDays(p) > 0 ? 'Overdue' : 'Due');
+  const clubOf = (type) => CLUB_CODES.find((c) => type?.startsWith(c));
+
   // Financial Aggregations
   const totalAssessed = rawPayments.reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
   const totalPaid = rawPayments
@@ -349,6 +356,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const openEdit = (p) => {
     setEditForm({
       id: p.id,
+      isHistorical: Boolean(p.isHistorical),
       amount: p.amount,
       dueDate: p.dueDate ? String(p.dueDate).split('T')[0] : '',
       paidDate: p.paidDate ? String(p.paidDate).split('T')[0] : '',
@@ -367,7 +375,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     setIsSubmittingEdit(true);
     try {
       await updatePayment(member.id, editForm.id, {
-        amount: parseFloat(editForm.amount),
+        amount: editForm.isHistorical ? parseFloat(editForm.amount) : undefined,
         dueDate: editForm.dueDate,
         paidDate: editForm.status === 'Paid' ? editForm.paidDate || todayIso() : null,
         receiptNo: editForm.receiptNo || null,
@@ -516,6 +524,11 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
         <CardContent className="pt-6">
           {showHistorical && canAddHistorical && (
             <div className="mb-4">
+              {rawPayments.some((p) => ['Due', 'Overdue'].includes(p.status)) && (
+                <p className="mb-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-200" data-testid="historical-pending-note">
+                  A past payment does not settle a pending fee. For money paid against a pending fee, use Mark Paid on its row.
+                </p>
+              )}
               <HistoricalPaymentForm
                 member={member}
                 participantId={participant.id}
@@ -610,6 +623,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                               </Chip>
                             )}
                           </div>
+                          {clubOf(p.type) && (
+                            <div className="text-[11px] text-slate-600 dark:text-slate-400" data-testid="ledger-club">Club: {FEE_LINE_NAMES[clubOf(p.type)]}</div>
+                          )}
                           {p.notes && <div className="text-[10px] text-slate-400 mt-0.5">{p.notes}</div>}
                         </td>
                         <td className="py-3 px-3 font-mono font-medium">{p.year}</td>
@@ -630,7 +646,15 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                           {formatCurrency(p.amount)}
                         </td>
                         <td className="py-3 px-3 text-center">
-                          <StatusBadge status={p.status} />
+                          <StatusBadge status={shownStatus(p)} />
+                          {shownStatus(p) === 'Overdue' && overdueDays(p) > 0 && (
+                            <span className="block mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400" data-testid="ledger-overdue-days">
+                              {overdueDays(p)} day{overdueDays(p) === 1 ? '' : 's'} overdue
+                            </span>
+                          )}
+                          {p.status === 'Paid' && p.paidDate && (
+                            <span className="block mt-1 text-[10px] text-slate-500" data-testid="ledger-paid-on">on {formatDate(p.paidDate)}</span>
+                          )}
                         </td>
                         <td className="py-3 px-3 text-right space-x-1 whitespace-nowrap">
                           {!isPaid && (
@@ -739,7 +763,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                 </select>
                 {pendingBill && (
                   <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400" data-testid="record-settles">
-                    A pending bill of {formatCurrency(pendingBill.amount)} exists for this fee: saving the same amount marks it Paid.
+                    A pending bill of {formatCurrency(pendingBill.amount)} exists for this fee: saving that amount marks it Paid. Another amount is not accepted.
                   </p>
                 )}
               </div>
@@ -990,12 +1014,15 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Amount (LKR) *
+                    {editForm.isHistorical ? 'Amount (LKR) *' : 'Amount (LKR), fixed'}
                   </label>
                   <input
                     type="number"
                     required
                     min={1}
+                    aria-label="Amount"
+                    readOnly={!editForm.isHistorical}
+                    title={editForm.isHistorical ? undefined : 'A bill keeps its amount. To change it, remove the pending record and add the fee again.'}
                     value={editForm.amount}
                     onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"

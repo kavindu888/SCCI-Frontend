@@ -81,7 +81,7 @@ function AddFeeForm({ memberId, onAdded, onShowRecord, onClose }) {
             </option>
           ))}
         </select>
-        {data.isLifeMember && <p className="mt-1 text-[11px] text-slate-500">Life Members pay no yearly fee.</p>}
+        {data.isLifeMember && <p className="mt-1 text-[11px] text-slate-500">Life Members pay no yearly membership or Life Members Wing fee.</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

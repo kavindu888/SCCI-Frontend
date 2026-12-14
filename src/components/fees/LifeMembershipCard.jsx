@@ -48,7 +48,7 @@ export default function LifeMembershipCard({ participantId }) {
 
       {data.isLifeMember ? (
         <div className="space-y-1">
-          <p className="font-semibold text-emerald-700 dark:text-emerald-300">Life Member. No yearly fee.</p>
+          <p className="font-semibold text-emerald-700 dark:text-emerald-300">Life Member. No yearly chamber fee.</p>
           <p><LifeMemberNo number={data.lifeMemberNo} memberNo={data.membershipNo} /></p>
         </div>
       ) : pending ? (
@@ -63,7 +63,7 @@ export default function LifeMembershipCard({ participantId }) {
                   Only {data.yearsCompleted} of {data.minYears} years completed. Enter a reason to grant anyway.
                 </p>
               )}
-              <p>Life Membership fee (one time): {data.fee === null ? 'Not set in Settings' : formatCurrency(data.fee)}. It is not billed automatically: after granting, use Add fee in Billing &amp; Ledger. There is no yearly fee.</p>
+              <p>Life Membership fee (one time): {data.feeActive === false ? 'Not charged (switched off in Settings)' : data.fee === null ? 'Not set in Settings' : formatCurrency(data.fee)}. It is not billed automatically: after granting, use Add fee in Billing &amp; Ledger. No yearly chamber or Life Members Wing fee; other clubs&apos; subscriptions still apply.</p>
               <div className="space-y-1">
                 <Label htmlFor="life-reason">Reason{enough ? ' (needed to decline)' : ''}</Label>
                 <Input id="life-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />

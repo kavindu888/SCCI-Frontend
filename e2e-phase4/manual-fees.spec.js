@@ -164,7 +164,7 @@ test('MF-3: Life Membership: no bill on grant; the one fee is added by hand; no 
   const errors = await openAs(page, token);
   await page.goto(`/participants/${m.participantId}?tab=billing`);
   await page.getByTestId('add-fee').click();
-  await expect(dialogOf(page)).toContainText('Life Members pay no yearly fee.');
+  await expect(dialogOf(page)).toContainText('Life Members pay no yearly membership or Life Members Wing fee.');
   await dialogOf(page).getByRole('button', { name: 'Cancel' }).click();
   await addThroughDialog(page, 'LifeMemberEntranceFee', 25000);
   await expect(api.post(`/members/${m.id}/fees`, { type: 'AnnualFee' })).rejects.toThrow(/400/);

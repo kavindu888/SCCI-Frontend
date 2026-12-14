@@ -17,6 +17,7 @@ import AwaitingDecisionCard from '@/components/dashboard/AwaitingDecisionCard';
 import ModernExecutiveChartsSection from '@/components/dashboard/ModernExecutiveChartsSection';
 import SectorScaleAnalytics from '@/components/dashboard/SectorScaleAnalytics';
 import WingsGenderAnalytics from '@/components/dashboard/WingsGenderAnalytics';
+import ClubFeeDues from '@/components/dashboard/ClubFeeDues';
 import FeeBlocks from '@/components/dashboard/FeeBlocks';
 import DashboardAlertsWidget from '@/components/dashboard/DashboardAlertsWidget';
 import QuickFormTemplatesWidget from '@/components/dashboard/QuickFormTemplatesWidget';
@@ -195,7 +196,12 @@ export default function DashboardPage() {
       {activeTab === 'wings' && (
         <div className="animate-in fade-in duration-300">
           <QueryBoundary query={analyticsQuery} rows={4}>
-            {(a) => <WingsGenderAnalytics analytics={a} />}
+            {(a) => (
+              <div className="space-y-6">
+                <ClubFeeDues dues={a.clubDues} />
+                <WingsGenderAnalytics analytics={a} />
+              </div>
+            )}
           </QueryBoundary>
         </div>
       )}

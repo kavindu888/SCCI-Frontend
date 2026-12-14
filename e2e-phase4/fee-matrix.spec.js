@@ -133,7 +133,7 @@ test('FEES-4: Life Membership: request, warning and reason for too few years, gr
   await page.goto(`/participants/${young.participantId}?tab=membership`);
   await card.getByLabel(/Reason/).fill('Founding member, paper records seen');
   await card.getByRole('button', { name: 'Grant Life Membership' }).click();
-  await expect(card).toContainText('Life Member. No yearly fee.');
+  await expect(card).toContainText('Life Member. No yearly chamber fee.');
   await expect(card.getByTestId('life-history')).toContainText('Founding member, paper records seen', { ignoreCase: true });
   const granted = (await api.get(`/participants/${young.participantId}`)).member;
   expect(granted.payments).toHaveLength(0);

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Chip } from '@/components/common/Chip';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { getFeeHistory, updateFee } from '@/api/fees.api';
 import { FEE_SETTINGS_KEY, useFeeSettings } from '@/hooks/useAdminSettings';
@@ -14,15 +15,17 @@ import { formatCurrency, formatDateTime } from '@/lib/formatters';
 import PaymentStatusDialog from './PaymentStatusDialog';
 
 const LIFE = 'LifeMember';
-const amount = (v) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('en-LK'));
+// History values are amounts, or the words Active / Inactive for the switch.
+const amount = (v) => (v === null || v === undefined ? '-' : Number.isNaN(Number(v)) ? v : Number(v).toLocaleString('en-LK'));
 
 function EditDialog({ line, onClose, onSaved }) {
   const life = line.code === LIFE;
   const [entrance, setEntrance] = useState(line.entranceFee ?? '');
   const [yearly, setYearly] = useState(line.yearlyFee ?? '');
   const [reason, setReason] = useState('');
+  const [active, setActive] = useState(line.isActive);
   const save = useMutation({
-    mutationFn: () => updateFee(line.code, { entranceFee: entrance === '' ? null : Number(entrance), yearlyFee: life || yearly === '' ? null : Number(yearly), reason: reason.trim() || null }),
+    mutationFn: () => updateFee(line.code, { entranceFee: entrance === '' ? null : Number(entrance), yearlyFee: life || yearly === '' ? null : Number(yearly), reason: reason.trim() || null, isActive: active }),
     onSuccess: onSaved,
   });
   const submit = (e) => {
@@ -50,6 +53,10 @@ function EditDialog({ line, onClose, onSaved }) {
               <Input id="fee-yearly" type="number" min="0" step="0.01" required value={yearly} onChange={(e) => setYearly(e.target.value)} />
             </div>
           )}
+          <label className="flex items-center gap-2 text-xs font-semibold">
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            Active (its fees can be added with &quot;Add fee&quot;)
+          </label>
           <div className="space-y-1">
             <Label htmlFor="fee-reason">Reason (optional)</Label>
             <Input id="fee-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -116,6 +123,11 @@ export default function FeesPanel() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const canEdit = user?.role === 'Admin';
+  // The switch in the table saves at once; a reason can be given from Edit instead.
+  const toggle = useMutation({
+    mutationFn: (line) => updateFee(line.code, { isActive: !line.isActive }),
+    onSuccess: (line) => onSaved(line),
+  });
 
   const onSaved = (line) => {
     setEditing(null);
@@ -127,16 +139,35 @@ export default function FeesPanel() {
   const group = (id, title) => (
     <>
       <tr>
-        <th colSpan={4} className="pt-4 pb-1 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">{title}</th>
+        <th colSpan={5} className="pt-4 pb-1 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">{title}</th>
       </tr>
       {(data?.lines ?? []).filter((l) => l.group === id).map((l) => (
         <tr key={l.code} data-testid={`fee-row-${l.code}`} className="border-b border-slate-100 dark:border-slate-800">
-          <td className="py-2.5 px-3 font-semibold">{l.name}</td>
+          <td className="py-2.5 px-3 font-semibold">
+            {l.name}
+            {!l.isActive && <span className="block mt-1"><Chip tone="grey">Inactive - not charged</Chip></span>}
+          </td>
           <td className="py-2.5 px-3 tabular-nums">
             {l.code === LIFE && <span className="block text-[10px] text-slate-500">Life Membership fee (one time)</span>}
             {l.isSet ? formatCurrency(l.entranceFee) : 'Not set'}
           </td>
           <td className="py-2.5 px-3 tabular-nums">{!l.hasYearlyFee ? 'No yearly fee' : l.isSet ? formatCurrency(l.yearlyFee) : 'Not set'}</td>
+          <td className="py-2.5 px-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={l.isActive}
+              aria-label={`Active: ${l.name}`}
+              disabled={!canEdit || toggle.isPending}
+              onClick={() => { setSaved(''); toggle.mutate(l); }}
+              className="inline-flex items-center gap-2 cursor-pointer disabled:cursor-default"
+            >
+              <span className={`relative inline-block h-5 w-9 rounded-full transition-colors ${l.isActive ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${l.isActive ? 'left-[18px]' : 'left-0.5'}`} />
+              </span>
+              <span>{l.isActive ? 'Active' : 'Inactive'}</span>
+            </button>
+          </td>
           <td className="py-2.5 px-3 text-right">
             {canEdit && (
               <Button type="button" variant="outline" size="sm" className="gap-1 text-xs" aria-label={`Edit ${l.name}`} onClick={() => { setSaved(''); setEditing(l); }}>
@@ -163,6 +194,11 @@ export default function FeesPanel() {
         </div>
       </div>
       {saved && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-800 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200">{saved}</p>}
+      {toggle.isError && (
+        <p role="alert" className="text-xs font-semibold text-rose-600">
+          {toggle.error?.response?.data?.error?.message || 'The switch could not be saved.'}
+        </p>
+      )}
       {isError && (
         <p role="alert" className="text-xs text-rose-600">
           The fees could not be loaded. <button type="button" className="underline" onClick={() => refetch()}>Try again</button>
@@ -178,6 +214,7 @@ export default function FeesPanel() {
                 <th className="py-2 px-3">Name</th>
                 <th className="py-2 px-3">Entrance fee (one time)</th>
                 <th className="py-2 px-3">Yearly subscription</th>
+                <th className="py-2 px-3">Charged</th>
                 <th className="py-2 px-3 text-right">Edit</th>
               </tr>
             </thead>

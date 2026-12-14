@@ -57,7 +57,9 @@ function FeesOnApproval({ category }) {
       <p className="text-slate-600 dark:text-slate-300">
         {CATEGORY_LABELS[category] ?? category}. Not billed automatically: add them from Billing &amp; Ledger after approval.
       </p>
-      {fee.configured ? (
+      {!fee.active ? (
+        <p data-testid="fee-switched-off" className="text-slate-600 dark:text-slate-300">Fee not charged: switched off in Settings.</p>
+      ) : fee.configured ? (
         <dl className="grid grid-cols-2 gap-2">
           <div className="rounded-lg bg-white/60 dark:bg-white/[0.04] border border-[color:var(--glass-border)] p-2">
             <dt className="text-[10px] uppercase font-semibold text-slate-500">Entrance fee</dt>

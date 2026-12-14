@@ -60,7 +60,7 @@ test('LM-1: granting Life Membership issues the number; profile shows both; the 
   await card.getByRole('button', { name: 'Life Membership request' }).click();
   await card.getByLabel(/Reason/).fill('Founding member, paper records seen');
   await card.getByRole('button', { name: 'Grant Life Membership' }).click();
-  await expect(card).toContainText('Life Member. No yearly fee.');
+  await expect(card).toContainText('Life Member. No yearly chamber fee.');
 
   const p = await api.get(`/participants/${life.participantId}`);
   expect(p.member.membershipNo).toBe(life.memberNo);
