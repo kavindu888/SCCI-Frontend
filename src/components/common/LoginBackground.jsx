@@ -57,10 +57,10 @@ export default function LoginBackground(props) {
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true" {...props}>
       <img src={POSTER} alt="" className="absolute inset-0 w-full h-full object-cover" />
       {videoAllowed && <BackgroundVideo />}
-      {/* Soft shade, darkest behind the card, so its white text reads over the bright scenes. */}
+      {/* Soft shade behind the card only, so its white text reads over the bright scenes and the edges stay bright. */}
       <div
         data-testid="login-scrim"
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(8,12,24,0.6)_0%,rgba(8,12,24,0.48)_35%,rgba(8,12,24,0.08)_80%)]"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_720px_720px_at_center,rgba(8,12,24,0.62)_0%,rgba(8,12,24,0.52)_42%,rgba(8,12,24,0)_100%)]"
       />
     </div>
   );
