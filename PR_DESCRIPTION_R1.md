@@ -65,16 +65,16 @@ Merging the backend into `main` deploys to production.
 
 Full list and smoke test: `RELEASE_R1_DEPLOY_CHECKLIST.md` (backend). Readiness evidence: `PR_READY_R1_B.md`.
 
-## Verification (2026-12-14, tag `r1-pr-ready-6`)
+## Verification (2026-12-14, tag `r1-pr-ready-7`)
 | Check | Result |
 |---|---|
 | Backend build, from a fresh clone | 0 errors, 3 warnings |
-| Backend tests, full run | 471 passed, 0 failed, 0 skipped (an earlier run had 1 failure: a test expecting the old 90-day notice window) |
+| Backend tests, full run | 475 passed, 0 failed, 0 skipped (an earlier run had 3 failures: the new column was missing from the adopt-existing list, fixed) |
 | Frontend `npm ci`, lint and build from a fresh clone; unit tests | Passed (9 unit tests) |
-| Browser tests (full Playwright suite) | 193 passed, 0 failed, 1 skipped |
+| Browser tests (full Playwright suite) | 199 passed, 0 failed, 1 skipped (an earlier run was discarded: unit tests run alongside it disturbed the dev server) |
 | Security headers test (skipped above), against the built app from a fresh clone | 1 passed |
-| From a fresh clone: empty database (21 migrations), forced password change | Passed |
-| From a fresh clone: upgrade tests (incl. `main`'s database keeping its rows) and manual-billing tests | 26 passed |
+| From a fresh clone: empty database (22 migrations), forced password change | Passed |
+| From a fresh clone: upgrade tests (incl. `main`'s database keeping its rows), manual-billing and fee tests | 46 passed |
 | Merge into `main` (dry run) | No conflicts |
 
 Not verified: a Docker image build, and the GitHub workflow itself (this pull request is its first run, on Linux).
