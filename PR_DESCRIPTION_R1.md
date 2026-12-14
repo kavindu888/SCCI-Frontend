@@ -4,6 +4,10 @@ One pull request `DEV_SD` -> `main` in each repository. **Merge and deploy the b
 Merging the backend into `main` deploys to production.
 
 ## Scope
+* **Three small fixes (14/12/2026):** (1) no one is enrolled in a club automatically (a parent link used to add the
+  Youth Business Club); staff add clubs by hand. (2) The email address is optional in registration and profile editing;
+  empty is stored as no value and shown as "Not provided". (3) The Fee Matrix has separate Active / Inactive switches
+  for the entrance fee and the yearly subscription. Migration `FeeSwitchesAndOptionalEmail`.
 * **Fee Matrix switch and fee fixes (14/12/2026):** each category and club can be switched Active / Inactive (migration
   `FeeLineActive`); Life Members pay other clubs' fees; a bill's amount cannot be edited; the ledger shows Due /
   Overdue (days) / Paid; the Dashboard's **Wings & Gender Split** tab has club fee dues and a "Club fees unpaid /
