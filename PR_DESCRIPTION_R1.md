@@ -4,6 +4,10 @@ One pull request `DEV_SD` -> `main` in each repository. **Merge and deploy the b
 Merging the backend into `main` deploys to production.
 
 ## Scope
+* **Fee Matrix switch and fee fixes (14/12/2026):** each category and club can be switched Active / Inactive (migration
+  `FeeLineActive`); Life Members pay other clubs' fees; a bill's amount cannot be edited; the ledger shows Due /
+  Overdue (days) / Paid; the Dashboard's **Wings & Gender Split** tab has club fee dues and a "Club fees unpaid /
+  overdue" list.
 * **Manual billing (14/12/2026):** no bill is created automatically (approval, clubs, Life Membership, yearly run,
   affiliates). Administrators add each fee on Billing & Ledger ("Add fee", amount from the Fee Matrix) and can remove a
   pending one with a reason. The Dashboard lists **Renewals overdue**; the payment status panel has "No renewal

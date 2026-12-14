@@ -340,6 +340,7 @@ test("P6-9: Wings: four club cards with real counts; registering a club affiliat
   await page
     .locator("select")
     .filter({ hasText: "Youth Business Club" })
+    .filter({ hasNotText: "All clubs" })
     .selectOption("DifferentlyAbledNetwork");
   await page.getByPlaceholder("+94 77 123 4567").fill("0771234567");
   await page
