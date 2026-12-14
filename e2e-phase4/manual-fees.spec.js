@@ -104,8 +104,10 @@ test('MF-1: a new member has an empty ledger; every fee is added by hand at the 
 test('MF-2: club fees for a person; a pending record is removed with a reason; Mark Paid and Record payment still work', async ({ page }) => {
   const name = `Manual Youth ${stamp()}`;
   await setFee(api, 'IndividualNormal', 2000, 1500);
-  const m = await approved(name, 'IndividualNormal');
-  await api.put(`/participants/${m.participantId}`, { dateOfBirth: '2000-01-01' });
+  const person = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567', dateOfBirth: '2000-01-01', gender: 'Female', district: 'Ratnapura' });
+  const next = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
+  const saved = await api.post(`/participants/${person.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', validUntil: next });
+  const m = { participantId: person.id, id: saved.memberId };
   await api.post(`/participants/${m.participantId}/wing-enrollments`, { wingType: 'YouthBusinessClub', enrolledDate: new Date().toISOString().slice(0, 10) });
   expect(await ledger(m)).toHaveLength(0);
 
