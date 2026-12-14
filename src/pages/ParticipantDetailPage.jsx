@@ -185,7 +185,7 @@ function ProfileTab({ participant: p }) {
             </InfoItem>
             <InfoItem label="Mobile">{p.mobile}</InfoItem>
             <InfoItem label="WhatsApp / Viber">{p.whatsappOrViber}</InfoItem>
-            <InfoItem label="Email">{p.email}</InfoItem>
+            <InfoItem label="Email">{p.email || 'Not provided'}</InfoItem>
             <InfoItem label="District">{p.district || primaryBusiness?.district || 'Ratnapura'}</InfoItem>
             <InfoItem label="DS Division">{p.dsDivision || primaryBusiness?.dsDivision || '—'}</InfoItem>
             <InfoItem label="GN Division (Grama Niladhari Vasama)">{p.gnDivision || primaryBusiness?.gnDivision || '—'}</InfoItem>

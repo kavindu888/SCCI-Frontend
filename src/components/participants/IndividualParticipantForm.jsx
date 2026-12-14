@@ -216,7 +216,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="mobile" label="Mobile number" required />
         <TextField form={form} name="telephone" label="Telephone (land line)" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
-        <TextField form={form} name="email" maxLength={200} label="Email address" type="email" required />
+        <TextField form={form} name="email" maxLength={200} label="Email address" type="email" />
         <GeoFormFields form={form} />
       </div>
 

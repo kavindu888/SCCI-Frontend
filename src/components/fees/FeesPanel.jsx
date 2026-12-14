@@ -23,9 +23,10 @@ function EditDialog({ line, onClose, onSaved }) {
   const [entrance, setEntrance] = useState(line.entranceFee ?? '');
   const [yearly, setYearly] = useState(line.yearlyFee ?? '');
   const [reason, setReason] = useState('');
-  const [active, setActive] = useState(line.isActive);
+  const [entranceActive, setEntranceActive] = useState(line.entranceActive);
+  const [yearlyActive, setYearlyActive] = useState(line.yearlyActive ?? true);
   const save = useMutation({
-    mutationFn: () => updateFee(line.code, { entranceFee: entrance === '' ? null : Number(entrance), yearlyFee: life || yearly === '' ? null : Number(yearly), reason: reason.trim() || null, isActive: active }),
+    mutationFn: () => updateFee(line.code, { entranceFee: entrance === '' ? null : Number(entrance), yearlyFee: life || yearly === '' ? null : Number(yearly), reason: reason.trim() || null, entranceActive, yearlyActive: life ? null : yearlyActive }),
     onSuccess: onSaved,
   });
   const submit = (e) => {
@@ -54,9 +55,16 @@ function EditDialog({ line, onClose, onSaved }) {
             </div>
           )}
           <label className="flex items-center gap-2 text-xs font-semibold">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-            Active (its fees can be added with &quot;Add fee&quot;)
+            <input type="checkbox" checked={entranceActive} onChange={(e) => setEntranceActive(e.target.checked)} />
+            {life ? 'Life Membership fee active' : 'Entrance fee active'}
           </label>
+          {!life && (
+            <label className="flex items-center gap-2 text-xs font-semibold">
+              <input type="checkbox" checked={yearlyActive} onChange={(e) => setYearlyActive(e.target.checked)} />
+              Yearly subscription active
+            </label>
+          )}
+          <p className="text-[11px] text-slate-500">An active fee can be added with &quot;Add fee&quot;.</p>
           <div className="space-y-1">
             <Label htmlFor="fee-reason">Reason (optional)</Label>
             <Input id="fee-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -101,7 +109,7 @@ function HistoryDialog({ open, onOpenChange }) {
                 <span className="text-slate-500">{formatDateTime(h.changedAt)} by {h.changedBy}</span>
               </div>
               {h.changes.map((c) => (
-                <p key={c.label}>{c.label} {amount(c.from)} -&gt; {amount(c.to)}</p>
+                <p key={`${c.label}-${c.to}`}>{c.label}{['Active', 'Inactive'].includes(c.to) ? ':' : ''} {amount(c.from)} -&gt; {amount(c.to)}</p>
               ))}
               {h.reason && <p className="text-slate-500">Reason: {h.reason}</p>}
               {h.effect && <p className="text-slate-500">{h.effect}</p>}
@@ -123,9 +131,9 @@ export default function FeesPanel() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const canEdit = user?.role === 'Admin';
-  // The switch in the table saves at once; a reason can be given from Edit instead.
+  // A switch in the table saves at once; a reason can be given from Edit instead.
   const toggle = useMutation({
-    mutationFn: (line) => updateFee(line.code, { isActive: !line.isActive }),
+    mutationFn: ({ line, key }) => updateFee(line.code, { [key]: !line[key] }),
     onSuccess: (line) => onSaved(line),
   });
 
@@ -136,37 +144,44 @@ export default function FeesPanel() {
     queryClient.invalidateQueries({ queryKey: ['fees'] });
   };
 
+  const feeSwitch = (l, key, what) => (
+    <span className="mt-1.5 flex flex-col items-start gap-1">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={l[key]}
+        aria-label={`${what} active: ${l.name}`}
+        disabled={!canEdit || toggle.isPending}
+        onClick={() => { setSaved(''); toggle.mutate({ line: l, key }); }}
+        className="inline-flex items-center gap-2 cursor-pointer disabled:cursor-default"
+      >
+        <span className={`relative inline-block h-5 w-9 rounded-full transition-colors ${l[key] ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${l[key] ? 'left-[18px]' : 'left-0.5'}`} />
+        </span>
+        <span>{l[key] ? 'Active' : 'Inactive'}</span>
+      </button>
+      {!l[key] && <Chip tone="grey">Inactive - not charged</Chip>}
+    </span>
+  );
+
   const group = (id, title) => (
     <>
       <tr>
-        <th colSpan={5} className="pt-4 pb-1 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">{title}</th>
+        <th colSpan={4} className="pt-4 pb-1 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">{title}</th>
       </tr>
       {(data?.lines ?? []).filter((l) => l.group === id).map((l) => (
         <tr key={l.code} data-testid={`fee-row-${l.code}`} className="border-b border-slate-100 dark:border-slate-800">
           <td className="py-2.5 px-3 font-semibold">
             {l.name}
-            {!l.isActive && <span className="block mt-1"><Chip tone="grey">Inactive - not charged</Chip></span>}
           </td>
           <td className="py-2.5 px-3 tabular-nums">
             {l.code === LIFE && <span className="block text-[10px] text-slate-500">Life Membership fee (one time)</span>}
-            {l.isSet ? formatCurrency(l.entranceFee) : 'Not set'}
+            <span className="block">{l.isSet ? formatCurrency(l.entranceFee) : 'Not set'}</span>
+            {feeSwitch(l, 'entranceActive', l.code === LIFE ? 'Life Membership fee' : 'Entrance fee')}
           </td>
-          <td className="py-2.5 px-3 tabular-nums">{!l.hasYearlyFee ? 'No yearly fee' : l.isSet ? formatCurrency(l.yearlyFee) : 'Not set'}</td>
-          <td className="py-2.5 px-3">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={l.isActive}
-              aria-label={`Active: ${l.name}`}
-              disabled={!canEdit || toggle.isPending}
-              onClick={() => { setSaved(''); toggle.mutate(l); }}
-              className="inline-flex items-center gap-2 cursor-pointer disabled:cursor-default"
-            >
-              <span className={`relative inline-block h-5 w-9 rounded-full transition-colors ${l.isActive ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${l.isActive ? 'left-[18px]' : 'left-0.5'}`} />
-              </span>
-              <span>{l.isActive ? 'Active' : 'Inactive'}</span>
-            </button>
+          <td className="py-2.5 px-3 tabular-nums">
+            <span className="block">{!l.hasYearlyFee ? 'No yearly fee' : l.isSet ? formatCurrency(l.yearlyFee) : 'Not set'}</span>
+            {l.hasYearlyFee && feeSwitch(l, 'yearlyActive', 'Yearly subscription')}
           </td>
           <td className="py-2.5 px-3 text-right">
             {canEdit && (
@@ -214,7 +229,6 @@ export default function FeesPanel() {
                 <th className="py-2 px-3">Name</th>
                 <th className="py-2 px-3">Entrance fee (one time)</th>
                 <th className="py-2 px-3">Yearly subscription</th>
-                <th className="py-2 px-3">Charged</th>
                 <th className="py-2 px-3 text-right">Edit</th>
               </tr>
             </thead>

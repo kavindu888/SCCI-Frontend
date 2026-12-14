@@ -112,7 +112,7 @@ const SECTION_FNS = {
     rows.push(
       ['Mobile', p.mobile],
       ['WhatsApp / Viber', p.whatsappOrViber],
-      ['Email', p.email],
+      ['Email', p.email || 'Not provided'],
       ['Telephone', p.telephone],
       ['Website', p.website],
       ['District', p.district],

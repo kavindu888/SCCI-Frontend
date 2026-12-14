@@ -31,7 +31,7 @@ export function applicationRecord(p) {
     gender: ind?.gender || '',
     dateOfBirth: ind?.dateOfBirth || '',
     mobile: p.mobile || '',
-    email: p.email || '',
+    email: p.email || '-',
     address: p.address || '',
     district: p.district || '',
     ds: p.dsDivision || primary?.dsDivision || '',

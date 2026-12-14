@@ -216,7 +216,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField form={form} name="mobile" label="Official Mobile / Contact" required />
         <TextField form={form} name="telephone" label="Telephone" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
-        <TextField form={form} name="email" maxLength={200} label="Official Email" type="email" required />
+        <TextField form={form} name="email" maxLength={200} label="Official Email" type="email" />
         <GeoFormFields form={form} />
         <TextField form={form} name="website" maxLength={255} label="Website" placeholder="https://" />
         <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. linkedin.com/company/..." />

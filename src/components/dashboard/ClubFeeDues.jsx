@@ -10,6 +10,15 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 import { DashCard, DashboardEmpty } from './DashboardStates';
 
+// "Fee not charged" for the fee kind that is off; alone when nothing of the club is charged (the Life Members Wing has one fee).
+const offLabels = (c) => {
+  const entranceOff = !c.entranceActive;
+  const yearlyOff = c.code !== 'LifeMember' && !c.yearlyActive;
+  if (entranceOff && (yearlyOff || c.code === 'LifeMember')) return ['Fee not charged'];
+  if (entranceOff) return ['Entrance fee: Fee not charged'];
+  return yearlyOff ? ['Yearly subscription: Fee not charged'] : [];
+};
+
 /**
  * Unpaid and overdue club fees: the same bills as "Unpaid and overdue", club bills only (from the analytics
  * `clubDues`). A club switched off in Settings is not charged any more; its earlier bills stay due.
@@ -26,8 +35,8 @@ export default function ClubFeeDues({ dues }) {
         {clubs.map((c) => (
           <div key={c.code} className="rounded-2xl glass p-4 text-xs space-y-1" data-testid={`club-dues-${c.code}`}>
             <p className="font-bold text-slate-900 dark:text-white">{c.name}</p>
-            {!c.active && <Chip tone="grey">Fee not charged</Chip>}
-            {(c.active || c.members > 0) && (
+            {offLabels(c).map((label) => <span key={label} className="block"><Chip tone="grey">{label}</Chip></span>)}
+            {(c.entranceActive || (c.code !== 'LifeMember' && c.yearlyActive) || c.members > 0) && (
               <p className="text-slate-600 dark:text-slate-300">
                 <span data-testid="club-dues-members" className="font-bold">{c.members}</span> member{c.members === 1 ? '' : 's'} unpaid or overdue
                 <span data-testid="club-dues-total" className="block text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">{formatCurrency(c.total)}</span>

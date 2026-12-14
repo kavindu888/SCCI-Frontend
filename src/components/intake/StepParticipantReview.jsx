@@ -365,7 +365,7 @@ export default function StepParticipantReview({
                     Email Address:
                   </span>
                   <span className="font-semibold text-slate-900 dark:text-white text-xs truncate block">
-                    {participant.email || '—'}
+                    {participant.email || 'Not provided'}
                   </span>
                 </div>
 

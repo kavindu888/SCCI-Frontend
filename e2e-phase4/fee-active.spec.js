@@ -29,7 +29,7 @@ test.beforeAll(async ({ playwright }) => {
 test.afterAll(async () => {
   for (const code of CODES) {
     await setFee(api, code, before[code].entranceFee ?? 0, before[code].yearlyFee ?? 0);
-    await api.put(`/fees/${code}`, { isActive: true });
+    await api.put(`/fees/${code}`, { entranceActive: true, yearlyActive: true });
   }
 });
 
@@ -51,26 +51,31 @@ async function openFees(page) {
   await expect(page.getByTestId('fees-panel')).toBeVisible();
 }
 
-test('FA-1: every row has the switch; switching off saves, is in the history and takes the fees out of Add fee', async ({ page }) => {
+test('FA-1: every row has its switches; switching off saves, is in the history and takes the fees out of Add fee', async ({ page }) => {
   const m = await person('Switch', 'DifferentlyAbledNetwork');
   const errors = await openAs(page, token);
   await openFees(page);
   const panel = page.getByTestId('fees-panel');
-  await expect(panel.getByRole('switch')).toHaveCount(7);
+  await expect(panel.getByRole('switch')).toHaveCount(13); // two per row, one for the Life Members Wing
   await expect(panel).not.toContainText(/Monthly|Quarterly/);
 
   const name = 'Differently-Abled Business Network';
   const row = page.getByTestId('fee-row-DifferentlyAbledNetwork');
-  const toggle = row.getByRole('switch', { name: `Active: ${name}` });
+  const toggle = row.getByRole('switch', { name: `Entrance fee active: ${name}` });
+  const yearly = row.getByRole('switch', { name: `Yearly subscription active: ${name}` });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(row).toContainText('Inactive - not charged');
+  await expect(yearly).toHaveAttribute('aria-checked', 'true');
+  await yearly.click();
+  await expect(yearly).toHaveAttribute('aria-checked', 'false');
+  await expect(row.getByText('Inactive - not charged')).toHaveCount(2);
   await expect(row).toContainText('300');
 
   await page.getByRole('button', { name: 'Change history' }).click();
   const first = page.getByTestId('fee-history-row').first();
   await expect(first).toContainText(name);
-  await expect(first).toContainText('Status Active -> Inactive');
+  await expect(first).toContainText('Yearly subscription: Active -> Inactive');
+  await expect(page.getByTestId('fee-history-row').nth(1)).toContainText('Entrance fee: Active -> Inactive');
   await expect(first).toContainText(/\d{2}\/\d{2}\/\d{4}.*by .+/);
   await page.keyboard.press('Escape');
 
@@ -84,7 +89,8 @@ test('FA-1: every row has the switch; switching off saves, is in the history and
   await openFees(page);
   await page.getByRole('button', { name: `Edit ${name}` }).click();
   const dialog = page.getByTestId('fee-edit-dialog');
-  await dialog.getByRole('checkbox', { name: /Active/ }).check();
+  await dialog.getByRole('checkbox', { name: 'Entrance fee active' }).check();
+  await dialog.getByRole('checkbox', { name: 'Yearly subscription active' }).check();
   await dialog.getByLabel('Reason (optional)').fill('Charged again');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -162,10 +168,10 @@ test('FA-4: the Wings tab shows the club dues of the Unpaid and overdue list; a 
   await expect(list.locator('tbody tr')).toHaveCount(Math.min(5, count));
   await expect(list.locator('tbody tr').first()).toContainText("Women Entrepreneurs' Wing");
 
-  await api.put('/fees/DifferentlyAbledNetwork', { isActive: false });
+  await api.put('/fees/DifferentlyAbledNetwork', { entranceActive: false, yearlyActive: false });
   await page.reload();
   await expect(page.getByTestId('club-dues-DifferentlyAbledNetwork')).toContainText('Fee not charged');
-  await api.put('/fees/DifferentlyAbledNetwork', { isActive: true });
+  await api.put('/fees/DifferentlyAbledNetwork', { entranceActive: true, yearlyActive: true });
 
   await page.reload();
   await list.getByLabel('Filter by club').selectOption('WomensWing');
