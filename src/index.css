@@ -979,10 +979,10 @@ input:-webkit-autofill:active {
   color: transparent;
   text-shadow: none;
 }
-.w3d-white { color: #eef2f8; text-shadow: 1px 1px 0 #a9b3c4, 2px 2px 0 #8f9bb0, 3px 3px 0 #77849b, 4px 4px 0 #5f6d85, 0 9px 14px rgba(0, 0, 0, 0.45); }
-.w3d-blue { color: #a8d3ff; text-shadow: 1px 1px 0 #5b93d8, 2px 2px 0 #4a82c9, 3px 3px 0 #3a6fb6, 4px 4px 0 #2c5ca0, 0 8px 12px rgba(0, 0, 0, 0.45); }
-.w3d-white::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.5) 55%, transparent 64%), linear-gradient(to bottom, #e2eaf6 0%, #b6c4db 50%, #8d9db8 100%); }
-.w3d-blue::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.5) 55%, transparent 64%), linear-gradient(to bottom, #a3cdf8 0%, #6aa8ee 50%, #4384d4 100%); }
+.w3d-white { color: #f4f8fd; text-shadow: 1px 1px 0 #a9b3c4, 2px 2px 0 #8f9bb0, 3px 3px 0 #77849b, 4px 4px 0 #5f6d85, 0 9px 14px rgba(0, 0, 0, 0.45); }
+.w3d-blue { color: #b4d9ff; text-shadow: 1px 1px 0 #5b93d8, 2px 2px 0 #4a82c9, 3px 3px 0 #3a6fb6, 4px 4px 0 #2c5ca0, 0 8px 12px rgba(0, 0, 0, 0.45); }
+.w3d-white::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.5) 55%, transparent 64%), linear-gradient(to bottom, #fbfdff 0%, #e4ecf7 50%, #c3d1e5 100%); }
+.w3d-blue::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.5) 55%, transparent 64%), linear-gradient(to bottom, #c9e4ff 0%, #93c9fb 50%, #66a6ec 100%); }
 .w3d-l1 { font-size: clamp(14px, 2.2vw, 26px); font-weight: 500; }
 .w3d-l2 { font-size: clamp(17px, 4.4vw, 54px); font-weight: 800; }
 .w3d-l3 { font-size: clamp(15px, 2.8vw, 34px); font-weight: 600; }
@@ -1003,7 +1003,7 @@ input:-webkit-autofill:active {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 14%, rgba(255, 255, 255, 0.3) 33%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0.3) 67%, transparent 86%);
+  background: linear-gradient(105deg, transparent 12%, rgba(255, 255, 255, 0.4) 32%, #ffffff 50%, rgba(255, 255, 255, 0.4) 68%, transparent 88%);
   background-size: 520px 100%;
   background-repeat: no-repeat;
   background-position: calc(var(--sx) - var(--lx, 0px) - 520px) 0;
@@ -1014,3 +1014,6 @@ input:-webkit-autofill:active {
 .w3d-group { animation: w3d-sweep 1.3s cubic-bezier(0.4, 0, 0.3, 1) var(--shine-d, 1.4s) both; }
 @keyframes w3d-sweep { from { --sx: 0px; } to { --sx: var(--sweep-end, 1300px); } }
 @media (prefers-reduced-motion: reduce) { .w3d-group { animation: none; } }
+
+/* Welcome logo: brighter than on the card (it sits on the dimmed, blurred picture) */
+.login-welcome-logo .login-logo3d { filter: brightness(1.18) saturate(1.12) drop-shadow(0 -1px 0 rgba(150, 195, 255, 0.4)) drop-shadow(0 6px 7px rgba(0, 0, 0, 0.38)); }

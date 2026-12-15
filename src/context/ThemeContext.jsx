@@ -1,4 +1,5 @@
 import React, { createContext, useEffect, useState } from 'react';
+import { readInitialTheme } from '@/lib/theme';
 
 export const ThemeContext = createContext({
   theme: 'dark',
@@ -8,14 +9,8 @@ export const ThemeContext = createContext({
 });
 
 export function ThemeProvider({ children }) {
-  // P7a-1: the choice persists across sessions (localStorage). Dark is the default for a first visit.
-  const [theme, setThemeState] = useState(() => {
-    try {
-      return localStorage.getItem('scci_theme') === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  // P7a-1: the choice persists across sessions (localStorage). Light is the default for a first visit.
+  const [theme, setThemeState] = useState(readInitialTheme);
 
   useEffect(() => {
     const root = document.documentElement;

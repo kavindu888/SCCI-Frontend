@@ -131,6 +131,8 @@ test('intake, submit, pending and resubmit at each of the three stages, Board ap
 });
 
 test('Board pending: the Board approves without a resubmission, from the Applications tab; light theme and phone width', async ({ page }) => {
+  // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
+  await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const { appId, participantId } = await draftApplication(api, { name: `Direct Co ${stamp()}` });
   await api.post(`/membership-applications/${appId}/submit`, {});
   await screen(api, appId);

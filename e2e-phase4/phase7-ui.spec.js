@@ -13,6 +13,8 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 test('P7a-1: theme tokens, fonts, glass panels; the theme choice persists after a reload', async ({ page }) => {
+  // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
+  await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const errors = await openAs(page, token);
   await page.goto('/');
   const html = page.locator('html');
@@ -47,6 +49,8 @@ test('P7a-1: theme tokens, fonts, glass panels; the theme choice persists after 
 test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, collapse toggle), header buttons, favicon', async ({
   page,
 }) => {
+  // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
+  await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const [activeList, inactiveList] = await Promise.all([
     api.get('/participants?page=1&pageSize=1&status=active'),
     api.get('/participants?page=1&pageSize=1&status=inactive'),
@@ -98,6 +102,8 @@ test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, co
 test('P7a-3: Dashboard shell: hero, header actions, folder tabs (colours, icon tiles, active joins the panel, edge arrows)', async ({
   page,
 }) => {
+  // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
+  await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const errors = await openAs(page, token);
   await page.goto('/');
   const hero = page.getByTestId('dashboard-hero');
@@ -211,7 +217,7 @@ test('P7a-4: Overview: KPI cards, charts with tooltip / crosshair / click-to-fil
 test('P7a-5: Dashboard tabs 2 to 5 render their sections in dark and light (content + console errors)', async ({ page }) => {
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/?tab=sectors');
     await expect(page.locator('html')).toHaveClass(new RegExp(theme));
 
@@ -244,6 +250,8 @@ test('P7a-5: Dashboard tabs 2 to 5 render their sections in dark and light (cont
 test('P7a-6: New Intake: mode switch, 3 forms, 5 steps, right column (eligibility + override, fees, next), request number', async ({
   page,
 }) => {
+  // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
+  await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const errors = await openAs(page, token);
   await page.goto('/intake/new');
 
@@ -304,7 +312,7 @@ test('P7a-6: New Intake: mode switch, 3 forms, 5 steps, right column (eligibilit
 test('P7a-7: Dashboard and New Intake in light and dark (content + console errors)', async ({ page }) => {
   const errors = await openAs(page, token);
   for (const theme of ['light', 'dark']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(new RegExp(theme));
     await expect(page.getByTestId('dashboard-hero')).toContainText('Welcome');

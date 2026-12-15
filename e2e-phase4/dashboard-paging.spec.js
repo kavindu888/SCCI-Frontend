@@ -188,7 +188,7 @@ test('Empty lists show their messages and no pager', async ({ page }) => {
 for (const theme of ['dark', 'light']) {
   test(`Pagers fit a phone screen (${theme})`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     const errors = await openAs(page, token);
     await longFeeLists(page, { unpaid: 200, ending: 8 });
     await page.goto('/');

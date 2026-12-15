@@ -211,3 +211,20 @@ test.describe('phones and tablets', () => {
     await ctx.close();
   });
 });
+
+test('the app default is light (the dashboard opens white) and the theme button switches to dark and keeps it', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  // An old saved choice from before the default was set, present on the very first load only.
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('scci_theme', 'dark'); } });
+  const page = await ctx.newPage();
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveClass(/light/);
+  await fillAndSubmit(page);
+  await page.waitForURL((u) => !u.pathname.includes('login'), { timeout: 15_000 });
+  await expect(page.locator('html')).toHaveClass(/light/);
+  await page.getByTestId('theme-toggle').click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await ctx.close();
+});

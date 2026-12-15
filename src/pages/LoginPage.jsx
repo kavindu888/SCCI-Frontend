@@ -61,7 +61,7 @@ export default function LoginPage({ onLogin, setToken }) {
 
   // P7b-5: the login page follows the saved light / dark theme (ThemeProvider sets the html class).
   // The login page always uses the dark look; the light / dark choice applies to the Dashboard and the pages inside only.
-  const { setTheme } = useContext(ThemeContext);
+  useContext(ThemeContext);
   const isDark = true;
   const ink = isDark ? 'text-white' : 'text-[#0F1B3D]';
   const softShadow = isDark ? { textShadow: '0 1px 3px rgba(0,0,0,0.85)' } : undefined;
@@ -144,8 +144,6 @@ export default function LoginPage({ onLogin, setToken }) {
   const runSignedInSequence = (token) => {
     const user = decodeUser(token);
     pendingLogin.current = { token, user };
-    // Every sign-in opens the dashboard in the dark theme (as in the approved video); the theme button still switches to light.
-    setTheme('dark');
     mouseX.set(0);
     mouseY.set(0);
     // The dashboard's first data loads while the sequence plays (best effort; the dashboard asks again if it fails).

@@ -203,7 +203,7 @@ for (const theme of THEMES) {
       page.on('console', (m) => { if (m.type() === 'error') problems.push(`[${current}] console error: ${m.text().slice(0, 200)}`); });
       page.on('pageerror', (e) => problems.push(`[${current}] page error: ${String(e).slice(0, 200)}`));
       page.on('dialog', async (d) => { problems.push(`[${current}] NATIVE DIALOG (${d.type()}): ${d.message().slice(0, 100)}`); await d.dismiss(); });
-      await page.addInitScript(([t, tk]) => { localStorage.setItem('scci_theme', t); localStorage.setItem('scci_membership_token', tk); }, [theme, token]);
+      await page.addInitScript(([t, tk]) => { (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')); localStorage.setItem('scci_membership_token', tk); }, [theme, token]);
 
       const list = screens();
       // The sign-in page needs no token.
@@ -233,7 +233,7 @@ for (const theme of THEMES) {
       current = 'login';
       const ctx = await page.context().browser().newContext({ viewport: { width: vp.width, height: vp.height } });
       const out = await ctx.newPage();
-      await out.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+      await out.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
       out.on('console', (m) => { if (m.type() === 'error' && !/401/.test(m.text())) problems.push(`[login] console error: ${m.text().slice(0, 200)}`); });
       out.on('dialog', async (d) => { problems.push('[login] NATIVE DIALOG'); await d.dismiss(); });
       await out.goto('/login');

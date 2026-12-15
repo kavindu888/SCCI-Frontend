@@ -185,7 +185,7 @@ test('FA-4: the Wings tab shows the club dues of the Unpaid and overdue list; a 
 for (const theme of ['light', 'dark']) {
   test(`FA-5: Fee Matrix and Wings tab at 390 px, ${theme}: no overflow`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     const errors = await openAs(page, token);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await openFees(page);

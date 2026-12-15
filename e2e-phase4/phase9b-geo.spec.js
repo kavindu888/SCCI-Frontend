@@ -142,7 +142,7 @@ test('P9b: Existing-member entry uses the same dropdowns (default Ratnapura, ano
 test('P9b: the dropdown looks right and works by keyboard in light and dark', async ({ page }) => {
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/intake/new');
     await trigger(page, 'district').focus();
     await page.keyboard.press('ArrowDown');

@@ -162,7 +162,7 @@ test('FIX-12: Admin profile shows no made-up contact: empty values say "Not conf
 for (const theme of ['light', 'dark']) {
   test(`FIX-12: every Admin Settings screen opens in ${theme} with no console error, no made-up contact and no broken value`, async ({ page }) => {
     const errors = await openAs(page, token);
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     for (const tab of ['profile', 'security', 'metadata', 'signatories', 'fees', 'scale', 'policy', 'users']) {
       await page.goto('/admin/settings');
       await page.getByTestId(`admin-tab-${tab}`).click();

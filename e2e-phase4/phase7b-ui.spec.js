@@ -21,7 +21,7 @@ test('P7b-1: Applications: header from the sidebar, quick registration, toolbar,
   const draft = await draftApplication(api, { name: `P7b Row ${Date.now().toString().slice(-6)}` });
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/participants');
     await expect(page.getByRole('heading', { name: 'Active Accounts' })).toBeVisible();
     for (const b of ['Register General Member', 'Register Corporate', 'Register Association']) {
@@ -61,7 +61,7 @@ test('P7b-2: participant detail: header numbers, tabs and actions kept, timeline
   const members = await api.get('/participants?page=1&pageSize=1&memberStatus=Member');
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto(`/participants/${draft.participantId}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(applicant.displayName);
     await expect(page.getByTestId('header-number')).toContainText(`Request No. ${applicant.scciCode}`);
@@ -105,7 +105,7 @@ test('P7b-2b: Phase 6b screens: membership details + edit with reason, change hi
   });
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto(`/participants/${p.id}`);
     await expect(page.getByTestId('header-number')).toContainText(`Member No. ${saved.membershipNo}`);
     await expect(page.getByTestId('header-old-number')).toContainText('P7B-OLD');
@@ -140,6 +140,8 @@ const ADMIN_TABS = [
 ];
 
 test('P7b-3: Admin Settings shell: hero, 8 folder tabs (colours, icon tiles, edge arrows)', async ({ page }) => {
+  // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
+  await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const errors = await openAs(page, token);
   await page.goto('/admin/settings');
   const hero = page.getByTestId('admin-hero');
@@ -178,7 +180,7 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
     users: /User/,
   };
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/admin/settings');
     for (const [id] of ADMIN_TABS) {
       await page.getByTestId(`admin-tab-${id}`).click();
@@ -208,7 +210,7 @@ test('P7b-5: login page, dialogs, toasts, empty + error states in the brand styl
     const page = await ctx.newPage();
     const errors = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/login');
     await expect(page.getByTestId('login-card')).toBeVisible();
     await expect(page.locator('html')).toHaveClass(new RegExp(theme));
@@ -238,7 +240,7 @@ test('P7b-5: login page, dialogs, toasts, empty + error states in the brand styl
 test('P7b-5: shared dialog and toast styles in the app shell', async ({ page }) => {
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/participants');
     await expect(page.getByRole('heading', { name: 'Active Accounts' })).toBeVisible();
     // Empty state on a search with no results.
@@ -270,7 +272,7 @@ test('P7b-6: walkthrough in light and dark: Dashboard, New Intake, Applications,
   const draft = await draftApplication(api, { complete: false });
   const errors = await openAs(page, token);
   for (const theme of ['dark', 'light']) {
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(new RegExp(theme));
     await expect(page.getByTestId('dashboard-hero')).toContainText('Welcome');

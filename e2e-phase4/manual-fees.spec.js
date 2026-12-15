@@ -227,7 +227,7 @@ for (const theme of ['light', 'dark']) {
   test(`MF-6: Add fee and Renewals overdue at 390 px, ${theme}: no overflow`, async ({ page }) => {
     const m = await approved(`Manual Narrow ${theme} ${stamp()}`);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript((t) => localStorage.setItem('scci_theme', t), theme);
+    await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);
     const errors = await openAs(page, token);
     const fits = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await page.goto(`/participants/${m.participantId}?tab=billing&addFee=1`);
