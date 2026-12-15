@@ -3,10 +3,10 @@
 const SRC = '/brand/scci-logo-short.png?v=1';
 const ASPECT = 607 / 275;
 
-export default function ScciLogo3D({ alt, width = 170, className = '', style, ...rest }) {
+export default function ScciLogo3D({ alt, width = 170, className = '', shine = false, style, ...rest }) {
   return (
     <span
-      className={`login-logo3d ${className}`}
+      className={`login-logo3d ${shine ? 'login-logo-shine' : ''} ${className}`}
       style={{ width, aspectRatio: String(ASPECT), '--logo-url': `url(${SRC})`, ...style }}
       {...rest}
     >

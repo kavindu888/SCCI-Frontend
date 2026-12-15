@@ -78,7 +78,7 @@ export default function LoginBackground({ blurred = false, variant = 'card', ...
         // Darker on the left so the headline reads on every scene; a light overall shade keeps the card legible on the right.
         <div
           data-testid="login-scrim"
-          className="absolute inset-0 bg-[linear-gradient(rgba(8,12,24,0.42),rgba(8,12,24,0.42))] lg:bg-[linear-gradient(90deg,rgba(8,12,24,0.74)_0%,rgba(8,12,24,0.56)_32%,rgba(8,12,24,0.2)_62%,rgba(8,12,24,0.06)_100%)]"
+          className="absolute inset-0 bg-[linear-gradient(rgba(8,12,24,0.32),rgba(8,12,24,0.32))] lg:bg-[linear-gradient(90deg,rgba(8,12,24,0.6)_0%,rgba(8,12,24,0.42)_32%,rgba(8,12,24,0.1)_62%,rgba(8,12,24,0.02)_100%)]"
         />
       ) : (
         // Soft shade behind the card only, so its white text reads over the bright scenes and the edges stay bright.

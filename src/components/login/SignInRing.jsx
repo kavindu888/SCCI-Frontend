@@ -32,15 +32,15 @@ export default function SignInRing() {
       data-testid="signin-ring"
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: [0, 1, 1, 0], scale: [0.8, 1, 1, 1] }}
-      transition={{ duration: 1.65, times: [0, 0.15, 0.85, 1], ease: 'easeOut' }}
+      transition={{ duration: 1.05, times: [0, 0.18, 0.82, 1], ease: 'easeOut' }}
       className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center"
     >
-      <div className="relative flex items-center justify-center w-56 h-56 scale-[0.82]">
+      <div className="relative flex items-center justify-center w-56 h-56 scale-[1.05]">
         {/* Outer ring track */}
-        <div className="absolute inset-0 rounded-full border-[1.5px] border-[#1BA3C6]/55 shadow-[0_0_16px_rgba(27,163,198,0.3)] animate-chamber-spin-cw" style={{ animationDuration: '1.6s' }} />
+        <div className="absolute inset-0 rounded-full border-[1.5px] border-[#1BA3C6]/55 shadow-[0_0_16px_rgba(27,163,198,0.3)] animate-chamber-spin-cw" style={{ animationDuration: '0.9s' }} />
 
         {/* 12 rollers along the perimeter */}
-        <div className="absolute inset-0 rounded-full animate-chamber-spin-cw" style={{ animationDuration: '1.6s' }}>
+        <div className="absolute inset-0 rounded-full animate-chamber-spin-cw" style={{ animationDuration: '0.9s' }}>
           {Array.from({ length: 12 }).map((_, idx) => {
             const angle = (idx * 360) / 12;
             return (
@@ -54,7 +54,7 @@ export default function SignInRing() {
         </div>
 
         {/* Counter-spinning circles and spokes (the middle ball is drawn separately below) */}
-        <svg width="170" height="170" viewBox="0 0 100 100" className="animate-chamber-spin-ccw drop-shadow-[0_0_6px_rgba(27,163,198,0.5)]" style={{ animationDuration: '2.4s' }}>
+        <svg width="170" height="170" viewBox="0 0 100 100" className="animate-chamber-spin-ccw drop-shadow-[0_0_6px_rgba(27,163,198,0.5)]" style={{ animationDuration: '1.3s' }}>
           <circle cx="50" cy="50" r="42" fill="none" stroke="#1BA3C6" strokeWidth="2.5" strokeDasharray="6 3" opacity="0.85" />
           <circle cx="50" cy="50" r="32" fill="none" stroke="#2563EB" strokeWidth="2" strokeDasharray="4 4" />
           <line x1="50" y1="8" x2="50" y2="92" stroke="#1BA3C6" strokeWidth="1.5" strokeOpacity="0.7" />
@@ -65,7 +65,7 @@ export default function SignInRing() {
         </svg>
 
         {/* Inner fast arc */}
-        <div className="absolute inset-8 rounded-full border-t-2 border-r-2 border-[#b8ecff]/90 animate-chamber-spin-cw shadow-[0_0_8px_rgba(150,225,255,0.45)]" style={{ animationDuration: '1.1s' }} />
+        <div className="absolute inset-8 rounded-full border-t-2 border-r-2 border-[#b8ecff]/90 animate-chamber-spin-cw shadow-[0_0_8px_rgba(150,225,255,0.45)]" style={{ animationDuration: '0.6s' }} />
 
         <Ball3D />
       </div>

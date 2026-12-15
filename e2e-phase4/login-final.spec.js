@@ -37,7 +37,7 @@ test.describe('idle page, desktop', () => {
     const hb = await head.boundingBox();
     expect(hb.x / vw).toBeGreaterThan(0.05);
     expect(hb.x / vw).toBeLessThan(0.09);
-    expect(hb.width).toBeLessThanOrEqual(562);
+    expect(hb.width).toBeLessThanOrEqual(702);
 
     // Idle: none of the sci-fi decorations (orbit ring, satellite dots, corner brackets).
     await expect(page.locator('[class*="animate-chamber"]')).toHaveCount(0);

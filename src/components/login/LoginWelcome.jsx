@@ -15,7 +15,7 @@ export default function LoginWelcome({ settled = false, alt = 'SCCI' }) {
   return (
     <div data-testid="login-welcome" className="flex flex-col items-center text-center px-4 w-full">
       <div className={settled ? '' : 'login-welcome-logo'}>
-        <ScciLogo3D alt={alt} width="clamp(190px, 26vw, 300px)" />
+        <ScciLogo3D alt={alt} width="clamp(190px, 26vw, 300px)" shine={!settled} style={{ '--shine-d': `${WELCOME_SHINE_AT}s` }} />
       </div>
       <div className="mt-8 sm:mt-10 flex flex-col items-center gap-1.5">
         {LINES.map((l) => (

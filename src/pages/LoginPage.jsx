@@ -24,9 +24,9 @@ const TOKEN_LOGIN_ENABLED = import.meta.env.VITE_ENABLE_TOKEN_LOGIN === 'true';
 
 // Sign-in sequence timings (ms after "Verified" appears). The whole thing is about 4.8 s.
 const T_LEAVE = 300; // card + headline fade out, background blurs
-const T_RING = 800; // the ring appears in the centre
-const T_WELCOME = 2350; // ring has faded; the welcome flies in
-const T_FINISH = 4800; // welcome has landed and shone: cross-fade to the dashboard
+const T_RING = 700; // the ring appears in the centre
+const T_WELCOME = 1750; // ring has faded; the welcome flies in
+const T_FINISH = 4200; // welcome has landed and shone: cross-fade to the dashboard
 const T_REDUCED_WELCOME = 1000; // reduced motion: the welcome stays about 1 s, without motion
 
 // Frame of the (blurred) background, so the dashboard cross-fade starts from exactly what is on screen.
@@ -247,19 +247,27 @@ export default function LoginPage({ onLogin, setToken }) {
       <div className="relative z-[2] min-h-screen w-full flex flex-col items-center justify-center gap-6 px-4 py-8 lg:block lg:p-0">
 
         {/* 2. Left headline (desktop); a smaller one above the card on tablets; hidden on phones */}
-        <div className="hidden sm:block w-full max-w-[560px] lg:absolute lg:inset-y-0 lg:left-[7%] lg:flex lg:items-center lg:w-auto">
+        <div className="hidden sm:block w-full max-w-[700px] lg:absolute lg:inset-y-0 lg:left-[7%] lg:flex lg:items-center lg:w-auto">
           <div className="login-leave w-full text-center lg:text-left" data-leaving={leaving} data-testid="login-headline">
-            <p className="login-in-label text-[11px] sm:text-xs lg:text-[13px] font-semibold uppercase tracking-[0.2em] text-[#8fd9c0] leading-relaxed">
-              Sabaragamuwa Chamber of<br />Commerce &amp; Industry
+            <p className="login-in-label flex items-center justify-center lg:justify-start gap-3 text-[11px] sm:text-xs lg:text-[13px] font-medium uppercase tracking-[0.05em] text-[#a5e3cf]">
+              <span aria-hidden="true" className="hidden sm:block h-[2px] w-10 rounded-full bg-[#3DD17F]" />
+              <span>Sabaragamuwa Chamber of Commerce &amp; Industry</span>
             </p>
-            <h2 className="mt-4 font-extrabold text-white leading-[1.08] tracking-tight text-[clamp(1.9rem,3.8vw,4.4rem)]" style={{ textShadow: '0 2px 14px rgba(0,0,0,0.45)' }}>
-              <span className="login-in-h1 block">Connecting the</span>
-              <span className="login-in-h2 block">businesses of</span>
-              <span className="login-in-h3 block text-[#6FB8F2]">Sabaragamuwa</span>
+            <h2 className="mt-5 leading-[1.05] tracking-tight text-white" style={{ textShadow: '0 2px 16px rgba(0,0,0,0.45)' }}>
+              <span className="login-in-h1 block font-light text-[#e6eef8] text-[clamp(1.9rem,4.3vw,4rem)]">Connecting the</span>
+              <span className="login-in-h2 block font-bold text-[clamp(1.9rem,4.1vw,3.8rem)]">businesses of</span>
+              <span
+                className="login-in-h3 block font-extrabold text-[clamp(2.4rem,5.6vw,5.4rem)] leading-[1.1] bg-gradient-to-r from-[#62B4FF] via-[#43D3CC] to-[#38E08C] bg-clip-text text-transparent"
+                style={{ filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.4))' }}
+              >
+                Sabaragamuwa
+              </span>
             </h2>
-            <span className="login-in-rule mt-6 block h-[3px] w-24 rounded-full bg-[#2FA84F] mx-auto lg:mx-0" />
-            <p className="login-in-tag mt-4 text-[11px] sm:text-xs font-medium uppercase tracking-[0.18em] text-slate-200/90">
-              Connect <span className="mx-1.5 opacity-60">|</span> Support <span className="mx-1.5 opacity-60">|</span> Grow
+            <span className="login-in-rule mt-7 block h-[4px] w-[min(260px,60%)] rounded-full bg-gradient-to-r from-[#62B4FF] to-[#38E08C] mx-auto lg:mx-0" />
+            <p className="login-in-tag mt-5 flex items-center justify-center lg:justify-start gap-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
+              <span>Connect</span><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#3DD17F]" />
+              <span>Support</span><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#3DD17F]" />
+              <span>Grow</span>
             </p>
           </div>
         </div>
