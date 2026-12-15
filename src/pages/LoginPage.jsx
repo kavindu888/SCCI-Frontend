@@ -61,7 +61,7 @@ export default function LoginPage({ onLogin, setToken }) {
 
   // P7b-5: the login page follows the saved light / dark theme (ThemeProvider sets the html class).
   // The login page always uses the dark look; the light / dark choice applies to the Dashboard and the pages inside only.
-  useContext(ThemeContext);
+  const { setTheme } = useContext(ThemeContext);
   const isDark = true;
   const ink = isDark ? 'text-white' : 'text-[#0F1B3D]';
   const softShadow = isDark ? { textShadow: '0 1px 3px rgba(0,0,0,0.85)' } : undefined;
@@ -144,6 +144,8 @@ export default function LoginPage({ onLogin, setToken }) {
   const runSignedInSequence = (token) => {
     const user = decodeUser(token);
     pendingLogin.current = { token, user };
+    // Every sign-in opens the dashboard in the dark theme (as in the approved video); the theme button still switches to light.
+    setTheme('dark');
     mouseX.set(0);
     mouseY.set(0);
     // The dashboard's first data loads while the sequence plays (best effort; the dashboard asks again if it fails).
@@ -257,7 +259,7 @@ export default function LoginPage({ onLogin, setToken }) {
               <span className="login-in-h1 block font-light text-[#e6eef8] text-[clamp(1.9rem,4.3vw,4rem)]">Connecting the</span>
               <span className="login-in-h2 block font-bold text-[clamp(1.9rem,4.1vw,3.8rem)]">businesses of</span>
               <span
-                className="login-in-h3 block font-extrabold text-[clamp(2.4rem,5.6vw,5.4rem)] leading-[1.1] bg-gradient-to-r from-[#62B4FF] via-[#43D3CC] to-[#38E08C] bg-clip-text text-transparent"
+                className="login-in-h3 block font-extrabold text-[clamp(2.4rem,5.6vw,5.4rem)] leading-[1.2] pb-[0.12em] bg-gradient-to-r from-[#62B4FF] via-[#43D3CC] to-[#38E08C] bg-clip-text text-transparent"
                 style={{ filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.4))' }}
               >
                 Sabaragamuwa
