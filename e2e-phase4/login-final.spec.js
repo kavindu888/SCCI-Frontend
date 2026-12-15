@@ -47,7 +47,7 @@ test.describe('idle page, desktop', () => {
     // Short logo: the S mark + SCCI only.
     const logo = card.locator('img').first();
     await expect(logo).toHaveAttribute('src', /scci-logo-short\.png/);
-    expect(await logo.evaluate((i) => i.naturalWidth / i.naturalHeight)).toBeCloseTo(607 / 275, 1);
+    expect(await logo.evaluate((i) => i.naturalWidth / i.naturalHeight)).toBeCloseTo(1231 / 568, 1);
 
     // Background: the original MP4, poster, rate 0.75.
     const video = page.getByTestId('login-video-layer').locator('video');
