@@ -31,7 +31,7 @@ test.describe('idle page, desktop', () => {
     await expect(head).toContainText('Sabaragamuwa Chamber of', { ignoreCase: true });
     await expect(head).toContainText('Commerce & Industry', { ignoreCase: true });
     await expect(head).toContainText('Connecting the');
-    await expect(head).toContainText('businesses of');
+    await expect(head).toContainText('Businesses of');
     await expect(head).toContainText('Sabaragamuwa');
     await expect(head).toContainText('Connect', { ignoreCase: true });
     const hb = await head.boundingBox();

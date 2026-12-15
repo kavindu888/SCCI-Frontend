@@ -257,7 +257,7 @@ export default function LoginPage({ onLogin, setToken }) {
             </p>
             <h2 className="mt-5 leading-[1.05] tracking-tight text-white" style={{ textShadow: '0 2px 16px rgba(0,0,0,0.45)' }}>
               <span className="login-in-h1 block font-light text-[#e6eef8] text-[clamp(1.9rem,4.3vw,4rem)]">Connecting the</span>
-              <span className="login-in-h2 block font-bold text-[clamp(1.9rem,4.1vw,3.8rem)]">businesses of</span>
+              <span className="login-in-h2 block font-bold text-[clamp(1.9rem,4.1vw,3.8rem)]">Businesses of</span>
               <span
                 className="login-in-h3 block font-extrabold text-[clamp(2.4rem,5.6vw,5.4rem)] leading-[1.2] pb-[0.12em] bg-gradient-to-r from-[#62B4FF] via-[#43D3CC] to-[#38E08C] bg-clip-text text-transparent"
                 style={{ filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.4))' }}
