@@ -22,8 +22,18 @@ export default function LoginWelcome({ settled = false, alt = 'SCCI' }) {
     if (!root || settled) return;
     const pieces = [...root.querySelectorAll('[data-sweep]')];
     const widest = Math.max(...pieces.map((el) => el.offsetWidth));
-    pieces.forEach((el) => el.style.setProperty('--lx', `${(widest - el.offsetWidth) / 2}px`));
-    root.style.setProperty('--sweep-end', `${widest + SHINE_BAND_PX}px`);
+    // Layout position (ignores the fly-in transforms): the band leans 15deg, so a piece lower than the logo's middle is reached later.
+    const pageY = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+    const mid = (el) => pageY(el) + el.offsetHeight / 2;
+    const logoMid = mid(pieces[0]);
+    let maxLean = 0;
+    pieces.forEach((el) => {
+      const lean = Math.tan((15 * Math.PI) / 180) * (mid(el) - logoMid);
+      maxLean = Math.max(maxLean, lean);
+      el.style.setProperty('--lx', `${(widest - el.offsetWidth) / 2}px`);
+      el.style.setProperty('--ly', `${lean}px`);
+    });
+    root.style.setProperty('--sweep-end', `${widest + SHINE_BAND_PX + maxLean}px`);
   }, [settled]);
 
   return (
@@ -44,7 +54,7 @@ export default function LoginWelcome({ settled = false, alt = 'SCCI' }) {
           </span>
         ))}
       </div>
-      <span className={`mt-5 block h-[3px] w-24 rounded-full bg-[#2FA84F] ${settled ? '' : 'login-welcome-rule'}`} />
+      <span className={`mt-5 block h-1 w-[140px] rounded-full bg-gradient-to-r from-[#2878F0] to-[#28C850] ${settled ? '' : 'login-welcome-rule'}`} />
     </div>
   );
 }

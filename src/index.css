@@ -979,13 +979,18 @@ input:-webkit-autofill:active {
   color: transparent;
   text-shadow: none;
 }
-.w3d-white { color: #f4f8fd; text-shadow: 1px 1px 0 #a9b3c4, 2px 2px 0 #8f9bb0, 3px 3px 0 #77849b, 4px 4px 0 #5f6d85, 0 9px 14px rgba(0, 0, 0, 0.45); }
-.w3d-blue { color: #b4d9ff; text-shadow: 1px 1px 0 #5b93d8, 2px 2px 0 #4a82c9, 3px 3px 0 #3a6fb6, 4px 4px 0 #2c5ca0, 0 8px 12px rgba(0, 0, 0, 0.45); }
-.w3d-white::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.5) 55%, transparent 64%), linear-gradient(to bottom, #fbfdff 0%, #e4ecf7 50%, #c3d1e5 100%); }
-.w3d-blue::after { background-image: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.5) 55%, transparent 64%), linear-gradient(to bottom, #c9e4ff 0%, #93c9fb 50%, #66a6ec 100%); }
-.w3d-l1 { font-size: clamp(14px, 2.2vw, 26px); font-weight: 500; }
+/* Same light band as on the logo (.login-logo-shine::before), shifted along its 15deg lean by --ly so it is one continuous sweep. */
+.w3d-white, .w3d-blue {
+  text-shadow: 0 -1px 0 rgba(255, 255, 255, 0.75), 1px 1px 0 #1b3a75, 2px 2px 0 #173368, 3px 3px 0 #142d5f, 4px 4px 0 #122a5f, 5px 5px 0 #0f2352, 3px 9px 9px rgba(2, 8, 28, 0.6);
+}
+.w3d-white { color: #e3ecf7; }
+.w3d-blue { color: #3f86ea; }
+.w3d::after { background-position: calc(var(--sx) - var(--lx, 0px) - var(--ly, 0px) - 520px) 0, 0 0; }
+.w3d-white::after { background-image: linear-gradient(105deg, transparent 12%, rgba(255, 255, 255, 0.4) 32%, #ffffff 50%, rgba(255, 255, 255, 0.4) 68%, transparent 88%), linear-gradient(to bottom, #ffffff 0%, #c8daee 50%, #b9d0ea 100%); }
+.w3d-blue::after { background-image: linear-gradient(105deg, transparent 12%, rgba(255, 255, 255, 0.4) 32%, #ffffff 50%, rgba(255, 255, 255, 0.4) 68%, transparent 88%), linear-gradient(to bottom, #6eafff 0%, #1e5fd7 100%); }
+.w3d-l1 { font-size: clamp(18px, 3.2vw, 30px); font-weight: 600; }
 .w3d-l2 { font-size: clamp(17px, 4.4vw, 54px); font-weight: 800; }
-.w3d-l3 { font-size: clamp(15px, 2.8vw, 34px); font-weight: 600; }
+.w3d-l3 { font-size: clamp(20px, 3.4vw, 40px); font-weight: 700; }
 .w3d:not(.w3d-settled) { animation: w3d-fly 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) backwards; }
 @keyframes w3d-fly { from { opacity: 0; transform: scale(1.25); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
 .w3d-settled::after { animation: none; }
