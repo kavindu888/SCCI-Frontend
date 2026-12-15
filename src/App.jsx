@@ -13,6 +13,7 @@ import { RequirePermission } from '@/components/layout/ProtectedRoute';
 import { RequireModule } from '@/components/layout/RequireModule';
 import { PERMISSIONS as P } from '@/lib/permissions';
 import LoginPage from '@/pages/LoginPage';
+import LoginHandoffVeil from '@/components/login/LoginHandoffVeil';
 import ChangePasswordPage from '@/pages/ChangePasswordPage';
 import DashboardPage from '@/pages/DashboardPage';
 import ParticipantSearchPage from '@/pages/ParticipantSearchPage';
@@ -66,6 +67,7 @@ export default function App() {
         <BrowserRouter>
           <AuthBridge />
           <AppDialogHost />
+          <LoginHandoffVeil />
           <Toaster
             position="top-right"
             toastOptions={{

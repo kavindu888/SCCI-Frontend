@@ -916,3 +916,85 @@ input:-webkit-autofill:active {
     display: table-header-group;
   }
 }
+
+/* ───────── Login page: entrance, sign-in sequence, 3D logo, 3D welcome words ───────── */
+@keyframes login-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes login-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes login-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes login-slide-in { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+.login-in-overlay { animation: login-fade 0.6s ease-out backwards; }
+.login-in-label { animation: login-rise 0.6s ease-out 0.2s backwards; }
+.login-in-h1 { animation: login-rise 0.6s ease-out 0.4s backwards; }
+.login-in-h2 { animation: login-rise 0.6s ease-out 0.55s backwards; }
+.login-in-h3 { animation: login-rise 0.6s ease-out 0.7s backwards; }
+.login-in-rule { transform-origin: left center; animation: login-draw 0.45s ease-out 0.9s backwards; }
+.login-in-tag { animation: login-fade 0.6s ease-out 1.35s backwards; }
+.login-in-card { animation: login-slide-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards; }
+@media (max-width: 1023px) {
+  .login-in-card { animation-name: login-rise; }
+}
+
+/* Sign-in sequence: card and headline fade out, the card scales to 0.97 (it does not shrink into the ring). */
+.login-leave { transition: opacity 0.45s ease, transform 0.45s ease; }
+.login-leave[data-leaving='true'] { opacity: 0; transform: scale(0.97); pointer-events: none; }
+.login-bg-blur { transition: filter 0.7s ease, transform 0.7s ease; }
+.login-bg-blur[data-blurred='true'] { filter: blur(18px) brightness(0.6); transform: scale(1.08); }
+
+/* Short 3D logo: light top-to-bottom shade over the artwork, soft top edge, drop shadow underneath. */
+.login-logo3d {
+  position: relative;
+  display: inline-block;
+  filter: drop-shadow(0 -1px 0 rgba(150, 195, 255, 0.4)) drop-shadow(0 6px 7px rgba(0, 0, 0, 0.38));
+}
+.login-logo3d > img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.login-logo3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 20, 0.16) 100%);
+  -webkit-mask: var(--logo-url) center / 100% 100% no-repeat;
+  mask: var(--logo-url) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Welcome */
+@keyframes login-logo-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+.login-welcome-logo { animation: login-logo-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.login-welcome-rule { transform-origin: center; animation: login-draw 0.5s ease-out 1.0s backwards; }
+
+/* 3D words: thickness from stacked shadows on the base text; the gradient letters (and the shine) sit on top. */
+.w3d { position: relative; display: inline-block; white-space: nowrap; line-height: 1.12; letter-spacing: -0.005em; }
+.w3d::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 260% 100%;
+  background-position: 0 0, 0% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+  animation: w3d-shine 0.9s ease-in-out var(--shine-d, 1.45s) both;
+}
+.w3d-white { color: #eef2f8; text-shadow: 1px 1px 0 #a9b3c4, 2px 2px 0 #8f9bb0, 3px 3px 0 #77849b, 4px 4px 0 #5f6d85, 0 9px 14px rgba(0, 0, 0, 0.45); }
+.w3d-blue { color: #a8d3ff; text-shadow: 1px 1px 0 #5b93d8, 2px 2px 0 #4a82c9, 3px 3px 0 #3a6fb6, 4px 4px 0 #2c5ca0, 0 8px 12px rgba(0, 0, 0, 0.45); }
+.w3d-white::after { background-image: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.95) 50%, transparent 58%), linear-gradient(to bottom, #ffffff 0%, #f0f4fa 45%, #c3cddd 100%); }
+.w3d-blue::after { background-image: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%), linear-gradient(to bottom, #c9e6ff 0%, #8ec4fb 50%, #5c9fe8 100%); }
+.w3d-l1 { font-size: clamp(14px, 2.2vw, 26px); font-weight: 500; }
+.w3d-l2 { font-size: clamp(17px, 4.4vw, 54px); font-weight: 800; }
+.w3d-l3 { font-size: clamp(15px, 2.8vw, 34px); font-weight: 600; }
+.w3d:not(.w3d-settled) { animation: w3d-fly 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) backwards; }
+@keyframes w3d-fly { from { opacity: 0; transform: scale(1.25); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes w3d-shine { from { background-position: 0 0, 100% 0; } to { background-position: 0 0, 0% 0; } }
+.w3d-settled::after { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-in-overlay, .login-in-label, .login-in-h1, .login-in-h2, .login-in-h3, .login-in-rule, .login-in-tag, .login-in-card,
+  .login-welcome-logo, .login-welcome-rule, .w3d:not(.w3d-settled) { animation: none; }
+  .w3d::after { animation: none; }
+  .login-leave, .login-bg-blur { transition: none; }
+}

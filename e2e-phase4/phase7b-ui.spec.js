@@ -217,8 +217,9 @@ test('P7b-5: login page, dialogs, toasts, empty + error states in the brand styl
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
     // The background video plays behind the card in both themes; the login page always uses the dark look (the theme choice applies inside the app only).
     await expect(page.getByTestId('login-video-layer').locator('video')).toHaveCount(1);
-    await expect(page.getByTestId('login-video-layer').locator('video source').first()).toHaveAttribute('src', /login-bg\.webm/);
-    await expect(page.getByTestId('login-video-layer').locator('video source').last()).toHaveAttribute('src', /login-bg\.mp4/);
+    // The background is the MP4 only (no WebM source any more).
+    await expect(page.getByTestId('login-video-layer').locator('video')).toHaveAttribute('src', /login-bg\.mp4/);
+    await expect(page.getByTestId('login-video-layer').locator('video source')).toHaveCount(0);
     await expect(page.getByTestId('login-scrim')).toHaveCount(1);
     await expect(page.locator('[data-theme-login]')).toHaveAttribute('data-theme-login', 'dark');
     const z = await page.evaluate(() => ({

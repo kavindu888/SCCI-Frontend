@@ -3,21 +3,51 @@ import React, { useState, useEffect, useRef, useContext } from 'react';
 import LoginBackground from '@/components/common/LoginBackground';
 import { ThemeContext } from '@/context/ThemeContext';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from 'framer-motion';
+import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion';
+import { Check, Loader2 } from 'lucide-react';
 import { setToken as setAuthToken, clearToken, decodeUser, isAuthenticated, setStoredAvatar } from '@/lib/auth';
 import * as authApi from '@/api/auth.api';
 import { apiErrorMessage } from '@/api/client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as dashboardApi from '@/api/dashboard.api';
+import ScciLogo3D from '@/components/login/ScciLogo3D';
+import SignInRing from '@/components/login/SignInRing';
+import LoginWelcome from '@/components/login/LoginWelcome';
+import { startHandoff } from '@/lib/loginHandoff';
 import { getPublicChamber } from '@/api/settings.api';
-import { chamberName, chamberShortName } from '@/lib/chamber';
+import { chamberName } from '@/lib/chamber';
 import { notify } from '@/components/common/AppDialog';
 
 // Only show the developer token section when explicitly enabled via VITE_ENABLE_TOKEN_LOGIN=true.
 // Never shown in normal dev or production unless the env var is set.
 const TOKEN_LOGIN_ENABLED = import.meta.env.VITE_ENABLE_TOKEN_LOGIN === 'true';
 
+// Sign-in sequence timings (ms after "Verified" appears). The whole thing is about 4.8 s.
+const T_LEAVE = 300; // card + headline fade out, background blurs
+const T_RING = 800; // the ring appears in the centre
+const T_WELCOME = 2350; // ring has faded; the welcome flies in
+const T_FINISH = 4800; // welcome has landed and shone: cross-fade to the dashboard
+const T_REDUCED_WELCOME = 1000; // reduced motion: the welcome stays about 1 s, without motion
+
+// Frame of the (blurred) background, so the dashboard cross-fade starts from exactly what is on screen.
+function snapshotBackground() {
+  try {
+    const layer = document.querySelector('[data-testid="login-video-layer"]');
+    const src = layer?.querySelector('video') ?? layer?.querySelector('img');
+    if (!src) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } catch {
+    return null;
+  }
+}
+
 export default function LoginPage({ onLogin, setToken }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname ?? '/';
   // P5-6: chamber name and login text from the Chamber settings (public, read before sign-in).
@@ -42,9 +72,15 @@ export default function LoginPage({ onLogin, setToken }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isMorphing, setIsMorphing] = useState(false);
-  const [showChamberReveal, setShowChamberReveal] = useState(false);
+  // idle -> signing (request sent) -> verified -> leaving (card gone, background blurred) -> ring -> welcome -> (dashboard)
+  const [phase, setPhase] = useState('idle');
+  const submitting = useRef(false);
+  const timers = useRef([]);
+  const finished = useRef(false);
+  const pendingLogin = useRef(null);
+  const isLoading = phase === 'signing';
+  const isMorphing = phase !== 'idle' && phase !== 'signing';
+  const leaving = phase === 'leaving' || phase === 'ring' || phase === 'welcome';
 
   const [error, setError] = useState('');
   const [usernameError, setUsernameError] = useState('');
@@ -63,7 +99,7 @@ export default function LoginPage({ onLogin, setToken }) {
   const rotateY = useTransform(springX, [-0.5, 0.5], ['-8deg', '8deg']);
 
   const handleMouseMove = (e) => {
-    if (isMorphing) return;
+    if (phase !== 'idle') return;
     const rect = e.currentTarget.getBoundingClientRect();
     mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
     mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
@@ -74,9 +110,68 @@ export default function LoginPage({ onLogin, setToken }) {
     mouseY.set(0);
   };
 
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  // Hand over to the app: tell the shell about the user and open the dashboard (or the forced password change).
+  const finish = (withFade) => {
+    if (finished.current || !pendingLogin.current) return;
+    finished.current = true;
+    timers.current.forEach(clearTimeout);
+    const { token, user } = pendingLogin.current;
+    if (withFade) startHandoff(snapshotBackground());
+    if (typeof setToken === 'function') setToken(token);
+    if (typeof onLogin === 'function') onLogin({ token, user });
+    navigate(redirectTo, { replace: true });
+  };
+
+  // A click anywhere, Enter or Escape skips the rest of the sequence.
+  useEffect(() => {
+    if (phase !== 'ring' && phase !== 'welcome') return undefined;
+    const skip = () => finish(false);
+    const onKey = (e) => {
+      if (!e.repeat && (e.key === 'Enter' || e.key === 'Escape')) skip();
+    };
+    window.addEventListener('click', skip);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', skip);
+      window.removeEventListener('keydown', onKey);
+    };
+  });
+
+  // The token is already stored. The sequence: "Verified", then card/headline out + blur, ring, welcome, dashboard.
+  const runSignedInSequence = (token) => {
+    const user = decodeUser(token);
+    pendingLogin.current = { token, user };
+    mouseX.set(0);
+    mouseY.set(0);
+    // The dashboard's first data loads while the sequence plays (best effort; the dashboard asks again if it fails).
+    queryClient.prefetchQuery({ queryKey: ['dashboard', 'analytics', {}], queryFn: () => dashboardApi.getDashboardAnalytics({}) }).catch(() => {});
+
+    // Password change due: no welcome, straight to the forced password change screen.
+    if (user?.mustChangePassword) {
+      setPhase('verified');
+      finish(false);
+      return;
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setPhase('verified'); // button: check mark + "Verified"
+    if (reduced) {
+      later(() => setPhase('leaving'), 150);
+      later(() => setPhase('welcome'), 250);
+      later(() => finish(false), 250 + T_REDUCED_WELCOME);
+      return;
+    }
+    later(() => setPhase('leaving'), T_LEAVE);
+    later(() => setPhase('ring'), T_RING);
+    later(() => setPhase('welcome'), T_WELCOME);
+    later(() => finish(true), T_FINISH);
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
-    if (isLoading || isMorphing) return;
+    if (submitting.current || phase !== 'idle') return;
 
     let hasErrors = false;
     if (!username.trim()) {
@@ -95,7 +190,8 @@ export default function LoginPage({ onLogin, setToken }) {
 
     if (hasErrors) return;
 
-    setIsLoading(true);
+    submitting.current = true; // one request only, even on a double click
+    setPhase('signing');
     setError('');
 
     try {
@@ -106,40 +202,26 @@ export default function LoginPage({ onLogin, setToken }) {
         throw new Error('No authentication token received');
       }
 
-      // Reset tilt and activate the Chamber Wheel spin and morph transition
-      mouseX.set(0);
-      mouseY.set(0);
-      setIsMorphing(true);
-
-      // At 750ms, trigger the grand cinematic "Chamber of Commerce" reveal
-      setTimeout(() => {
-        setShowChamberReveal(true);
-      }, 750);
-
-      // At 2250ms, complete the transition and smoothly navigate to dashboard
-      setTimeout(() => {
-        setAuthToken(token);
-        if (data.user?.avatarUrl) {
-          setStoredAvatar(data.user.avatarUrl);
-        } else {
-          setStoredAvatar(null);
-        }
-        // SEC-R1: the token is kept under ONE key (setAuthToken above). It used to be copied to six more keys.
-        if (typeof setToken === 'function') setToken(token);
-        if (typeof onLogin === 'function') onLogin({ token, user: decodeUser(token) });
-        navigate(redirectTo, { replace: true });
-      }, 2250);
+      setAuthToken(token);
+      if (data.user?.avatarUrl) {
+        setStoredAvatar(data.user.avatarUrl);
+      } else {
+        setStoredAvatar(null);
+      }
+      // SEC-R1: the token is kept under ONE key (setAuthToken above). It used to be copied to six more keys.
+      runSignedInSequence(token);
     } catch (err) {
       const msg = apiErrorMessage(err) || err.message || 'Invalid username or password';
       setError(msg);
-      setIsLoading(false);
+      setPhase('idle');
+      submitting.current = false;
     }
   };
 
   const handleTokenSubmit = (e) => {
     e.preventDefault();
     const tok = tokenInput.trim();
-    if (!tok) return;
+    if (!tok || submitting.current) return;
 
     setAuthToken(tok);
     if (!decodeUser(tok)) {
@@ -147,146 +229,57 @@ export default function LoginPage({ onLogin, setToken }) {
       setTokenError('That token is invalid or expired.');
       return;
     }
-
-    mouseX.set(0);
-    mouseY.set(0);
-    setIsMorphing(true);
-
-    setTimeout(() => {
-      setShowChamberReveal(true);
-    }, 750);
-
-    setTimeout(() => {
-      // SEC-R1: one storage key only (see setAuthToken above).
-      if (typeof setToken === 'function') setToken(tok);
-      if (typeof onLogin === 'function') onLogin({ token: tok, user: decodeUser(tok) });
-      navigate(redirectTo, { replace: true });
-    }, 2250);
+    submitting.current = true;
+    runSignedInSequence(tok);
   };
 
-  if (isAuthenticated() && !isMorphing) {
+  if (isAuthenticated() && phase === 'idle' && !submitting.current) {
     return <Navigate to={redirectTo} replace />;
   }
 
   return (
-    <div className={`relative min-h-screen w-full flex items-center justify-center overflow-hidden select-none font-sans ${isDark ? 'bg-[#0F121B]' : 'bg-[#EEF3FB]'}`} data-theme-login={isDark ? 'dark' : 'light'}>
+    <div className={`relative min-h-screen w-full overflow-hidden select-none font-sans ${isDark ? 'bg-[#0F121B]' : 'bg-[#EEF3FB]'}`} data-theme-login={isDark ? 'dark' : 'light'}>
 
-      {/* 1. Background video (bottom layer, z-0): it keeps playing during the success animation.
-             Layers: background, card (z-10), success overlay (z-50). */}
-      <LoginBackground data-testid="login-video-layer" />
+      {/* 1. Background video (bottom layer, z-0). It keeps playing; during the sign-in sequence it is blurred and dimmed. */}
+      <LoginBackground data-testid="login-video-layer" variant="login" blurred={leaving} />
+      <div className="login-in-overlay pointer-events-none absolute inset-0 z-[1]" aria-hidden="true" />
 
-      {/* 2. Interactive 3D Stage (Dead Center) */}
-      <div
-        style={{ perspective: 1300 }}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        className="relative z-10 w-full max-w-[430px] px-5 py-8 flex items-center justify-center"
-      >
-        <motion.div
-          style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-          className="relative w-full flex items-center justify-center"
-        >
+      <div className="relative z-[2] min-h-screen w-full flex flex-col items-center justify-center gap-6 px-4 py-8 lg:block lg:p-0">
 
-          {/* Ambient Planetary Chamber-Wheel Orbital Assembly */}
-          {!isMorphing && (
-            <div className="pointer-events-none absolute -inset-6 sm:-inset-8 z-0 flex items-center justify-center">
-              {/* Outer Orbiting Chamber Ring */}
-              <div className="absolute inset-0 rounded-[38px] border-[1.5px] border-dashed border-[#1BA3C6]/40 animate-chamber-wheel">
-                {/* 4 Satellite Planetary Cog Nodes at cardinal points */}
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#1BA3C6] shadow-[0_0_12px_#1BA3C6] border border-white" />
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#1BA3C6] shadow-[0_0_12px_#1BA3C6] border border-white" />
-                <div className="absolute top-1/2 -left-2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#2563EB] shadow-[0_0_12px_#2563EB] border border-white" />
-                <div className="absolute top-1/2 -right-2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#2563EB] shadow-[0_0_12px_#2563EB] border border-white" />
-              </div>
+        {/* 2. Left headline (desktop); a smaller one above the card on tablets; hidden on phones */}
+        <div className="hidden sm:block w-full max-w-[560px] lg:absolute lg:inset-y-0 lg:left-[7%] lg:flex lg:items-center lg:w-auto">
+          <div className="login-leave w-full text-center lg:text-left" data-leaving={leaving} data-testid="login-headline">
+            <p className="login-in-label text-[11px] sm:text-xs lg:text-[13px] font-semibold uppercase tracking-[0.2em] text-[#8fd9c0] leading-relaxed">
+              Sabaragamuwa Chamber of<br />Commerce &amp; Industry
+            </p>
+            <h2 className="mt-4 font-extrabold text-white leading-[1.08] tracking-tight text-[clamp(1.9rem,3.8vw,4.4rem)]" style={{ textShadow: '0 2px 14px rgba(0,0,0,0.45)' }}>
+              <span className="login-in-h1 block">Connecting the</span>
+              <span className="login-in-h2 block">businesses of</span>
+              <span className="login-in-h3 block text-[#6FB8F2]">Sabaragamuwa</span>
+            </h2>
+            <span className="login-in-rule mt-6 block h-[3px] w-24 rounded-full bg-[#2FA84F] mx-auto lg:mx-0" />
+            <p className="login-in-tag mt-4 text-[11px] sm:text-xs font-medium uppercase tracking-[0.18em] text-slate-200/90">
+              Connect <span className="mx-1.5 opacity-60">|</span> Support <span className="mx-1.5 opacity-60">|</span> Grow
+            </p>
+          </div>
+        </div>
 
-              {/* Counter-Rotating Glowing Gear Arc */}
-              <div className="absolute inset-2 rounded-[34px] border-[2px] border-transparent border-t-[#1BA3C6]/50 border-r-[#2563EB]/40 opacity-70 animate-chamber-wheel-reverse" />
-            </div>
-          )}
-
-          {/* 3. FOUR SLEEK CYBER CORNER BRACKETS */}
-          <div className="pointer-events-none absolute -top-2.5 -left-2.5 w-7 h-7 border-t-2 border-l-2 border-[#2563EB]/60 rounded-tl-lg shadow-[-2px_-2px_10px_rgba(37,99,235,0.4)] z-30" />
-          <div className="pointer-events-none absolute -top-2.5 -right-2.5 w-7 h-7 border-t-2 border-r-2 border-[#2563EB]/60 rounded-tr-lg shadow-[2px_-2px_10px_rgba(37,99,235,0.4)] z-30" />
-          <div className="pointer-events-none absolute -bottom-2.5 -right-2.5 w-7 h-7 border-b-2 border-r-2 border-[#2563EB]/60 rounded-br-lg shadow-[2px_2px_10px_rgba(37,99,235,0.4)] z-30" />
-          <div className="pointer-events-none absolute -bottom-2.5 -left-2.5 w-7 h-7 border-b-2 border-l-2 border-[#2563EB]/60 rounded-bl-lg shadow-[-2px_2px_10px_rgba(37,99,235,0.4)] z-30" />
-
-          {/* 4. ROTATING CHAIN-WHEEL / CHAMBER SPINNING LOADER */}
-          <AnimatePresence>
-            {isMorphing && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.25, rotate: -60 }}
-                animate={{
-                  opacity: [0, 1, 1, 0.95, 0],
-                  scale: [0.25, 1.05, 1, 1.25, 3.8],
-                  rotate: [-60, 0, 360, 540, 720],
-                }}
-                transition={{
-                  duration: 1.35,
-                  times: [0, 0.22, 0.65, 0.85, 1],
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="pointer-events-none absolute z-30 flex items-center justify-center w-56 h-56"
-              >
-                {/* Glowing Outer Chain-Ring Track */}
-                <div className="absolute inset-0 rounded-full border-[3px] border-[#1BA3C6]/70 shadow-[0_0_40px_rgba(27,163,198,0.6),inset_0_0_25px_rgba(27,163,198,0.35)] animate-chamber-spin-cw" />
-
-                {/* 12 Bicycle-Chain Rollers along the perimeter */}
-                <div className="absolute inset-0 rounded-full animate-chamber-spin-cw">
-                  {Array.from({ length: 12 }).map((_, idx) => {
-                    const angle = (idx * 360) / 12;
-                    return (
-                      <div
-                        key={idx}
-                        className="absolute w-4 h-4 rounded-full bg-gradient-to-br from-[#1BA3C6] via-[#2563EB] to-[#1B3E9C] border border-white shadow-[0_0_10px_#1BA3C6]"
-                        style={{
-                          top: '50%',
-                          left: '50%',
-                          transform: `rotate(${angle}deg) translate(100px) translate(-50%, -50%)`,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* Concentric Counter-Spinning Cogs & Chamber Spokes */}
-                <svg
-                  width="170"
-                  height="170"
-                  viewBox="0 0 100 100"
-                  className="animate-chamber-spin-ccw drop-shadow-[0_0_15px_rgba(27,163,198,0.8)]"
-                >
-                  <circle cx="50" cy="50" r="42" fill="none" stroke="#1BA3C6" strokeWidth="2.5" strokeDasharray="6 3" opacity="0.85" />
-                  <circle cx="50" cy="50" r="32" fill="none" stroke="#2563EB" strokeWidth="2" strokeDasharray="4 4" />
-                  <line x1="50" y1="8" x2="50" y2="92" stroke="#1BA3C6" strokeWidth="1.5" strokeOpacity="0.7" />
-                  <line x1="8" y1="50" x2="92" y2="50" stroke="#1BA3C6" strokeWidth="1.5" strokeOpacity="0.7" />
-                  <line x1="20" y1="20" x2="80" y2="80" stroke="#2563EB" strokeWidth="1.5" strokeOpacity="0.7" />
-                  <line x1="20" y1="80" x2="80" y2="20" stroke="#2563EB" strokeWidth="1.5" strokeOpacity="0.7" />
-                  <circle cx="50" cy="50" r="14" fill="#0F121B" stroke="#1BA3C6" strokeWidth="2.5" />
-                  <circle cx="50" cy="50" r="6" fill="#2563EB" />
-                </svg>
-
-                {/* Internal High-Speed Laser Spin */}
-                <div className="absolute inset-8 rounded-full border-t-2 border-r-2 border-white opacity-90 animate-chamber-spin-cw shadow-[0_0_20px_#fff]" />
-
-                {/* Pulsing Core Flare */}
-                <div className="absolute w-20 h-20 rounded-full bg-[#1BA3C6]/45 blur-xl animate-pulse" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* 5. Central Ultra-Clear Frosted Glass Login Container */}
+        {/* 3. Login card: right side on desktop, centred below 1024px */}
+        <div className="relative z-10 w-full max-w-[430px] lg:absolute lg:inset-y-0 lg:right-[9%] lg:flex lg:items-center lg:w-[430px] min-[1700px]:w-[490px] min-[1700px]:max-w-[490px]">
+          <div
+            style={{ perspective: 1300 }}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+            className="login-in-card relative w-full px-0 py-2 flex items-center justify-center lg:px-5 lg:py-8"
+          >
+            <motion.div
+              style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
+              className="relative w-full flex items-center justify-center"
+            >
+              {/* Glass login container */}
+              <div className="login-leave relative z-20 w-full" data-leaving={leaving}>
           <motion.div
-            animate={
-              isMorphing
-                ? { scale: [1, 0.9, 0.3, 0], opacity: [1, 0.9, 0.2, 0], rotate: [0, -5, -20, -35] }
-                : { scale: 1, opacity: 1, rotate: 0 }
-            }
-            transition={
-              isMorphing
-                ? { duration: 0.55, times: [0, 0.2, 0.7, 1], ease: [0.22, 1, 0.36, 1] }
-                : { duration: 0.35 }
-            }
-            className={`relative z-20 w-full rounded-[26px] px-8 py-9 overflow-hidden ${isDark ? 'bg-[#0F121B]/35 backdrop-blur-md border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.25)]' : 'bg-white/75 backdrop-blur-xl border border-[#1B3E9C]/15 shadow-[0_24px_60px_-20px_rgba(27,62,156,0.35),inset_0_1px_1px_rgba(255,255,255,0.9)]'}`}
+            className={`relative z-20 w-full rounded-[26px] px-8 py-9 overflow-hidden ${isDark ? 'bg-[#0F121B]/50 backdrop-blur-md border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.25)]' : 'bg-white/75 backdrop-blur-xl border border-[#1B3E9C]/15 shadow-[0_24px_60px_-20px_rgba(27,62,156,0.35),inset_0_1px_1px_rgba(255,255,255,0.9)]'}`}
             data-testid="login-card"
           >
             {/* Specular Frosted Glass Top Sheen */}
@@ -313,19 +306,9 @@ export default function LoginPage({ onLogin, setToken }) {
             </div>
 
             <div className="relative z-40 text-center mb-6">
-              {/* Official SCCI Dark Logo with Glowing Backlit Aura & High Contrast */}
-              <div className="relative inline-flex justify-center items-center mb-4">
-                {/* Luminous Ambient Halo behind the logo */}
-                <div className="absolute inset-0 bg-gradient-to-r from-[#2563EB]/30 via-[#1BA3C6]/30 to-[#2F9E44]/25 blur-2xl rounded-full scale-125 pointer-events-none -z-10" />
-                
-                {/* Frosted luminous glass pod providing a high-contrast illuminated backdrop */}
-                <div className="relative px-2 py-1">
-                  <img
-                    src="/brand/scci-logo-dark.png"
-                    alt={chamberName(publicChamber)}
-                    className={`h-24 sm:h-28 w-auto max-w-[280px] object-contain transition-transform duration-300 hover:scale-105 ${isDark ? 'drop-shadow-[0_4px_16px_rgba(0,0,0,0.7)]' : 'mix-blend-multiply'}`}
-                  />
-                </div>
+              {/* Short 3D SCCI logo (S mark + SCCI) */}
+              <div className="mb-4 flex justify-center">
+                <ScciLogo3D alt={chamberName(publicChamber)} width={172} />
               </div>
               <h1 className={`text-2xl sm:text-[26px] font-extrabold tracking-wider uppercase ${ink}`}
                 style={{ fontFamily: 'var(--font-heading)', ...softShadow }}>
@@ -482,12 +465,28 @@ export default function LoginPage({ onLogin, setToken }) {
 
               <button
                 type="submit"
-                aria-label="Sign in"
-                disabled={isLoading || isMorphing}
-                className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white font-bold text-sm tracking-wide shadow-[0_12px_24px_-10px_rgba(37,99,235,0.8),inset_0_1px_1px_rgba(255,255,255,0.35)] transition-all duration-200 active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
+                disabled={phase !== 'idle'}
+                data-phase={phase}
+                className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white font-bold text-sm tracking-wide shadow-[0_12px_24px_-10px_rgba(37,99,235,0.8),inset_0_1px_1px_rgba(255,255,255,0.35)] transition-all duration-200 active:scale-[0.99] disabled:opacity-100 disabled:cursor-default flex items-center justify-center gap-2"
               >
-                <span>{isLoading ? 'Signing in...' : 'Sign in'}</span>
-                <span aria-hidden="true" className="text-base leading-none">→</span>
+                {phase === 'idle' && (
+                  <>
+                    <span>Sign in</span>
+                    <span aria-hidden="true" className="text-base leading-none">→</span>
+                  </>
+                )}
+                {phase === 'signing' && (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Signing in…</span>
+                  </>
+                )}
+                {isMorphing && (
+                  <>
+                    <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                    <span>Verified</span>
+                  </>
+                )}
               </button>
             </form>
 
@@ -537,93 +536,19 @@ export default function LoginPage({ onLogin, setToken }) {
               <PoweredBy className="mt-2" />
             </div>
           </motion.div>
-
-          {/* 6. CINEMATIC CHAMBER OF COMMERCE FIRST-IMPRESSION REVEAL */}
-          <AnimatePresence>
-            {showChamberReveal && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.65, filter: 'blur(16px)' }}
-                animate={{
-                  opacity: [0, 1, 1, 1],
-                  scale: [0.65, 1.04, 1, 1.02],
-                  filter: ['blur(16px)', 'blur(0px)', 'blur(0px)', 'blur(0px)'],
-                }}
-                exit={{ opacity: 0, scale: 1.15, filter: 'blur(12px)' }}
-                transition={{ duration: 1.45, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute z-40 flex flex-col items-center justify-center text-center px-4"
-              >
-                {/* Radiant Orbital Aura Flare */}
-                <div className="absolute w-[450px] h-[450px] rounded-full bg-gradient-to-tr from-[#1BA3C6]/35 via-[#2563EB]/30 to-[#2F9E44]/25 blur-[75px] animate-pulse pointer-events-none" />
-
-                {/* High-Contrast Frosted Glass Presentation Pod */}
-                <div className="relative px-8 py-8 sm:px-14 sm:py-10 rounded-3xl bg-[#0F121B]/85 backdrop-blur-2xl border border-white/15 border-t-[3px] border-t-[#2563EB] shadow-[0_30px_80px_rgba(0,0,0,0.6),inset_0_1px_2px_rgba(255,255,255,0.25)] flex flex-col items-center">
-                  {/* SCCI Official Icon Badge with Glow */}
-                  <motion.div
-                    initial={{ scale: 0, rotate: -180 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ duration: 0.7, ease: [0.34, 1.56, 0.64, 1] }}
-                    className="relative flex items-center justify-center mb-3"
-                  >
-                    <img
-                      src="/scci-icon-dark.png"
-                      alt="SCCI"
-                      className="h-24 w-24 sm:h-28 sm:w-28 object-contain drop-shadow-[0_0_25px_rgba(27,163,198,0.6)]"
-                    />
-                  </motion.div>
-
-                  {/* Main Prestigious Typography — Pure Brilliant White with Neon Cyan Glow */}
-                  <motion.h1
-                    initial={{ y: 22, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                    className="text-3xl sm:text-5xl font-black uppercase tracking-[0.24em] text-white mt-2" style={{ fontFamily: 'var(--font-heading)' }}
-                  >
-                    CHAMBER OF COMMERCE
-                  </motion.h1>
-
-                  <motion.p
-                    initial={{ y: 15, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.28, duration: 0.6 }}
-                    className="text-sm sm:text-base font-extrabold tracking-[0.28em] uppercase text-[#5fd0ec] mt-2.5"
-                  >
-                    {chamberShortName(publicChamber)} Enterprise System
-                  </motion.p>
-
-                  {/* Status Indicator Pill */}
-                  <motion.div
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: 0.38, duration: 0.5 }}
-                    className="mt-6 flex items-center gap-2.5 px-5 py-2 rounded-full bg-[#2F9E44]/15 border border-[#2F9E44]/60 backdrop-blur-md"
-                  >
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2F9E44] opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2F9E44]" />
-                    </span>
-                    <span className="text-xs font-mono font-bold tracking-widest text-[#bfe9c7]">
-                      AUTHENTICATED · ENTERING PORTAL
-                    </span>
-                  </motion.div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-        </motion.div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
       </div>
 
-      {/* Full-screen expansion bloom when transitioning smoothly into dashboard */}
-      <AnimatePresence>
-        {isMorphing && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0, 0.9, 0] }}
-            transition={{ duration: 2.25, times: [0, 0.72, 0.92, 1], ease: 'easeInOut' }}
-            className="pointer-events-none fixed inset-0 z-50 bg-gradient-to-t from-[#1B3E9C]/40 via-[#1BA3C6]/20 to-transparent backdrop-blur-[2px]"
-          />
-        )}
-      </AnimatePresence>
+      {/* Sign-in sequence: the ring (owner's design, 3D blue ball), then the welcome */}
+      {phase === 'ring' && <SignInRing />}
+      {phase === 'welcome' && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
+          <LoginWelcome alt={chamberName(publicChamber)} />
+        </div>
+      )}
     </div>
   );
 }
