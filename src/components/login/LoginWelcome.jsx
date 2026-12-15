@@ -1,9 +1,10 @@
+import { useLayoutEffect, useRef } from 'react';
 import ScciLogo3D from '@/components/login/ScciLogo3D';
 
 // Welcome shown after sign-in: short 3D logo, three 3D lines that fly in from the front, one light shine, a green rule.
 // `settled` = the finished picture with no motion (used for the hand-off to the dashboard and for reduced motion).
-export const WELCOME_SHINE_AT = 1.45; // s after the welcome starts: all three lines have landed
-export const WELCOME_SHINE_MS = 900;
+export const WELCOME_SHINE_AT = 1.4; // s after the welcome starts: all three lines have landed
+export const SHINE_BAND_PX = 520;
 
 const LINES = [
   { text: 'Welcome to the', cls: 'w3d-white w3d-l1', delay: 0.3 },
@@ -12,18 +13,32 @@ const LINES = [
 ];
 
 export default function LoginWelcome({ settled = false, alt = 'SCCI' }) {
+  const group = useRef(null);
+
+  // ONE light band glides left to right across the logo and all three lines together. Each piece is centred, so its
+  // left offset inside the widest piece is (widest - own width) / 2; the band position is that offset taken off a shared sweep value.
+  useLayoutEffect(() => {
+    const root = group.current;
+    if (!root || settled) return;
+    const pieces = [...root.querySelectorAll('[data-sweep]')];
+    const widest = Math.max(...pieces.map((el) => el.offsetWidth));
+    pieces.forEach((el) => el.style.setProperty('--lx', `${(widest - el.offsetWidth) / 2}px`));
+    root.style.setProperty('--sweep-end', `${widest + SHINE_BAND_PX}px`);
+  }, [settled]);
+
   return (
-    <div data-testid="login-welcome" className="flex flex-col items-center text-center px-4 w-full">
+    <div ref={group} data-testid="login-welcome" className={`flex flex-col items-center text-center px-4 w-full ${settled ? '' : 'w3d-group'}`} style={{ '--shine-d': `${WELCOME_SHINE_AT}s` }}>
       <div className={settled ? '' : 'login-welcome-logo'}>
-        <ScciLogo3D alt={alt} width="clamp(190px, 26vw, 300px)" shine={!settled} style={{ '--shine-d': `${WELCOME_SHINE_AT}s` }} />
+        <ScciLogo3D alt={alt} width="clamp(190px, 26vw, 300px)" shine={!settled} data-sweep="" />
       </div>
       <div className="mt-8 sm:mt-10 flex flex-col items-center gap-1.5">
         {LINES.map((l) => (
           <span
             key={l.text}
             data-text={l.text}
+            data-sweep=""
             className={`w3d ${l.cls} ${settled ? 'w3d-settled' : ''}`}
-            style={{ '--d': `${l.delay}s`, '--shine-d': `${WELCOME_SHINE_AT}s` }}
+            style={{ '--d': `${l.delay}s` }}
           >
             {l.text}
           </span>

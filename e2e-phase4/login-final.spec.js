@@ -91,8 +91,8 @@ test('successful sign-in: Signing in, Verified, blur, ring with a 3D ball, welco
   await expect(welcome).toContainText('& Industry Portal');
   await expect(welcome.locator('img')).toHaveAttribute('src', /scci-logo-short\.png/);
   // The shine runs after the three lines have landed.
-  const shine = await welcome.locator('.w3d').first().evaluate((el) => getComputedStyle(el, '::after').animationName);
-  expect(shine).toBe('w3d-shine');
+  // One shared sweep runs across the logo and all three lines.
+  expect(await welcome.evaluate((el) => getComputedStyle(el).animationName)).toBe('w3d-sweep');
   await page.waitForURL((u) => !u.pathname.includes('login'), { timeout: 8000 });
   expect(Date.now() - t0).toBeLessThan(6000); // about 5 s after "Verified"
   await expect(dashboard(page)).toBeVisible({ timeout: 15_000 });
