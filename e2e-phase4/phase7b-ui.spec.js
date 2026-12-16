@@ -137,9 +137,10 @@ const ADMIN_TABS = [
   ['scale', 'Enterprise Scale Thresholds'],
   ['policy', 'Policies & DB Maintenance'],
   ['users', 'User Accounts & Roles'],
+  ['services', 'Services'],
 ];
 
-test('P7b-3: Admin Settings shell: hero, 8 folder tabs (colours, icon tiles, edge arrows)', async ({ page }) => {
+test('P7b-3: Admin Settings shell: hero, 9 folder tabs (colours, icon tiles, edge arrows)', async ({ page }) => {
   // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
   await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const errors = await openAs(page, token);
@@ -178,6 +179,7 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
     scale: /Enterprise Scale/,
     policy: /Membership lifecycle/,
     users: /User/,
+    services: /Training & Workshops/,
   };
   for (const theme of ['dark', 'light']) {
     await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);

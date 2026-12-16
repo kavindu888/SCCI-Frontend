@@ -270,9 +270,9 @@ export default function AdminSettingsPage() {
     { id: 'signatories', label: 'Signatures & Chamber Seal', icon: Award, badge: 'Executive' },
     { id: 'fees', label: 'Fee Matrix', icon: CreditCard, badge: 'Fees' },
     { id: 'scale', label: 'Enterprise Scale Thresholds', icon: BarChart3, badge: 'National' },
-    { id: 'services', label: 'Services', icon: Handshake, badge: 'Catalog' },
     { id: 'policy', label: 'Policies & DB Maintenance', icon: Sliders, badge: 'Engine' },
     { id: 'users', label: 'User Accounts & Roles', icon: Users, badge: 'Access' },
+    { id: 'services', label: 'Services', icon: Handshake, badge: 'Catalog' },
   ];
 
   return (
