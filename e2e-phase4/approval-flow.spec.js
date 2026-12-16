@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, screen, setDate, showAwaitingRow } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, screen, setDate, showAwaitingRow, attachMandatory } from './helpers.js';
 
 // The approval flow: Eligibility, then Committee, then Board. An approved stage stays approved, a resubmission returns
 // to the stage that asked, and the current stage can be decided at any time until the Board approves.
@@ -67,6 +67,7 @@ test('intake, submit, pending and resubmit at each of the three stages, Board ap
   const name = `Flow Person ${stamp()}`;
   const errors = await openAs(page, token);
   const appId = await intake(page, name);
+  await attachMandatory(api, appId); // Release 1.1: Eligible needs the photo and the NIC copy
   await page.goto(`/applications/${appId}`);
 
   // Eligibility: pending, resubmit, back to Eligibility, Eligible.

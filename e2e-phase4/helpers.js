@@ -79,7 +79,7 @@ export const NOMINEE = { nomineeName: 'Kamala Perera', nomineeRelationship: 'Mot
 
 export async function fillNominee(page) {
   const section = page.getByTestId('nominee-section');
-  await section.getByLabel(/^Full name/).fill(NOMINEE.nomineeName);
+  await section.getByLabel(/^Nominee name/).fill(NOMINEE.nomineeName);
   await section.getByLabel(/^Relationship/).fill(NOMINEE.nomineeRelationship);
   await section.getByLabel(/^Contact number/).fill(NOMINEE.nomineeContact);
 }

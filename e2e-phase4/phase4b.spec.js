@@ -156,6 +156,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
 
 test('P4b-10: Pending further information needs a reason, then the application is resubmitted', async ({ page }) => {
   const { appId } = await individualDraft(`P4b Info ${stamp()}`);
+  await attachMandatory(api, appId); // Release 1.1: Eligible needs the photo and the NIC copy
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
 

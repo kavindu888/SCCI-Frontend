@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, randomNic, setFee, addFees, approvalRecord } from './helpers';
+import { API, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, randomNic, setFee, addFees, approvalRecord, YEAR } from './helpers';
 
 // A setting is proved by what the system DOES after it changes, twice, not by the screen saving. Screen saving and the
 // history entry of every card are in settings-all-work.spec.js; this spec restores every value it touches.
@@ -74,7 +74,7 @@ test('C fees drive new bills only; issued bills keep their amount; the history s
   expect(Number(bill(first, 'EntranceFee').amount)).toBe(7000);
   expect(Number(bill(first, 'AnnualFee').amount)).toBe(3000);
 
-  await api.put('/fees/Corporate', { entranceFee: 8000, yearlyFee: 3500, reason: 'Drive-system fee change', approval: approvalRecord() });
+  await api.put('/fees/Corporate', { entranceFee: 8000, yearlyFee: 3500, year: YEAR, reason: 'Drive-system fee change', approval: approvalRecord() });
   const second = await billed(await member('Fee Two'));
   expect(Number(bill(second, 'EntranceFee').amount)).toBe(8000);
   expect(Number(bill(second, 'AnnualFee').amount)).toBe(3500);
@@ -193,7 +193,7 @@ test('H a non-admin cannot change any setting or fee, and invalid values are ref
     ['/settings/Lifecycle', { value: { ...original.Lifecycle, gracePeriodDays: 999 } }, /between 0 and 365/],
     ['/settings/YouthClub', { value: { ...original.YouthClub, minAge: 40, maxAge: 30 } }, /above the minimum/],
     ['/settings/Alerts', { value: { ...original.Alerts, staleApplicationDays: -1 } }, /between/],
-    ['/fees/Corporate', { entranceFee: -1, yearlyFee: 1, reason: 'Negative', approval: approvalRecord() }, /./],
+    ['/fees/Corporate', { entranceFee: -1, yearlyFee: 1, year: YEAR, reason: 'Negative', approval: approvalRecord() }, /./],
   ];
   for (const [path, data, message] of bad) {
     const r = await put(path, data, token);

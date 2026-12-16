@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate, fillNominee } from './helpers';
 
 // R1 final verification, part B: task 3 (text limits in the web form match the server) and task 5 (Sinhala and Tamil typed
 // in the browser: intake, save, participant page, search).
@@ -102,6 +102,7 @@ for (const person of PEOPLE) {
       await page.getByRole('button', { name: /^(Continue|Skip this step)$/ }).click();
       await expect(page.getByText('Step 4 of 5')).toBeVisible();
       await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
+      await fillNominee(page);
       await page.getByRole('button', { name: 'Continue to Save' }).click();
       await page.getByRole('button', { name: 'Save as existing member' }).click();
       await expect(page.getByTestId('existing-saved')).toBeVisible();

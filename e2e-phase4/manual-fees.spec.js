@@ -41,10 +41,11 @@ async function approved(name, category = 'Corporate') {
 const ledger = async (m) => (await api.get(`/participants/${m.participantId}`)).member.payments;
 const dialogOf = (page) => page.getByTestId('add-fee-dialog');
 
-async function addThroughDialog(page, type, amount) {
+async function addThroughDialog(page, type, amount, year) {
   await page.getByTestId('add-fee').click();
   const dialog = dialogOf(page);
   await dialog.locator('#add-fee-type').selectOption(type);
+  if (year) await dialog.locator('#add-fee-year').fill(String(year)); // Release 1.1: an entrance fee starts on the join year
   await expect(dialog.getByTestId('add-fee-amount')).toHaveText(lkr(amount));
   await expect(dialog.locator('input[type="number"]')).toHaveCount(1); // the year only: the amount cannot be typed
   await dialog.getByTestId('add-fee-save').click();
@@ -125,9 +126,9 @@ test('MF-2: club fees for a person; a pending record is removed with a reason; M
 
   const errors = await openAs(page, token);
   await page.goto(`/participants/${m.participantId}?tab=billing`);
-  await addThroughDialog(page, 'YouthBusinessClubEntranceFee', 1100);
+  await addThroughDialog(page, 'YouthBusinessClubEntranceFee', 1100, new Date().getFullYear());
   await addThroughDialog(page, 'YouthBusinessClubSubscription', 600);
-  await addThroughDialog(page, 'EntranceFee', 2000);
+  await addThroughDialog(page, 'EntranceFee', 2000, new Date().getFullYear());
 
   // Remove the club subscription: a reason is required.
   await page.getByRole('button', { name: /^Remove Youth.*Subscription/i }).click();

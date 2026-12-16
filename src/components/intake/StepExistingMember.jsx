@@ -43,6 +43,7 @@ const field = (id, label, input, hint) => (
 
 // Step 4: only the membership details from the paper file.
 export function StepExistingMembership({ participant, value, onChange, onNext, onBack }) {
+  const [documentsOpen, setDocumentsOpen] = useState(false);
   const [error, setError] = useState('');
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
   const options = categoryOptionsFor(participant?.type);
@@ -84,10 +85,10 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
         </div>
         {participant?.type === 'Individual' && <NomineeFields idPrefix="existing" value={value} onChange={(v) => { setError(''); onChange(v); }} required />}
         <RecordNoteFields idPrefix="existing" value={value} onChange={onChange} />
-        <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-documents">
+        <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-documents" onToggle={(e) => setDocumentsOpen(e.currentTarget.open)}>
           <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Documents (optional): photo, NIC copy, BR certificate, up to 3 others</summary>
           <div className="pt-3">
-            <ParticipantDocumentsTab participant={{ ...participant, entryMode: 'Historical' }} />
+            {documentsOpen && <ParticipantDocumentsTab participant={{ ...participant, entryMode: 'Historical' }} />}
           </div>
         </details>
         {/* Association and Corporate only (renders nothing for an individual) */}

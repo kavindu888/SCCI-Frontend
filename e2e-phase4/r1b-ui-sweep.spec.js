@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { apiClient, login, randomNic, setDate } from './helpers';
+import { apiClient, login, randomNic, setDate, fillNominee } from './helpers';
 
 // R1 final verification B, task 4. The screens touched by the fix pass in light and dark at 390, 768 and 1366 px wide
 // (qa-screenshots/r1b-<theme>-<viewport>/NN-screen.png, not committed): intake (Step 1 to 5, both modes), participant
@@ -73,6 +73,7 @@ function screens() {
     if (step === 4) return;
     if (existing) {
       await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
+      await fillNominee(page);
       await page.getByRole('button', { name: 'Continue to Save' }).click();
     } else {
       await pickOpt(page, 'Membership category', 'Individual');

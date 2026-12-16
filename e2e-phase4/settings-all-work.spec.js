@@ -270,7 +270,7 @@ test('Fees: a billed fee is edited with a reason; amber note; history in words',
   await expect(entry).toContainText('Corporate');
   await expect(entry).toContainText(`Entrance fee ${Number(before.entranceFee).toLocaleString('en-US')} -> ${entrance.toLocaleString('en-US')}`);
   await expect(entry).toContainText(/issued bills? unchanged/);
-  await api.put('/fees/Corporate', { entranceFee: before.entranceFee, yearlyFee: before.yearlyFee, reason: 'All-work e2e: restore', approval: approvalRecord() });
+  await api.put('/fees/Corporate', { entranceFee: before.entranceFee, yearlyFee: before.yearlyFee, year: YEAR, reason: 'All-work e2e: restore', approval: approvalRecord() });
   expectNoConsoleErrors(errors);
 });
 

@@ -179,7 +179,7 @@ test.describe('4. Existing member additions', () => {
 
     await page.goto(`/participants/${p.id}?edit=nominee`);
     const section = page.getByTestId('nominee-section');
-    await section.getByLabel(/^Full name/).fill('Sunil Perera');
+    await section.getByLabel(/^Nominee name/).fill('Sunil Perera');
     await page.getByTestId('record-notes-section').locator('textarea').first().fill('Changed in Edit Profile');
     await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click();
     await expect(page.getByTestId('record-details-card')).toContainText('Sunil Perera');
