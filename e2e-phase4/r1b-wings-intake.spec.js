@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen } from './helpers.js';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen, fillNominee } from './helpers.js';
 
 // R1 final verification, part B, task 1. Youth Business Club and Life Member through the FULL intake, in both modes
 // (New application, Existing member): Step 1 form, Step 3 wing enrolment through the form, Step 4/5, then the saved
@@ -159,6 +159,7 @@ for (const { wing, label, age } of WINGS.filter((w) => w.wing !== 'LifeMember'))
     await expect(page.getByText('Step 4 of 5')).toBeVisible();
 
     await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
+    await fillNominee(page);
     await page.getByRole('button', { name: 'Continue to Save' }).click();
     await expect(page.getByText('Step 5 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Save as existing member' }).click();

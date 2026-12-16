@@ -818,10 +818,9 @@ export function EligibilityPanel({ application }) {
       description="Eligible needs every mandatory document. The other items can be overridden by an administrator with a reason; one year in Sabaragamuwa is a warning only. A missing item links to where it is entered."
     >
       <div className="space-y-4">
-        {application.checklist?.length ? (
+        <EligibilityChecklist checks={application.eligibilityChecks} />
+        {application.checklist?.length > 0 && (
           <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" />
-        ) : (
-          <EligibilityChecklist checks={application.eligibilityChecks} />
         )}
         {canSubmit && <SubmitForReview application={application} />}
         {status !== 'Draft' && (

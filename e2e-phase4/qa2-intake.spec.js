@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR, setDate, screen } from './helpers.js';
+import { apiClient, downloadReport, expectNoConsoleErrors, login, openAs, pdfPages, PDF_DATA_URL, PNG, YEAR, setDate, screen, fillNominee } from './helpers.js';
 
 // QA part 2, section B. New Intake in BOTH modes (New application and Existing member) for every category.
 // Step 1 is filled through the real form with EVERY field (optional ones too); businesses, representatives, wings and
@@ -222,8 +222,8 @@ async function runCategory(page, cat, mode) {
   for (const r of reps) await api.post(`/participants/${id}/representatives`, r);
 
   // Documents: NIC copy / BR (already on the business), and the three other documents; the fourth is refused.
-  // The NIC / passport copies count as "other documents" (P5-0): an individual's NIC copy leaves room for two more.
-  const docLabels = [`Bank statement ${E.tag}`, `Licence ${E.tag}`, `Tax letter ${E.tag}`].slice(0, cat.kind === 'individual' ? 2 : 3);
+  // Release 1.1: the NIC / passport copies have their own slots and do not use up the three other documents.
+  const docLabels = [`Bank statement ${E.tag}`, `Licence ${E.tag}`, `Tax letter ${E.tag}`];
   for (const label of docLabels) await api.post(`/participants/${id}/documents`, { label, fileName: `${label}.pdf`.replace(/ /g, '-'), fileData: PDF_DATA_URL });
   if (cat.kind === 'individual') await api.put(`/participants/${id}`, { nicDocumentUrl: PDF_DATA_URL, nicDocumentName: 'nic-copy.pdf' });
   await expect(api.post(`/participants/${id}/documents`, { label: 'Fourth', fileName: 'fourth.pdf', fileData: PDF_DATA_URL })).rejects.toThrow(/400/);
@@ -255,6 +255,7 @@ async function runCategory(page, cat, mode) {
     await page.getByLabel('Valid until (optional)').fill(validUntil);
     await page.getByLabel('Old paper member number (optional)').fill(oldNo);
     await page.getByLabel('Paper file reference (optional)').fill(paper);
+    if (cat.kind === 'individual') await fillNominee(page);
     await page.getByRole('button', { name: 'Continue to Save' }).click();
     await expect(page.getByText('Step 5 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Save as existing member' }).click();

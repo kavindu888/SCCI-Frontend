@@ -60,9 +60,29 @@ export async function draftApplication(api, { category = 'Corporate', complete =
   return { appId: app.id, participantId: org.id, name };
 }
 
+/** Release 1.1: attaches the profile photo and NIC copy an individual needs before "Eligible" can be recorded. */
+export async function attachMandatory(api, appId) {
+  const app = await api.get(`/membership-applications/${appId}`);
+  const missing = new Set((app.checklist ?? []).filter((i) => !i.ok).map((i) => i.key));
+  if (missing.has('photo')) await api.put(`/participants/${app.participantId}/photo`, { photoUrl: `data:image/png;base64,${PNG.toString('base64')}`, photoName: 'photo.png' });
+  if (missing.has('identity')) await api.post(`/participants/${app.participantId}/documents`, { label: 'NIC copy', fileName: 'nic-copy.pdf', fileData: PDF_DATA_URL });
+}
+
 /** Records "Eligible" for a submitted application, so the Committee decides next. */
-export const screen = (api, appId) =>
-  api.post(`/membership-applications/${appId}/decision`, { stage: 'Eligibility', decision: 'Approved', meetingNo: 'E2E', overrideReason: 'E2E screening' });
+export async function screen(api, appId) {
+  await attachMandatory(api, appId);
+  return api.post(`/membership-applications/${appId}/decision`, { stage: 'Eligibility', decision: 'Approved', meetingNo: 'E2E', overrideReason: 'E2E screening' });
+}
+
+/** The nominee an existing individual member is saved with. */
+export const NOMINEE = { nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334' };
+
+export async function fillNominee(page) {
+  const section = page.getByTestId('nominee-section');
+  await section.getByLabel(/^Full name/).fill(NOMINEE.nomineeName);
+  await section.getByLabel(/^Relationship/).fill(NOMINEE.nomineeRelationship);
+  await section.getByLabel(/^Contact number/).fill(NOMINEE.nomineeContact);
+}
 
 /** No bill is created automatically: adds fees the way the ledger's "Add fee" does (amount from the Fees screen). */
 export async function addFees(api, memberId, types = ['EntranceFee', 'AnnualFee']) {
@@ -71,9 +91,32 @@ export async function addFees(api, memberId, types = ['EntranceFee', 'AnnualFee'
   return added;
 }
 
-/** Sets one line of the Fees screen (a main category or a club). */
+export const approvalRecord = () => ({
+  approvedBy: 'Board of Directors', approverName: 'E2E Approver', approverPosition: 'President',
+  approvalDate: new Date().toISOString().slice(0, 10), meetingNo: 'BD-E2E',
+});
+
+/** Sets one line of the Fees screen (a main category or a club), in last year, next year and (last) this year. */
 export async function setFee(api, code, entranceFee, yearlyFee) {
-  return api.put(`/fees/${code}`, { entranceFee, yearlyFee: code === 'LifeMember' ? null : yearlyFee });
+  const { years } = await api.get('/fees');
+  let saved = null;
+  for (const year of [YEAR - 1, YEAR + 1, YEAR]) {
+    if (!years.includes(year)) await api.post('/fees/years', { year, reason: 'E2E fee year', approval: approvalRecord() });
+    saved = await api.put(`/fees/${code}`, {
+      entranceFee: entranceFee ?? 0, yearlyFee: code === 'LifeMember' ? null : (yearlyFee ?? 0),
+      year, reason: 'E2E amounts', approval: approvalRecord(),
+    });
+  }
+  return saved;
+}
+
+/** Fills the approval record that the Fees dialogs ask for when an amount changes. */
+export async function fillFeeApproval(dialog, reason) {
+  await dialog.getByLabel(/^Approved by/).selectOption('Board of Directors');
+  await dialog.getByLabel(/^Approver.s name/).fill('E2E Approver');
+  await dialog.getByLabel(/^Approver.s position/).fill('President');
+  await setDate(dialog.getByLabel(/^Approval date/), '2026-12-01');
+  await dialog.getByLabel(/^Reason/).fill(reason);
 }
 
 export async function feeLine(api, code) {

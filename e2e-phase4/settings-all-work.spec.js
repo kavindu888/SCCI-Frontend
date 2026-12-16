@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, YEAR } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, YEAR, fillFeeApproval, approvalRecord } from './helpers.js';
 
 // Every Admin Settings card: change a value on screen, Save, reload the page, see the value and the history entry.
 // Each test puts the original value back.
@@ -259,7 +259,7 @@ test('Fees: a billed fee is edited with a reason; amber note; history in words',
   await expect(dialog).toContainText('Bills already issued keep their amount. New bills use these fees.');
   const entrance = Number(before.entranceFee) + 500;
   await dialog.getByLabel('Entrance fee (one time)').fill(String(entrance));
-  await dialog.getByLabel('Reason (optional)').fill('All-work fee edit');
+  await fillFeeApproval(dialog, 'All-work fee edit');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Corporate saved.' })).toHaveCount(1);
   await page.reload();
@@ -270,7 +270,7 @@ test('Fees: a billed fee is edited with a reason; amber note; history in words',
   await expect(entry).toContainText('Corporate');
   await expect(entry).toContainText(`Entrance fee ${Number(before.entranceFee).toLocaleString('en-US')} -> ${entrance.toLocaleString('en-US')}`);
   await expect(entry).toContainText(/issued bills? unchanged/);
-  await api.put('/fees/Corporate', { entranceFee: before.entranceFee, yearlyFee: before.yearlyFee, reason: 'All-work e2e: restore' });
+  await api.put('/fees/Corporate', { entranceFee: before.entranceFee, yearlyFee: before.yearlyFee, reason: 'All-work e2e: restore', approval: approvalRecord() });
   expectNoConsoleErrors(errors);
 });
 

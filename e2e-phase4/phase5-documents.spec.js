@@ -57,13 +57,13 @@ test('P5-0: Documents tab: BR slot, photo placeholder/replace/remove, 3 named do
   await expect(br.getByTestId('slot-state')).toHaveText('Attached');
   await expect(br.getByTestId('slot-file')).toHaveText(/^spices-br\.pdf · PDF · \d+ B$/);
   await expect(page.getByText(/bank statement/i)).toHaveCount(0);
-  await expect(page.getByTestId('identity-slot')).toHaveCount(0);
+  await expect(page.getByTestId('identity-slot-NIC copy')).toBeVisible(); // Release 1.1: its own slot, empty here
 
   // No photo: the placeholder avatar (initials) in the header and the photo slot.
   await expect(page.getByTestId('header-avatar')).toHaveAttribute('data-avatar', 'placeholder');
   await expect(page.getByTestId('header-avatar')).toContainText('PD');
   const photo = page.getByTestId('photo-slot');
-  await expect(photo.getByTestId('slot-state')).toHaveText('Optional');
+  await expect(photo.getByTestId('slot-state')).toHaveText(p.type === 'Organisation' || p.type === 'Association' ? 'Optional' : 'Missing');
   await expect(photo.getByTestId('documents-avatar')).toHaveAttribute('data-avatar', 'placeholder');
 
   // A PDF is not a photo.

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen, fillNominee } from './helpers.js';
 
 // P6b: existing (paper-file) members entered through New Intake in "Existing member" mode. Saved directly as members
 // (SCCI-M-<member-since year>-NNNN), with the "Historical entry" chip; no Committee, Board or fee invoice. The normal
@@ -38,6 +38,7 @@ async function membershipStep(page, { since, category, validUntil, oldNo, paper 
   await page.getByLabel('Valid until (optional)').fill(validUntil);
   if (oldNo) await page.getByLabel('Old paper member number (optional)').fill(oldNo);
   if (paper) await page.getByLabel('Paper file reference (optional)').fill(paper);
+  if (category === 'Individual') await fillNominee(page);
   await page.getByRole('button', { name: 'Continue to Save' }).click();
   await expect(page.getByText('Step 5 of 5')).toBeVisible();
 }
@@ -244,7 +245,7 @@ test('P6b-5: sensitive edits need a reason and appear in the change history; del
   const name = `Edit Paper ${rnd()}`;
   const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567' });
   const saved = await api.post(`/participants/${p.id}/existing-member`, {
-    memberSince: '2004-04-04', category: 'IndividualNormal', validUntil: daysFromNow(100), oldMembershipNo: 'OLD-1',
+    memberSince: '2004-04-04', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: daysFromNow(100), oldMembershipNo: 'OLD-1',
   });
   const errors = await openAs(page, token);
   await page.goto(`/participants/${p.id}`);

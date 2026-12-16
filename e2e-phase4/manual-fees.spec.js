@@ -118,7 +118,7 @@ test('MF-2: club fees for a person; a pending record is removed with a reason; M
   await setFee(api, 'IndividualNormal', 2000, 1500);
   const person = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567', dateOfBirth: '2000-01-01', gender: 'Female', district: 'Ratnapura' });
   const next = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
-  const saved = await api.post(`/participants/${person.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', validUntil: next });
+  const saved = await api.post(`/participants/${person.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: next });
   const m = { participantId: person.id, id: saved.memberId };
   await api.post(`/participants/${m.participantId}/wing-enrollments`, { wingType: 'YouthBusinessClub', enrolledDate: new Date().toISOString().slice(0, 10) });
   expect(await ledger(m)).toHaveLength(0);
@@ -175,7 +175,7 @@ test('MF-4: an unpaid renewal is on the Dashboard until it is paid; the row open
   const name = `Manual Lapsed ${stamp()}`;
   const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567' });
   const lapsed = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10);
-  const saved = await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2006-06-06', category: 'IndividualNormal', validUntil: lapsed });
+  const saved = await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2006-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: lapsed });
   await api.post('/members/evaluate-lifecycle');
   const m = { participantId: p.id, id: saved.memberId };
   expect(await ledger(m)).toHaveLength(0);

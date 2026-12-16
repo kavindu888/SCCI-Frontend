@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, setFee, addFees } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, feeLine, login, openAs, setFee, addFees, fillFeeApproval } from './helpers.js';
 
 // Admin Settings, Fees: 3 main categories and 4 clubs; change history; payment status; Dashboard blocks; Life Membership.
 
@@ -58,7 +58,7 @@ test('FEES-2: edit, save, reload; change history shows who and when', async ({ p
   const dialog = page.getByTestId('fee-edit-dialog');
   await dialog.getByLabel('Entrance fee (one time)').fill('1250.50');
   await dialog.getByRole('spinbutton', { name: 'Yearly subscription' }).fill('650');
-  await dialog.getByLabel('Reason (optional)').fill('Fees e2e change');
+  await fillFeeApproval(dialog, 'Fees e2e change');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Youth Business Club saved.' })).toBeVisible();
   await expect(page.getByTestId('fee-row-YouthBusinessClub')).toContainText('1,250.50');

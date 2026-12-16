@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, randomNic, setDate, screen } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, PDF_DATA_URL, randomNic, setDate, screen, fillNominee } from './helpers.js';
 
 // Fix pass R1: the things a person sees. BR-016 districts setting, documents counter, one payment button, the legacy box,
 // plain-words change history, the business edit dialog, existing member Step 1 date and "To verify", Admin profile "Not configured".
@@ -46,7 +46,7 @@ test('FIX-2/3/4: documents counter never above the limit, one "Record payment" b
   await page.goto(`/participants/${participantId}?tab=documents`);
   await expect(page.getByTestId('other-count')).toContainText('3 of 3 used');
   await expect(page.getByTestId('other-count')).not.toContainText('4 of 3');
-  await expect(page.getByTestId('other-count-note')).toContainText('NIC copy and the passport copy');
+  await expect(page.getByTestId('other-count-note')).toContainText('The BR certificate and the photo are not counted');
   await expect(page.getByTestId('other-limit')).toContainText('3 of 3 used');
 
   // Billing: after approval there is a member; exactly one payment action.
@@ -72,7 +72,7 @@ test('FIX-5/6: dates read DD/MM/YYYY and the change history is in plain words', 
   const errors = await openAs(page, token);
   const stamp = rnd();
   const p = await api.post('/participants/individuals', { displayName: `Fix History ${stamp}`, nic: randomNic(), mobile: '0771234567', email: `h${stamp}@example.lk`, dateOfBirth: '1980-02-03', gender: 'Male', district: 'Ratnapura', existingMember: true });
-  await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2009-04-05', category: 'IndividualNormal', validUntil: '2030-12-31' });
+  await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2009-04-05', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: '2030-12-31' });
   await api.put(`/participants/${p.id}`, { mobile: '0712223344' });
   await page.goto(`/participants/${p.id}?tab=membership`);
   await expect(page.getByText('05/04/2009')).toBeVisible();
@@ -134,6 +134,7 @@ test('FIX-9: existing member: the Step 1 date pre-fills Member since; empty Vali
   // Step 4 shows the date from Step 1, and Valid until is optional.
   await expect(page.getByLabel('Member since (required)')).toHaveValue('12/09/2006');
   await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
+  await fillNominee(page);
   await page.getByRole('button', { name: 'Continue to Save' }).click();
   await page.getByRole('button', { name: 'Save as existing member' }).click();
   await expect(page.getByTestId('existing-saved')).toBeVisible();

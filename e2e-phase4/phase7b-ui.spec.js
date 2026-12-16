@@ -98,7 +98,7 @@ test('P7b-2b: Phase 6b screens: membership details + edit with reason, change hi
   const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567' });
   const future = new Date(Date.now() + 100 * 86400000).toISOString().slice(0, 10);
   const saved = await api.post(`/participants/${p.id}/existing-member`, {
-    memberSince: '2006-06-06', category: 'IndividualNormal', validUntil: future, oldMembershipNo: 'P7B-OLD',
+    memberSince: '2006-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: future, oldMembershipNo: 'P7B-OLD',
   });
   await api.post(`/members/${saved.memberId}/payments/historical`, {
     paidDate: '2015-01-10', amount: 1500, year: 2015, purpose: 'Annual fee', receiptNo: 'R-7B',

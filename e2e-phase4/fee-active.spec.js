@@ -37,7 +37,7 @@ test.afterAll(async () => {
 async function person(label, ...clubs) {
   const name = `${label} ${stamp()}`;
   const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567', dateOfBirth: '2000-01-01', gender: 'Female', district: 'Ratnapura' });
-  const saved = await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', validUntil: day(200) });
+  const saved = await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: day(200) });
   for (const wingType of clubs) await api.post(`/participants/${p.id}/wing-enrollments`, { wingType, enrolledDate: day(0) });
   return { participantId: p.id, id: saved.memberId, name };
 }
