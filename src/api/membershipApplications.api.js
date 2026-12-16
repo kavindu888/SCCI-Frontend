@@ -29,6 +29,8 @@ export const eligibilityCheck = (id) =>
 
 // Committee or Board decision: { stage, decision, reason, overrideReason, meetingNo, meetingDate }.
 // Board approval returns { memberId, membershipNo }. It creates no bill.
+export const skipStages = (id, payload) =>
+  client.post(`/membership-applications/${id}/skip`, payload).then((r) => r.data);
 export const recordDecision = (id, payload) =>
   client.post(`/membership-applications/${id}/decision`, payload).then((r) => r.data);
 

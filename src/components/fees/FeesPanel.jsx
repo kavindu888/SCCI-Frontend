@@ -1,32 +1,140 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { History, Pencil, Users } from 'lucide-react';
+import { CalendarPlus, History, Pencil, Users } from 'lucide-react';
+import DatePicker from '@/components/common/DatePicker';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Chip } from '@/components/common/Chip';
 import { LoadingButton } from '@/components/common/LoadingButton';
-import { getFeeHistory, updateFee } from '@/api/fees.api';
-import { FEE_SETTINGS_KEY, useFeeSettings } from '@/hooks/useAdminSettings';
+import { addFeeYear, getFeeHistory, getFees, updateFee } from '@/api/fees.api';
+import { FEE_SETTINGS_KEY } from '@/hooks/useAdminSettings';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { FEE_LINE_NAMES } from '@/lib/fees';
-import { formatCurrency, formatDateTime } from '@/lib/formatters';
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/formatters';
 import PaymentStatusDialog from './PaymentStatusDialog';
 
 const LIFE = 'LifeMember';
+const select = 'h-9 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs';
+const APPROVERS = ['Board of Directors', 'Executive Committee', 'General Meeting (AGM)', 'Other'];
+const emptyApproval = { approvedBy: '', approvedByOther: '', approverName: '', approverPosition: '', approvalDate: '', meetingNo: '', reason: '' };
+const approvalComplete = (a) =>
+  Boolean(a.approvedBy && (a.approvedBy !== 'Other' || a.approvedByOther.trim()) && a.approverName.trim() && a.approverPosition.trim() && a.approvalDate && a.reason.trim());
+const approvalBody = (a) => ({
+  approvedBy: a.approvedBy,
+  approvedByOther: a.approvedBy === 'Other' ? a.approvedByOther.trim() : null,
+  approverName: a.approverName.trim(),
+  approverPosition: a.approverPosition.trim(),
+  approvalDate: a.approvalDate,
+  meetingNo: a.meetingNo.trim() || null,
+});
+
+/** The approval record that every amount change and every new fee year needs. */
+function ApprovalFields({ value, onChange }) {
+  const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-700 p-3" data-testid="fee-approval">
+      <legend className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Approval record</legend>
+      <div className="space-y-1">
+        <Label htmlFor="fee-approved-by">Approved by *</Label>
+        <select id="fee-approved-by" className={select} required value={value.approvedBy} onChange={set('approvedBy')}>
+          <option value="">Choose...</option>
+          {APPROVERS.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      </div>
+      {value.approvedBy === 'Other' && (
+        <div className="space-y-1">
+          <Label htmlFor="fee-approved-other">Who approved it *</Label>
+          <Input id="fee-approved-other" autoCase={false} maxLength={200} required value={value.approvedByOther} onChange={set('approvedByOther')} />
+        </div>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="fee-approver-name">Approver&apos;s name *</Label>
+          <Input id="fee-approver-name" autoCase={false} maxLength={200} required value={value.approverName} onChange={set('approverName')} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="fee-approver-position">Approver&apos;s position *</Label>
+          <Input id="fee-approver-position" autoCase={false} maxLength={200} required value={value.approverPosition} onChange={set('approverPosition')} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="fee-approval-date">Approval date *</Label>
+          <DatePicker id="fee-approval-date" required value={value.approvalDate} onChange={set('approvalDate')} className={select} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="fee-meeting-no">Meeting number (optional)</Label>
+          <Input id="fee-meeting-no" autoCase={false} maxLength={100} value={value.meetingNo} onChange={set('meetingNo')} />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="fee-reason">Reason *</Label>
+        <Input id="fee-reason" autoCase={false} maxLength={500} required value={value.reason} onChange={set('reason')} />
+      </div>
+    </fieldset>
+  );
+}
+
+function AddYearDialog({ years, currentYear, onClose, onSaved }) {
+  const [year, setYear] = useState(String(years.length ? Math.max(...years) + 1 : currentYear));
+  const [approval, setApproval] = useState(emptyApproval);
+  const save = useMutation({
+    mutationFn: () => addFeeYear({ year: Number(year), reason: approval.reason.trim(), approval: approvalBody(approval) }),
+    onSuccess: () => onSaved(Number(year)),
+  });
+  const exists = years.includes(Number(year));
+  const previous = years.filter((y) => y < Number(year)).at(-1);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="fee-year-dialog">
+        <DialogHeader>
+          <DialogTitle>Add fee year</DialogTitle>
+          <DialogDescription>
+            {previous ? `The new year starts with the amounts of ${previous}. Change them afterwards with Edit.` : 'The new year starts with no amounts. Set them afterwards with Edit.'}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="fee-new-year">Fee year *</Label>
+            <Input id="fee-new-year" type="number" min="2000" max="2100" required value={year} onChange={(e) => setYear(e.target.value)} />
+            {exists && <p className="text-[11px] font-semibold text-rose-600">The fee year {year} already exists.</p>}
+          </div>
+          <ApprovalFields value={approval} onChange={setApproval} />
+          {save.isError && (
+            <p role="alert" className="text-xs font-semibold text-rose-600">
+              {save.error?.response?.data?.error?.message || 'The fee year could not be added.'}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <LoadingButton type="submit" loading={save.isPending} disabled={exists || !year || !approvalComplete(approval)} data-testid="fee-year-save">Add fee year</LoadingButton>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 // History values are amounts, or the words Active / Inactive for the switch.
 const amount = (v) => (v === null || v === undefined ? '-' : Number.isNaN(Number(v)) ? v : Number(v).toLocaleString('en-LK'));
 
-function EditDialog({ line, onClose, onSaved }) {
+function EditDialog({ line, year, onClose, onSaved }) {
   const life = line.code === LIFE;
+  const [approval, setApproval] = useState(emptyApproval);
   const [entrance, setEntrance] = useState(line.entranceFee ?? '');
   const [yearly, setYearly] = useState(line.yearlyFee ?? '');
-  const [reason, setReason] = useState('');
   const [entranceActive, setEntranceActive] = useState(line.entranceActive);
   const [yearlyActive, setYearlyActive] = useState(line.yearlyActive ?? true);
+  const same = (value, stored) => (value === '' ? stored === null || stored === undefined : stored !== null && stored !== undefined && Number(value) === Number(stored));
+  const amountsChanged = Boolean(year) && (!line.isSet ? entrance !== '' || yearly !== '' : !same(entrance, line.entranceFee) || (!life && !same(yearly, line.yearlyFee)));
   const save = useMutation({
-    mutationFn: () => updateFee(line.code, { entranceFee: entrance === '' ? null : Number(entrance), yearlyFee: life || yearly === '' ? null : Number(yearly), reason: reason.trim() || null, entranceActive, yearlyActive: life ? null : yearlyActive }),
+    mutationFn: () => updateFee(line.code, {
+      ...(amountsChanged
+        ? { entranceFee: Number(entrance), yearlyFee: life ? null : Number(yearly), year, approval: approvalBody(approval) }
+        : {}),
+      reason: (amountsChanged && approval.reason.trim()) || null,
+      entranceActive,
+      yearlyActive: life ? null : yearlyActive,
+    }),
     onSuccess: onSaved,
   });
   const submit = (e) => {
@@ -35,23 +143,23 @@ function EditDialog({ line, onClose, onSaved }) {
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md" data-testid="fee-edit-dialog">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="fee-edit-dialog">
         <DialogHeader>
-          <DialogTitle>{line.name}</DialogTitle>
-          <DialogDescription>Change the fee.</DialogDescription>
+          <DialogTitle>{line.name}{year ? ` - ${year}` : ''}</DialogTitle>
+          <DialogDescription>{year ? `Change the fee for ${year}. A new amount needs its approval record.` : 'Add a fee year first to set amounts.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <p className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-            Bills already issued keep their amount. New bills use these fees.
+            Bills already issued keep their amount. New bills for this year use these fees.
           </p>
           <div className="space-y-1">
             <Label htmlFor="fee-entrance">{life ? 'Life Membership fee (one time)' : 'Entrance fee (one time)'}</Label>
-            <Input id="fee-entrance" type="number" min="0" step="0.01" required value={entrance} onChange={(e) => setEntrance(e.target.value)} />
+            <Input id="fee-entrance" type="number" min="0" step="0.01" required={amountsChanged} disabled={!year} value={entrance} onChange={(e) => setEntrance(e.target.value)} />
           </div>
           {!life && (
             <div className="space-y-1">
               <Label htmlFor="fee-yearly">Yearly subscription</Label>
-              <Input id="fee-yearly" type="number" min="0" step="0.01" required value={yearly} onChange={(e) => setYearly(e.target.value)} />
+              <Input id="fee-yearly" type="number" min="0" step="0.01" required={amountsChanged} disabled={!year} value={yearly} onChange={(e) => setYearly(e.target.value)} />
             </div>
           )}
           <label className="flex items-center gap-2 text-xs font-semibold">
@@ -64,11 +172,8 @@ function EditDialog({ line, onClose, onSaved }) {
               Yearly subscription active
             </label>
           )}
-          <p className="text-[11px] text-slate-500">An active fee can be added with &quot;Add fee&quot;.</p>
-          <div className="space-y-1">
-            <Label htmlFor="fee-reason">Reason (optional)</Label>
-            <Input id="fee-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-          </div>
+          <p className="text-[11px] text-slate-500">An active fee can be added with &quot;Add fee&quot;. Active / Inactive is the same for every year.</p>
+          {amountsChanged && <ApprovalFields value={approval} onChange={setApproval} />}
           {save.isError && (
             <p role="alert" className="text-xs font-semibold text-rose-600">
               {save.error?.response?.data?.error?.message || 'The fee could not be saved.'}
@@ -76,7 +181,7 @@ function EditDialog({ line, onClose, onSaved }) {
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <LoadingButton type="submit" loading={save.isPending}>Save</LoadingButton>
+            <LoadingButton type="submit" loading={save.isPending} disabled={amountsChanged && !approvalComplete(approval)}>Save</LoadingButton>
           </div>
         </form>
       </DialogContent>
@@ -84,20 +189,48 @@ function EditDialog({ line, onClose, onSaved }) {
   );
 }
 
-function HistoryDialog({ open, onOpenChange }) {
+function HistoryDialog({ open, onOpenChange, years, initialYear }) {
   const [line, setLine] = useState('');
-  const query = useQuery({ queryKey: ['fees', 'history', line], queryFn: () => getFeeHistory(line), enabled: open });
+  const [chosen, setChosen] = useState(null);
+  const year = chosen ?? initialYear ?? '';
+  const query = useQuery({ queryKey: ['fees', 'history', line, year], queryFn: () => getFeeHistory(line, year), enabled: open });
+  const matrix = useQuery({ queryKey: ['fees', 'matrix', year], queryFn: () => getFees(year), enabled: open && Boolean(year) });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto" data-testid="fee-history-dialog">
         <DialogHeader>
           <DialogTitle>Change history</DialogTitle>
-          <DialogDescription>Every fee change, newest first.</DialogDescription>
+          <DialogDescription>The amounts of the chosen year and every change to them, newest first.</DialogDescription>
         </DialogHeader>
-        <select aria-label="Filter by category or club" className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs" value={line} onChange={(e) => setLine(e.target.value)}>
-          <option value="">All categories and clubs</option>
-          {Object.entries(FEE_LINE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select aria-label="Fee year" className={select} value={year} onChange={(e) => setChosen(e.target.value)}>
+            {!years.length && <option value="">No fee year yet</option>}
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select aria-label="Filter by category or club" className={select} value={line} onChange={(e) => setLine(e.target.value)}>
+            <option value="">All categories and clubs</option>
+            {Object.entries(FEE_LINE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </div>
+        {matrix.data && (
+          <table className="w-full text-xs" data-testid="fee-history-matrix">
+            <caption className="pb-1 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">Fee matrix {year}</caption>
+            <thead>
+              <tr className="text-left text-slate-500 border-b border-slate-200 dark:border-slate-700">
+                <th className="py-1.5 pr-2">Name</th><th className="py-1.5 pr-2">Entrance fee</th><th className="py-1.5">Yearly</th>
+              </tr>
+            </thead>
+            <tbody>
+              {matrix.data.lines.filter((l) => !line || l.code === line).map((l) => (
+                <tr key={l.code} className="border-b border-slate-100 dark:border-slate-800">
+                  <td className="py-1.5 pr-2 font-semibold">{l.name}</td>
+                  <td className="py-1.5 pr-2 tabular-nums">{l.isSet ? formatCurrency(l.entranceFee) : 'Not set'}</td>
+                  <td className="py-1.5 tabular-nums">{!l.hasYearlyFee ? 'No yearly fee' : l.isSet ? formatCurrency(l.yearlyFee) : 'Not set'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
         {query.isLoading && <p className="text-xs text-slate-500">Loading...</p>}
         {query.isError && <p role="alert" className="text-xs text-rose-600">The history could not be loaded.</p>}
         {query.data?.length === 0 && <p className="text-xs text-slate-500">No changes yet.</p>}
@@ -105,12 +238,19 @@ function HistoryDialog({ open, onOpenChange }) {
           {(query.data ?? []).map((h) => (
             <li key={h.id} data-testid="fee-history-row" className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs">
               <div className="flex flex-wrap justify-between gap-2">
-                <span className="font-bold">{h.lineName}</span>
+                <span className="font-bold">{h.lineName}{h.year ? ` (${h.year})` : ''}</span>
                 <span className="text-slate-500">{formatDateTime(h.changedAt)} by {h.changedBy}</span>
               </div>
               {h.changes.map((c) => (
                 <p key={`${c.label}-${c.to}`}>{c.label}{['Active', 'Inactive'].includes(c.to) ? ':' : ''} {amount(c.from)} -&gt; {amount(c.to)}</p>
               ))}
+              {h.approval && (
+                <div className="mt-1 text-slate-600 dark:text-slate-300" data-testid="fee-history-approval">
+                  <p>Approved by: {h.approval.approvedBy}</p>
+                  <p>Approver: {h.approval.approverName}, {h.approval.approverPosition}</p>
+                  <p>Approval date: {formatDate(h.approval.approvalDate)}{h.approval.meetingNo ? ` · Meeting ${h.approval.meetingNo}` : ''}</p>
+                </div>
+              )}
               {h.reason && <p className="text-slate-500">Reason: {h.reason}</p>}
               {h.effect && <p className="text-slate-500">{h.effect}</p>}
             </li>
@@ -125,7 +265,14 @@ function HistoryDialog({ open, onOpenChange }) {
 export default function FeesPanel() {
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
-  const { data, isLoading, isError, refetch } = useFeeSettings();
+  const [chosenYear, setChosenYear] = useState(null); // null: the server's default (the current year)
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: [...FEE_SETTINGS_KEY, chosenYear ?? 'current'],
+    queryFn: () => getFees(chosenYear),
+  });
+  const years = data?.years ?? [];
+  const year = years.includes(data?.year) ? data.year : null;
+  const [addingYear, setAddingYear] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saved, setSaved] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -198,8 +345,24 @@ export default function FeesPanel() {
   return (
     <div className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 p-5 space-y-3" data-testid="fees-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-slate-900 dark:text-white">Fees</h3>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Fees</h3>
+          {years.length > 0 && (
+            <label className="flex items-center gap-2 text-xs font-semibold">
+              Fee year
+              <select data-testid="fee-year-select" className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs" value={data.year} onChange={(e) => { setSaved(''); setChosenYear(Number(e.target.value)); }}>
+                {!years.includes(data.year) && <option value={data.year}>{data.year} (not added)</option>}
+                {years.map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canEdit && data && (
+            <Button type="button" variant="outline" size="sm" className="gap-1.5" data-testid="fee-add-year" onClick={() => { setSaved(''); setAddingYear(true); }}>
+              <CalendarPlus className="h-3.5 w-3.5" /> Add fee year
+            </Button>
+          )}
           <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setHistoryOpen(true)}>
             <History className="h-3.5 w-3.5" /> Change history
           </Button>
@@ -212,6 +375,11 @@ export default function FeesPanel() {
       {toggle.isError && (
         <p role="alert" className="text-xs font-semibold text-rose-600">
           {toggle.error?.response?.data?.error?.message || 'The switch could not be saved.'}
+        </p>
+      )}
+      {data && !year && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-200" data-testid="fee-year-missing">
+          No fee set for {data.year} in Settings. Add that fee year first.
         </p>
       )}
       {isError && (
@@ -239,8 +407,18 @@ export default function FeesPanel() {
           </table>
         </div>
       )}
-      {editing && <EditDialog line={editing} onClose={() => setEditing(null)} onSaved={onSaved} />}
-      <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />
+      {editing && <EditDialog line={editing} year={year} onClose={() => setEditing(null)} onSaved={onSaved} />}
+      {addingYear && (
+        <AddYearDialog years={years} currentYear={data.currentYear} onClose={() => setAddingYear(false)}
+          onSaved={(y) => {
+            setAddingYear(false);
+            setChosenYear(y);
+            setSaved(`Fee year ${y} added.`);
+            queryClient.invalidateQueries({ queryKey: FEE_SETTINGS_KEY });
+            queryClient.invalidateQueries({ queryKey: ['fees'] });
+          }} />
+      )}
+      {historyOpen && <HistoryDialog open onOpenChange={setHistoryOpen} years={years} initialYear={year ?? years.at(-1)} />}
       <PaymentStatusDialog open={statusOpen} onOpenChange={setStatusOpen} />
     </div>
   );

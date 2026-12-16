@@ -12,20 +12,24 @@ import { useSaveExistingMember } from '@/hooks/useParticipants';
 import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { formatDate, todayDateOnly } from '@/lib/formatters';
 import DatePicker from '@/components/common/DatePicker';
+import { NomineeFields, RecordNoteFields } from '@/components/participants/NomineeFields';
+import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import { emptyNominee, nomineeError } from '@/lib/nominee';
 
 // P6b-1: steps 4 and 5 of New Intake in "Existing member" mode. A member from a paper file is saved directly as a
 // member: no Committee, no Board, no fee invoice. The member number SCCI-M-YYYY-NNNN (year = member since) is
 // generated at save; the paper number is kept only as "Old number".
 
-export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '' };
+export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '', ...emptyNominee(), additionalDetails: '', numberHistory: '' };
 
 /** Null when the details can be saved, else the message. */
-export function existingDetailsError(d) {
+export function existingDetailsError(d, participant) {
   if (!d.memberSince) return 'Enter the member since date.';
   if (d.memberSince > todayDateOnly()) return 'Member since cannot be in the future.';
   if (!d.category) return 'Choose the membership category.';
   // Valid until may stay empty when the old file does not show it: the member is saved as "Unknown / To verify".
   if (d.validUntil && d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
+  if (participant?.type === 'Individual') return nomineeError(d, true);
   return null;
 }
 
@@ -44,7 +48,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
   const options = categoryOptionsFor(participant?.type);
 
   const next = () => {
-    const problem = existingDetailsError(value);
+    const problem = existingDetailsError(value, participant);
     setError(problem ?? '');
     if (!problem) onNext();
   };
@@ -78,6 +82,14 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
           {field('existing-paper', 'Paper file reference (optional)',
             <Input id="existing-paper" autoCase={false} value={value.paperFileReference} onChange={set('paperFileReference')} placeholder="e.g. Cabinet 3 / File 12" />)}
         </div>
+        {participant?.type === 'Individual' && <NomineeFields idPrefix="existing" value={value} onChange={(v) => { setError(''); onChange(v); }} required />}
+        <RecordNoteFields idPrefix="existing" value={value} onChange={onChange} />
+        <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-documents">
+          <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Documents (optional): photo, NIC copy, BR certificate, up to 3 others</summary>
+          <div className="pt-3">
+            <ParticipantDocumentsTab participant={{ ...participant, entryMode: 'Historical' }} />
+          </div>
+        </details>
         {/* Association and Corporate only (renders nothing for an individual) */}
         <MemberSheetCard participant={participant} />
         {error && <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>}
@@ -114,7 +126,7 @@ function Information({ checks }) {
 export function StepExistingSave({ participant, details, onBack, onAddAnother, onSaved }) {
   const [saved, setSaved] = useState(null);
   const save = useSaveExistingMember(participant.id);
-  const problem = existingDetailsError(details);
+  const problem = existingDetailsError(details, participant);
 
   const submit = (another) => {
     const payload = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v === '' ? null : v]));
@@ -159,6 +171,11 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
     ['Valid until', formatDate(details.validUntil)],
     ['Old paper member number', details.oldMembershipNo || '—'],
     ['Paper file reference', details.paperFileReference || '—'],
+    ...(participant.type === 'Individual'
+      ? [['Nominee', [details.nomineeName, details.nomineeRelationship, details.nomineeContact, details.nomineeNic, details.nomineeAddress].filter(Boolean).join(', ') || '—']]
+      : []),
+    ['Additional details', details.additionalDetails || '—'],
+    ['Membership number history (record only)', details.numberHistory || '—'],
   ];
 
   return (

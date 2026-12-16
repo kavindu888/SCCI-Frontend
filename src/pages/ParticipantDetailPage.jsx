@@ -21,6 +21,8 @@ import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
+import { RecordDetailsCard } from '@/components/participants/NomineeFields';
+import { MissingDetailsCard } from '@/components/applications/MissingDetails';
 import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
 import { useSettings } from '@/hooks/useSettings';
@@ -92,8 +94,10 @@ function StageTicks({ application }) {
         const state = stageState(application, stage);
         const step = stageStep(application, stage);
         const asked = askedByStage(application) === stage;
+        const skip = state === 'skipped' ? stageStep(application, stage, 'Skipped') : null;
         const text = {
           approved: step ? `approved ${formatDate(step.meetingDate ?? step.createdAt)}` : 'approved',
+          skipped: skip ? `skipped ${formatDate(skip.meetingDate ?? skip.createdAt)}${skip.recordedBy ? ` by ${skip.recordedBy}` : ''}. Reason: ${skip.comments ?? ''}` : 'skipped',
           current: asked ? 'pending further information' : 'current stage',
           refused: 'not approved',
           upcoming: 'not yet',
@@ -108,6 +112,7 @@ function StageTicks({ application }) {
               state === 'current' && 'font-semibold text-slate-900 dark:text-white',
               state === 'upcoming' && 'text-slate-400 dark:text-slate-500',
               state === 'refused' && 'text-rose-700 dark:text-rose-300',
+              state === 'skipped' && 'text-amber-700 dark:text-amber-300',
             )}
           >
             {state === 'approved' ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
@@ -780,7 +785,15 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
-      <Tabs defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
+      <div className="mb-6 space-y-4 empty:hidden">
+        <MissingDetailsCard
+          participantId={participant.id}
+          applicationId={(participant.membershipApplications ?? []).find((a) => !['Approved', 'Rejected'].includes(normalizeStatus(a.status)))?.id}
+        />
+        <RecordDetailsCard participant={participant} />
+      </div>
+
+      <Tabs key={requestedTab ?? 'default'} defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
         <TabsList>
           <TabsTrigger value="membership" className="gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
             <Award className="h-3.5 w-3.5" />

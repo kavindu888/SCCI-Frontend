@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Pencil } from 'lucide-react';
+import { NomineeFields, RecordNoteFields } from './NomineeFields';
+import { nomineeError, nomineeOf } from '@/lib/nominee';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -15,10 +18,25 @@ import { CheckboxGroup, PlainInput, PlainSelect } from '@/components/common/Clie
 import DatePicker from '@/components/common/DatePicker';
 
 export default function EditParticipantDialog({ participant }) {
-  const [open, setOpen] = useState(false);
+  // ?edit=nominee or ?edit=personal opens the dialog (a missing checklist item links here).
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('edit');
+  const [opened, setOpened] = useState(false);
+  const open = opened || Boolean(requested);
+  const setOpen = (value) => {
+    setOpened(value);
+    if (!value && requested) {
+      const next = new URLSearchParams(params);
+      next.delete('edit');
+      setParams(next, { replace: true });
+    }
+  };
   const mutation = useUpdateParticipant(participant.id, {
     onSuccess: () => setOpen(false),
   });
+  const [nominee, setNominee] = useState(() => nomineeOf(participant.individualProfile));
+  const member = participant.member;
+  const [notes, setNotes] = useState(() => ({ additionalDetails: member?.additionalDetails ?? '', numberHistory: member?.numberHistory ?? '' }));
 
   const ind = participant.individualProfile;
   const org = participant.organisationProfile;
@@ -91,6 +109,22 @@ export default function EditParticipantDialog({ participant }) {
       }
     }
     const payload = { ...formData, profileDetails: cleanDetails(details) ?? null };
+    if (ind) {
+      // Sent only when it was changed, so an older record without a nominee can still be edited.
+      const before = nomineeOf(ind);
+      if (Object.keys(before).some((k) => (nominee[k] ?? '') !== before[k])) {
+        const problem = nomineeError(nominee, false);
+        if (problem) {
+          setValidationError(problem);
+          return;
+        }
+        Object.assign(payload, nominee);
+      }
+    }
+    if (member) {
+      if (notes.additionalDetails !== (member.additionalDetails ?? '')) payload.additionalDetails = notes.additionalDetails;
+      if (notes.numberHistory !== (member.numberHistory ?? '')) payload.numberHistory = notes.numberHistory;
+    }
     if (!ind) {
       delete payload.nameWithInitials;
       delete payload.dateOfBirth;
@@ -313,6 +347,9 @@ export default function EditParticipantDialog({ participant }) {
               </>
             )}
           </div>
+
+          {ind && <NomineeFields idPrefix="edit" value={nominee} onChange={(v) => { setValidationError(''); setNominee(v); }} required />}
+          {member && <RecordNoteFields idPrefix="edit" value={notes} onChange={setNotes} />}
 
           {/* P4c-3: categories, markets, interests and communication */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3" data-testid="edit-profile-details">

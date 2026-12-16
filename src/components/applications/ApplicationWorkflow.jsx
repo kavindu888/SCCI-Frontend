@@ -14,6 +14,7 @@ import {
   Receipt,
   Send,
   ShieldAlert,
+  SkipForward,
   ShieldCheck,
   UserCheck,
   Users,
@@ -24,7 +25,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { ApplicationStatusBadge } from '@/components/common/Common';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useRecordDecision, useSubmitApplication } from '@/hooks/useMembershipApplications';
+import { useRecordDecision, useSkipStages, useSubmitApplication } from '@/hooks/useMembershipApplications';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { ChecklistItems } from './MissingDetails';
 import { applicationStatusLabel, formatDate, formatDateTime, todayDateOnly } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
@@ -67,6 +71,7 @@ export function StatusTimeline({ application }) {
           const state = stateOf(t.key);
           const done = state === 'approved';
           const current = state === 'current';
+          const skip = state === 'skipped' ? stageStep(application, t.key, 'Skipped') : null;
           const date = done ? dateOf(t.key) : null;
           return (
             <li key={t.key} className="flex items-start gap-2" data-testid={`track-${t.key}`} data-state={state} aria-current={current ? 'step' : undefined}>
@@ -78,12 +83,19 @@ export function StatusTimeline({ application }) {
                     current && !asked && 'border-transparent bg-[#2563EB] text-white shadow-sm',
                     current && asked && chipTone('amber'),
                     state === 'refused' && chipTone('red'),
+                    state === 'skipped' && chipTone('amber'),
                     state === 'upcoming' && 'border-[color:var(--glass-border)] bg-white/40 text-slate-400 dark:bg-white/[0.02] dark:text-slate-500',
                   )}
                 >
-                  {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : state === 'refused' ? <CircleX className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                  {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : state === 'refused' ? <CircleX className="h-3.5 w-3.5" /> : state === 'skipped' ? <SkipForward className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
                   {t.label}
                 </span>
+                {skip && (
+                  <span data-testid="track-skipped" className="max-w-[14rem] text-center text-[11px] text-amber-800 dark:text-amber-300">
+                    Skipped {formatDate(skip.meetingDate ?? skip.createdAt)}{skip.recordedBy ? ` by ${skip.recordedBy}` : ''}
+                    {skip.comments && <span className="block break-words">Reason: {skip.comments}</span>}
+                  </span>
+                )}
                 {date && <span className="text-[11px] text-slate-500 dark:text-slate-400">{formatDate(date)}</span>}
                 {current && asked && (
                   <span data-testid="asked-badge" className={cn('rounded border px-1.5 py-0.5 text-center text-[10px] font-semibold', chipTone('amber'))}>
@@ -161,7 +173,7 @@ function decisionLabel(decision) {
 }
 
 function stepTone(s) {
-  if (s.stepType === 'EligibilityOverride' || s.stepType === 'AdminOverride' || s.decision === 'FeeNotConfigured' || s.decision === 'NeedsMoreInformation')
+  if (s.stepType === 'EligibilityOverride' || s.stepType === 'AdminOverride' || s.decision === 'FeeNotConfigured' || s.decision === 'NeedsMoreInformation' || s.decision === 'Skipped')
     return 'amber';
   if (s.decision === 'NotApproved' || s.decision === 'Rejected') return 'rose';
   if (s.decision === 'Approved' || s.decision === 'Billed') return 'emerald';
@@ -244,7 +256,7 @@ function auditDetail(s) {
   if (s.stepType === 'AdminOverride') return [{ label: 'Admin override reason', value: text.replace(/^.*?Reason: /, '') }];
   if (s.stepType === 'Billing') return [{ label: s.decision === 'MemberCreated' ? 'Result' : 'Billing result', value: text }];
   if (!text) return [];
-  const isReason = s.decision === 'NotApproved' || s.decision === 'Rejected' || s.decision === 'NeedsMoreInformation';
+  const isReason = s.decision === 'NotApproved' || s.decision === 'Rejected' || s.decision === 'NeedsMoreInformation' || s.decision === 'Skipped';
   return [{ label: isReason ? 'Reason' : 'Notes', value: text }];
 }
 
@@ -436,10 +448,13 @@ export function DecisionForm({ application, stage, onDone }) {
     },
   });
 
+  // Eligible needs every mandatory document; there is no override for that (the API refuses it too).
+  const missingDocuments = stage === 'Eligibility' ? (application.checklist ?? []).filter((i) => !i.ok && i.level === 'Mandatory') : [];
+  const documentsBlock = decision === 'Approved' && missingDocuments.length > 0;
   const checksFailing = (failures ?? (application.eligibilityChecks ?? []).filter(blocks)).length > 0;
-  const showOverride = decision === 'Approved' && checksFailing && isAdmin();
+  const showOverride = decision === 'Approved' && checksFailing && !documentsBlock && isAdmin();
   const reasonRequired = decision !== 'Approved';
-  const canSave = (!reasonRequired || reason.trim()) && (!showOverride || overrideReason.trim());
+  const canSave = !documentsBlock && (!reasonRequired || reason.trim()) && (!showOverride || overrideReason.trim());
   const stageLabel = STAGE_TITLES[stage];
   const idp = `${stage.toLowerCase()}-decision`;
 
@@ -528,6 +543,14 @@ export function DecisionForm({ application, stage, onDone }) {
         />
       </div>
 
+      {documentsBlock && (
+        <div role="alert" data-testid="mandatory-documents-block" className="space-y-1 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+          <p className="font-semibold">This application cannot be marked Eligible while mandatory documents are missing:</p>
+          <ul className="list-disc pl-5">
+            {missingDocuments.map((i) => <li key={`${i.key}-${i.label}`}>{i.label}</li>)}
+          </ul>
+        </div>
+      )}
       {failures && <EligibilityChecklist checks={failures.map((f) => ({ ...f, passed: false }))} />}
       {showOverride && <OverrideField id={`${idp}-override`} value={overrideReason} onChange={setOverrideReason} />}
 
@@ -605,6 +628,83 @@ function Stage({ stage, state, children }) {
   );
 }
 
+/** "Skip to Committee" / "Skip to Board", with a mandatory reason. Shown only while the setting is on. */
+function SkipActions({ application, stage }) {
+  const { isAdmin } = useCurrentUser();
+  const [to, setTo] = useState(null);
+  const [reason, setReason] = useState('');
+  const close = () => {
+    setTo(null);
+    setReason('');
+  };
+  const skip = useSkipStages(application.id, { onSuccess: close });
+  if (!application.allowSkip || !isAdmin() || stage === 'Board') return null;
+  const missing = stage === 'Eligibility' ? (application.checklist ?? []).filter((i) => !i.ok) : [];
+  const targets = stage === 'Eligibility' ? ['Committee', 'Board'] : ['Board'];
+  return (
+    <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-slate-800" data-testid="skip-actions">
+      {targets.map((t) => (
+        <Button key={t} type="button" variant="outline" size="sm" className="gap-1.5" data-testid={`skip-to-${t}`} onClick={() => setTo(t)}>
+          <SkipForward className="h-4 w-4" /> Skip to {t}
+        </Button>
+      ))}
+      {to && (
+        <Dialog open onOpenChange={(open) => !open && close()}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="skip-dialog">
+            <DialogHeader>
+              <DialogTitle>Skip to {to}</DialogTitle>
+              <DialogDescription>
+                {stage === 'Eligibility' && to === 'Board'
+                  ? 'Eligibility and the Committee stage are recorded as skipped. The Board decides next.'
+                  : `${stage === 'Eligibility' ? 'Eligibility' : 'The Committee stage'} is recorded as skipped. ${to === 'Board' ? 'The Board' : 'The Committee'} decides next.`}
+              </DialogDescription>
+            </DialogHeader>
+            {missing.length > 0 && (
+              <div role="alert" data-testid="skip-missing" className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-4 w-4" /> Warning: these items are missing</p>
+                <ul className="list-disc pl-5">
+                  {missing.map((i) => <li key={`${i.key}-${i.label}`}>{i.label}: {i.detail}</li>)}
+                </ul>
+                <p>You can still continue with a reason.</p>
+              </div>
+            )}
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (reason.trim()) skip.mutate({ to, reason: reason.trim() });
+              }}
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="skip-reason">Reason (required)</Label>
+                <Textarea id="skip-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Why this stage is skipped. It is kept on the timeline with your name." />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={close}>Cancel</Button>
+                <LoadingButton type="submit" loading={skip.isPending} disabled={!reason.trim()} data-testid="skip-confirm">Skip to {to}</LoadingButton>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+/** A stage that was skipped: who, when and why. */
+function SkippedCard({ application, stage }) {
+  const step = stageStep(application, stage, 'Skipped');
+  return (
+    <div data-testid={`${stage.toLowerCase()}-skipped`} className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+      <p className="flex items-start gap-2 font-semibold">
+        <SkipForward className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>Skipped{step ? ` on ${formatDate(step.meetingDate ?? step.createdAt)}${step.recordedBy ? ` by ${step.recordedBy}` : ''}` : ''}</span>
+      </p>
+      {step?.comments && <p className="whitespace-pre-line">Reason: {step.comments}</p>}
+    </div>
+  );
+}
+
 /** A stage that has approved: final, read only, with the record behind it. */
 function ApprovedCard({ application, stage, onShowLog }) {
   const step = stageStep(application, stage);
@@ -634,6 +734,7 @@ function StageCard({ application, stage, onShowLog }) {
   const asked = askedByStage(application) === stage;
   const heading = {
     approved: 'Approved',
+    skipped: 'Skipped',
     current: asked ? 'Pending further information' : 'Waiting for decision',
     refused: 'Not approved',
     upcoming: '',
@@ -650,6 +751,7 @@ function StageCard({ application, stage, onShowLog }) {
         )}
         {/* key: a saved decision starts the form afresh */}
         <DecisionForm key={(application.approvalSteps ?? []).length} application={application} stage={stage} />
+        <SkipActions application={application} stage={stage} />
       </div>
     ) : (
       <Note>Only an administrator records decisions.</Note>
@@ -661,6 +763,8 @@ function StageCard({ application, stage, onShowLog }) {
       ) : (
         <ApprovedCard application={application} stage={stage} onShowLog={onShowLog} />
       );
+  } else if (state === 'skipped') {
+    body = <SkippedCard application={application} stage={stage} />;
   } else if (state === 'refused') {
     body = <Note>The application was not approved. See the reason above.</Note>;
   } else if (status === 'Rejected') {
@@ -711,10 +815,14 @@ export function EligibilityPanel({ application }) {
   return (
     <Section
       title="Eligibility"
-      description="The rule check is advice: proposer, three reasons, one year in Sabaragamuwa (a warning) and the BR certificates. An administrator then records the Eligibility decision."
+      description="Eligible needs every mandatory document. The other items can be overridden by an administrator with a reason; one year in Sabaragamuwa is a warning only. A missing item links to where it is entered."
     >
       <div className="space-y-4">
-        <EligibilityChecklist checks={application.eligibilityChecks} />
+        {application.checklist?.length ? (
+          <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" />
+        ) : (
+          <EligibilityChecklist checks={application.eligibilityChecks} />
+        )}
         {canSubmit && <SubmitForReview application={application} />}
         {status !== 'Draft' && (
           <>

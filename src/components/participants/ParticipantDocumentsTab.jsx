@@ -20,10 +20,15 @@ import {
 import { askConfirm } from '@/components/common/AppDialog';
 import { chipTone } from '@/components/common/Chip';
 
-// P5-0: only the BR certificate is required (one per business; a proposed / future venture may add it later).
-// One optional member photo (placeholder avatar when none) and up to 3 optional other documents, each with a typed name.
+// Mandatory before an application can be marked Eligible: the profile photo and the NIC copy (front, and the back if it is a
+// second image) or passport copy of an individual, and the BR certificate of every business (a proposed / future venture may
+// add it later). Up to 3 additional documents are optional, each with a typed name. For an existing member all are optional.
 
 export const MAX_OTHER_DOCUMENTS = 3;
+
+/** Named identity slots; they are not counted against the additional documents (the same list as the API). */
+export const IDENTITY_SLOTS = ['NIC copy', 'NIC copy (back)', 'Passport copy'];
+const identitySlotOf = (d) => IDENTITY_SLOTS.find((s) => s.toLowerCase() === String(d.label ?? '').trim().toLowerCase());
 
 /** Same counts as the API's documentSummary: BR certificates + photo + other documents. */
 export function documentSummaryOf(participant) {
@@ -136,7 +141,12 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
   if (!participant) return null;
   const businesses = participant.businessProfiles || [];
   const slots = participant.documentSlots || [];
-  const others = participant.documents || [];
+  const allDocuments = participant.documents || [];
+  const isIndividual = participant.type === 'Individual';
+  const identityDocs = isIndividual ? allDocuments.filter(identitySlotOf) : [];
+  const others = allDocuments.filter((d) => !identityDocs.includes(d));
+  const historical = participant.entryMode === 'Historical';
+  const hasIdentity = allDocuments.some((d) => /\b(NIC|passport|national identity)\b/i.test(d.label ?? ''));
   const summary = documentSummaryOf(participant);
   const atLimit = others.length >= MAX_OTHER_DOCUMENTS;
 
@@ -225,7 +235,7 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
           ['Documents on file', 'documents-total', summary.total],
           ['BR certificates', 'documents-br', summary.br],
           ['Photo', 'documents-photo', summary.photo],
-          [`Other documents (max ${MAX_OTHER_DOCUMENTS})`, 'documents-other', summary.other],
+          [`Other documents (max ${MAX_OTHER_DOCUMENTS})`, 'documents-other', Math.max(0, summary.other - identityDocs.length)],
         ].map(([label, id, value]) => (
           <div key={id} className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80">
             <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">{label}</span>
@@ -237,7 +247,9 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
       </div>
 
       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-        Only the BR certificate is required (one per business; a proposed / future venture may add it later). PDF, PNG or JPG, up to 10 MB each.
+        {historical
+          ? 'All documents are optional for an existing member. PDF, PNG or JPG, up to 10 MB each.'
+          : `Mandatory before the application can be marked Eligible: ${isIndividual ? 'the profile photo, the NIC copy or passport copy, and ' : ''}the BR certificate of every business (a proposed / future venture may add it later). PDF, PNG or JPG, up to 10 MB each.`}
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -302,9 +314,9 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
 
         <SlotCard
           testId="photo-slot"
-          kicker="Member photo (optional)"
+          kicker={isIndividual && !historical ? 'Profile photo (mandatory)' : 'Member photo (optional)'}
           title={photoInfo ? 'Photo on file' : 'No photo (placeholder shown)'}
-          state={photoInfo ? 'Attached' : 'Optional'}
+          state={photoInfo ? 'Attached' : isIndividual && !historical ? 'Missing' : 'Optional'}
           fileLine={documentLine(photoInfo)}
           media={<ParticipantAvatar participant={participant} size="md" testId="documents-avatar" />}
         >
@@ -331,6 +343,33 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
             />
           )}
         </SlotCard>
+
+        {isIndividual && IDENTITY_SLOTS.map((label) => {
+          const doc = identityDocs.find((d) => identitySlotOf(d) === label);
+          const info = doc ? describeDocument(doc.fileData, doc.fileName || label) : null;
+          const needed = !historical && label === 'NIC copy' && !hasIdentity;
+          const kind = label === 'NIC copy' ? (historical ? 'NIC copy (optional)' : 'NIC copy (mandatory, or a passport copy)')
+            : label === 'Passport copy' ? 'Passport copy (for a passport holder)' : 'NIC copy, back (second image)';
+          return (
+            <SlotCard key={label} testId={`identity-slot-${label}`} icon={FileText} kicker={kind} title={label}
+              state={doc ? 'Attached' : needed ? 'Missing' : 'Optional'} fileLine={documentLine(info)}>
+              {info && <ViewButtons title={label} onPreview={() => preview(label, doc.fileData)} onDownload={() => download(label, doc.fileData)} />}
+              {canManage && (
+                <FilePick label={`${doc ? 'Replace' : 'Upload'} ${label}`} text={doc ? 'Replace' : 'Upload'} disabled={busy}
+                  onFile={(file) =>
+                    withFile(file, `The ${label}`, false, (fileData, fileName) =>
+                      run(() => (doc
+                        ? participantsApi.updateDocument(participant.id, doc.id, { label, fileData, fileName })
+                        : participantsApi.addDocument(participant.id, { label, fileData, fileName })), `${label} saved.`),
+                    )} />
+              )}
+              {canManage && doc && (
+                <RemoveButton label={`Remove ${label}`}
+                  onClick={async () => await askConfirm(`Remove "${label}"?`) && run(() => participantsApi.removeDocument(participant.id, doc.id), `${label} removed.`)} />
+              )}
+            </SlotCard>
+          );
+        })}
       </div>
 
       <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/80 p-4 space-y-3" aria-labelledby="other-docs-title">
@@ -344,7 +383,9 @@ export default function ParticipantDocumentsTab({ participant, onUpdated, canMan
           </span>
         </div>
         <p data-testid="other-count-note" className="text-[11px] text-slate-500">
-          The limit counts every upload on this list, including the NIC copy and the passport copy. The BR certificate and the photo are not counted.
+          {isIndividual
+            ? 'The limit counts the uploads on this list. The NIC copy, the passport copy, the BR certificate and the photo have their own places and are not counted.'
+            : 'The limit counts every upload on this list. The BR certificate and the photo are not counted.'}
         </p>
         {others.length > 0 ? (
           <table data-testid="other-documents-table" className="w-full text-xs">

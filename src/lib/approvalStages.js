@@ -49,18 +49,20 @@ export function stageStep(application, stage, decision = 'Approved') {
     .pop() ?? null;
 }
 
-/** 'approved' | 'current' | 'refused' | 'upcoming'. */
+/** 'approved' | 'skipped' | 'current' | 'refused' | 'upcoming'. */
 export function stageState(application, stage) {
   const status = normalizeStatus(application?.status);
-  if (status === 'Approved') return 'approved';
+  const skipped = !stageStep(application, stage) && Boolean(stageStep(application, stage, 'Skipped'));
+  if (status === 'Approved') return skipped ? 'skipped' : 'approved';
   if (status === 'Rejected') {
     if (stageStep(application, stage)) return 'approved';
+    if (skipped) return 'skipped';
     return stageStep(application, stage, 'NotApproved') ? 'refused' : 'upcoming';
   }
   const current = currentStage(application);
   if (!current) return 'upcoming';
   const at = STAGES.indexOf(stage) - STAGES.indexOf(current);
-  return at < 0 ? 'approved' : at === 0 ? 'current' : 'upcoming';
+  return at < 0 ? (skipped ? 'skipped' : 'approved') : at === 0 ? 'current' : 'upcoming';
 }
 
 /** "asked by Board", for badges and lists; empty when nothing is waiting. */

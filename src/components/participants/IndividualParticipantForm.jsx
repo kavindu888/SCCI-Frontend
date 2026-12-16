@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 import { Chip } from '@/components/common/Chip';
+import { NomineeFields } from './NomineeFields';
+import { emptyNominee } from '@/lib/nominee';
 
 const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',
@@ -167,10 +169,15 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
     setJoinedError(problem ?? '');
     return !problem;
   };
+  // Release 1.1: the nominee. An application can be saved without it; the Eligibility checklist shows it as missing.
+  const [nominee, setNominee] = useState(emptyNominee);
   const handleSubmit = (values) => {
     if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
+    if (!existingMember) {
+      for (const [key, value] of Object.entries(nominee)) if (value.trim()) payload[key] = value.trim();
+    }
     if (!hideRoles && selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
@@ -476,6 +483,11 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. facebook.com/yourpage" />
       </div>
 
+      {!existingMember && (
+        <NomineeFields idPrefix="register" value={nominee} onChange={setNominee} required
+          hint="Needed before the application can be marked Eligible without an override. You can save now and add it later." />
+      )}
+
       {/* P4c-3: categories, challenges, services, communication and committee interests */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
         <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
@@ -502,7 +514,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <div className="flex items-center gap-2">
           <UploadCloud className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
           <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-            Member photo (optional)
+            {existingMember ? 'Member photo (optional)' : 'Profile photo (mandatory before Eligible)'}
           </h4>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">

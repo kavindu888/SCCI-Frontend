@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import MissingDetailsList from './MissingDetailsList';
 import { AlertTriangle, ArrowRight, Clock, CreditCard, ShieldAlert, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDate, humanize } from '@/lib/formatters';
@@ -6,6 +8,13 @@ import { cn } from '@/lib/utils';
 import { DashCard, DashboardEmpty } from './DashboardStates';
 import { chipTone } from '@/components/common/Chip';
 import RenewalsOverdue from './RenewalsOverdue';
+
+// Release 1.1: whom the Youth age-out register lists. A club affiliate has no chamber membership.
+const AGE_OUT_FILTERS = [
+  { value: 'affiliates', label: 'Club affiliates (non-members)', keep: (y) => !y.isChamberMember },
+  { value: 'members', label: 'Chamber members', keep: (y) => y.isChamberMember },
+  { value: 'all', label: 'All', keep: () => true },
+];
 
 // P6-10: Alerts & Renewals. Windows come from the settings (Lifecycle.expiryAlertDays, YouthClub.nearAgeOutAlertDays,
 // YouthClub.maxAge) through GET /api/dashboard/analytics; the Grace / Arrears / Pending deactivation counts are the
@@ -50,6 +59,8 @@ export default function DashboardAlertsWidget({ analytics }) {
   const a = analytics.alerts;
   const expiring = a.expiring ?? [];
   const ageOut = a.ageOut ?? [];
+  const [ageOutFilter, setAgeOutFilter] = useState('affiliates');
+  const shownAgeOut = ageOut.filter(AGE_OUT_FILTERS.find((f) => f.value === ageOutFilter).keep);
   const ageOutAge = a.youthMaxAge + 1;
   // QA1: the Alerts settings switches (Admin Settings, Policies). A switched-off alert is not shown.
   const showExpiry = a.showExpiryAlerts !== false;
@@ -116,6 +127,8 @@ export default function DashboardAlertsWidget({ analytics }) {
         <DashboardEmpty title="All dashboard alerts are switched off" hint="Turn them on in Admin Settings, Policies, Dashboard alerts." />
       )}
 
+      <MissingDetailsList />
+
       <RenewalsOverdue rows={a.renewalsOverdue ?? []} />
 
       {showExpiry && <DashCard
@@ -173,8 +186,15 @@ export default function DashboardAlertsWidget({ analytics }) {
         title="Youth age-out register"
         subtitle={`Current Youth Business Club members reaching age ${ageOutAge} within ${a.nearAgeOutAlertDays} days, or already past it`}
       >
-        {ageOut.length === 0 ? (
-          <DashboardEmpty title="No Youth Club member is near the age limit" hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
+        <label className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Show
+          <select data-testid="age-out-filter" value={ageOutFilter} onChange={(e) => setAgeOutFilter(e.target.value)}
+            className="h-9 max-w-full rounded-lg border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+            {AGE_OUT_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+          </select>
+        </label>
+        {shownAgeOut.length === 0 ? (
+          <DashboardEmpty title={ageOut.length === 0 ? 'No Youth Club member is near the age limit' : 'Nobody in this group is near the age limit'} hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -188,7 +208,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                 </tr>
               </thead>
               <tbody>
-                {ageOut.map((y) => (
+                {shownAgeOut.map((y) => (
                   <tr key={y.participantId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
                       <Link to={`/participants/${y.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">

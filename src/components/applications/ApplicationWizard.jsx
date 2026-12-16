@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { ProposerPicker, Section } from './DecisionSections';
+import { useSearchParams } from 'react-router-dom';
 import { ApplicationStatusHeader, ApprovalPanel, EligibilityPanel } from './ApplicationWorkflow';
 import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
 import { useParticipant } from '@/hooks/useParticipants';
@@ -113,7 +114,15 @@ function Stepper({ application, activeIndex, onSelectStep }) {
 export default function ApplicationWizard({ application }) {
   const { data: participant } = useParticipant(application?.participantId);
   const { can } = useCurrentUser();
-  const [activeStep, setActiveStep] = useState(() => getDefaultStep(application));
+  // ?step=0 opens a step directly (a missing checklist item links here).
+  const [stepParams] = useSearchParams();
+  const requestedStep = stepParams.get('step');
+  const [activeStep, setActiveStep] = useState(() => (/^[0-3]$/.test(requestedStep ?? '') ? Number(requestedStep) : getDefaultStep(application)));
+  const [stepFor, setStepFor] = useState(requestedStep);
+  if (stepFor !== requestedStep) {
+    setStepFor(requestedStep);
+    if (/^[0-3]$/.test(requestedStep ?? '')) setActiveStep(Number(requestedStep));
+  }
   // When the status changes (submitted, decided, sent back for information), show the step that needs attention.
   const at = `${normalizeStatus(application.status)}:${currentStage(application)}`;
   const [shownFor, setShownFor] = useState(at);
@@ -190,7 +199,7 @@ export default function ApplicationWizard({ application }) {
           <div className="space-y-6 animate-in fade-in duration-200">
             <Section
               title="Stage 2: Supporting Documents"
-              description="Only the BR certificate is required; a photo and up to 3 other documents are optional."
+              description="Mandatory before Eligible: the profile photo and the NIC or passport copy of an individual, and the BR certificate of every business. Up to 3 other documents are optional."
             >
               <div className="space-y-6">
                 <ParticipantDocumentsTab participant={participant} canManage={isDraft && can(P.AttachDocument)} />

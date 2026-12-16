@@ -134,6 +134,7 @@ export const updateRepresentative = (participantId, representativeId, payload) =
 export const enroll = (participantId, payload) =>
   client.post(`/participants/${participantId}/wing-enrollments`, payload).then((r) => r.data);
 
+export const getMissingDetails = (id) => client.get(`/participants/${id}/missing-details`).then((r) => r.data);
 export const updateParticipant = (id, payload) =>
   client.put(`/participants/${id}`, payload).then((r) => r.data);
 
