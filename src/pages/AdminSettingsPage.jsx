@@ -6,11 +6,12 @@ import SettingsSectionPanel from '@/components/settings/SettingsSectionPanel';
 import ScaleSettingsPanel from '@/components/settings/ScaleSettingsPanel';
 import LifecycleRunPanel from '@/components/settings/LifecycleRunPanel';
 import MasterListsPanel from '@/components/settings/MasterListsPanel';
+import ServiceCatalogManager from '@/components/settings/ServiceCatalogManager';
 import {
   ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, LIFECYCLE_COUNT_LABELS, YOUTH_FIELDS,
   chamberWarning, signatoriesWarning,
 } from '@/components/settings/settingsFields';
-import { Award, Building2, KeyRound, Lock, Mail, Phone, Save, ShieldCheck, Sliders, User, Users, CreditCard, Trash2, BarChart3, Sparkles, Eye, EyeOff, Camera, Upload, Check, AlertCircle } from 'lucide-react';
+import { Award, Building2, KeyRound, Lock, Mail, Phone, Save, ShieldCheck, Sliders, User, Users, CreditCard, Handshake, Trash2, BarChart3, Sparkles, Eye, EyeOff, Camera, Upload, Check, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { verifyPassword } from '@/api/auth.api';
 import { Button } from '@/components/ui/button';
@@ -269,6 +270,7 @@ export default function AdminSettingsPage() {
     { id: 'signatories', label: 'Signatures & Chamber Seal', icon: Award, badge: 'Executive' },
     { id: 'fees', label: 'Fee Matrix', icon: CreditCard, badge: 'Fees' },
     { id: 'scale', label: 'Enterprise Scale Thresholds', icon: BarChart3, badge: 'National' },
+    { id: 'services', label: 'Services', icon: Handshake, badge: 'Catalog' },
     { id: 'policy', label: 'Policies & DB Maintenance', icon: Sliders, badge: 'Engine' },
     { id: 'users', label: 'User Accounts & Roles', icon: Users, badge: 'Access' },
   ];
@@ -685,6 +687,7 @@ export default function AdminSettingsPage() {
           )}
 
           {activeTab === 'fees' && <FeesPanel />}
+          {activeTab === 'services' && <ServiceCatalogManager />}
 
           {/* ========================================================================= */}
           {/* TAB 5: ENTERPRISE SCALE THRESHOLDS */}

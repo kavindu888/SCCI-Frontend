@@ -12,7 +12,7 @@ const active = 'border-[#2563EB] bg-[#2563EB] text-white';
 const off = 'cursor-not-allowed border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 opacity-60';
 
 /** "Showing 1-5 of 20", Previous / page numbers / Next and the page size. Shown whenever the list has items. */
-export default function Pager({ page, pageSize, total, onPageChange, onPageSizeChange, label, className }) {
+export default function Pager({ page, pageSize, total, onPageChange, onPageSizeChange, label, className, sizes = PAGE_SIZES }) {
   if (!total) return null;
   const count = pageCount(total, pageSize);
   const { from, to } = pageRange(page, total, pageSize);
@@ -45,7 +45,7 @@ export default function Pager({ page, pageSize, total, onPageChange, onPageSizeC
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             className="h-7 cursor-pointer rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1 text-xs text-slate-700 dark:text-slate-200"
           >
-            {PAGE_SIZES.map((size) => (
+            {sizes.map((size) => (
               <option key={size} value={size}>{size}</option>
             ))}
           </select>

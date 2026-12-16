@@ -35,6 +35,7 @@ import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
 import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
 import LifeMembershipCard from '@/components/fees/LifeMembershipCard';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
+import { MemberContributionsTab, MemberOtherIncomeTab, MemberServicesTab } from '@/components/services/MemberServiceTabs';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
 
@@ -819,7 +820,20 @@ export default function ParticipantDetailPage() {
             </TabsTrigger>
           )}
           <TabsTrigger value="applications">Applications</TabsTrigger>
+          <TabsTrigger value="services">Services</TabsTrigger>
+          <TabsTrigger value="contributions">Contributions</TabsTrigger>
+          <TabsTrigger value="other-income">Other income</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="services">
+          <MemberServicesTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
+        </TabsContent>
+        <TabsContent value="contributions">
+          <MemberContributionsTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
+        </TabsContent>
+        <TabsContent value="other-income" className="space-y-2">
+          <MemberOtherIncomeTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
+        </TabsContent>
 
         <TabsContent value="membership" className="space-y-4">
           <LifeMembershipCard participantId={participant.id} />

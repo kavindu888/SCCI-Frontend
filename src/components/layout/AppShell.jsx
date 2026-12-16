@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronLeft,
   FolderKanban,
+  Handshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -118,6 +119,7 @@ const TOP_NAV_ITEMS = [
 ];
 
 const BOTTOM_NAV_ITEMS = [
+  { to: '/services', label: 'Services', icon: Handshake, permission: PERMISSIONS.Participant.View },
   { to: '/scale-businesses', label: 'Businesses by scale', icon: ChartColumn, permission: PERMISSIONS.Admin.Settings },
   { to: '/admin/settings', label: 'Admin Settings', icon: Settings, permission: PERMISSIONS.Admin.Settings },
 ];
