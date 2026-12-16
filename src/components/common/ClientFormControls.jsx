@@ -1,6 +1,9 @@
 import { LengthCounter } from '@/components/common/FormFields';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const NONE = '__none__';
 
 // P4c-2 / P4c-3: small controls of the client registration form.
 
@@ -25,23 +28,25 @@ export function CheckboxGroup({ label, options, value = [], onChange, testId }) 
   );
 }
 
-/** A plain labelled select bound to a value (not to react-hook-form). */
+/** A labelled select bound to a value (not to react-hook-form). Same dropdown as SelectField. */
 export function PlainSelect({ label, value, onChange, options, placeholder = 'Select...' }) {
+  const items = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   return (
-    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-      {label}
-      <select value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={`mt-1 ${inputClass} py-2 text-sm`}>
-        <option value="">{placeholder}</option>
-        {options.map((o) => {
-          const v = typeof o === 'string' ? o : o.value;
-          return (
-            <option key={v} value={v}>
-              {typeof o === 'string' ? o : o.label}
-            </option>
-          );
-        })}
-      </select>
-    </label>
+    <div className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <span>{label}</span>
+      {/* Radix has no empty-string items, so clearing the answer goes through a sentinel. */}
+      <Select value={value || ''} onValueChange={(v) => onChange(v === NONE ? '' : v)}>
+        <SelectTrigger aria-label={label} className="mt-1 font-normal">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {value && <SelectItem value={NONE}>{placeholder}</SelectItem>}
+          {items.map((o) => (
+            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 

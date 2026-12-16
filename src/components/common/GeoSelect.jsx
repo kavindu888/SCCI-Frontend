@@ -221,7 +221,7 @@ export default function GeoSelect({
                   onClick={() => choose(o)}
                   className={cn(
                     'flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-sm text-slate-800 dark:text-slate-100',
-                    i === active && 'bg-blue-50 dark:bg-slate-800',
+                    i === active && 'bg-blue-100 dark:bg-blue-500/20',
                   )}
                 >
                   <span>{o}</span>
