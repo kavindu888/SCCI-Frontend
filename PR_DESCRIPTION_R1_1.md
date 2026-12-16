@@ -16,3 +16,13 @@ Both repositories, branch `DEV_SD`.
 **After the deploy:** add fee year 2027 in Admin Settings, Fee Matrix. Only 2026 exists after the migration.
 
 **Merge both repositories together:** the frontend needs the new API.
+
+## Stage 2: Services module
+
+- New "Services" page: service records for members and non-members, filters, "Who took this service", Excel and PDF export, and a list of non-member recipients.
+- A non-member recipient is shown as "Now a member" when a member account with the same NIC exists.
+- Admin Settings > Services: categories and services can be added, renamed and hidden, with a change history. Used ones can only be hidden.
+- Member details get three tabs: Services, Contributions, Other income. They are records only and do not affect the fee ledger, Outstanding, dues, renewals or status.
+- A paid service record creates one linked Other income entry.
+
+**Database:** one new migration, `20261216173543_Release11Stage2Services` (25 in total), applied automatically at start-up. It creates 7 new tables, seeds 6 categories with 14 services, and changes no existing data.
