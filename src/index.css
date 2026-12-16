@@ -154,21 +154,21 @@ html.light body.shell-canvas {
    Glass surfaces. Components still carry their old solid classes (bg-white / dark:bg-[#0f1423] …); these rules
    turn the common card surfaces into glass panels without touching each component's markup or behaviour.
    ═══════════════════════════════════════════════════════════════════ */
-html.dark body.shell-canvas :is(.dark\:bg-\[\#0f1423\], .dark\:bg-\[\#121520\], .dark\:bg-\[\#141724\], .dark\:bg-\[\#111422\], .dark\:bg-\[\#101422\], .dark\:bg-\[\#131622\], .dark\:bg-\[\#10131d\], .dark\:bg-\[\#12182b\]) {
+html.dark body.shell-canvas :is(.dark\:bg-\[\#0f1423\], .dark\:bg-\[\#121520\], .dark\:bg-\[\#141724\], .dark\:bg-\[\#111422\], .dark\:bg-\[\#101422\], .dark\:bg-\[\#131622\], .dark\:bg-\[\#10131d\], .dark\:bg-\[\#12182b\]):not(.absolute:is(.shadow-lg, .shadow-xl, .shadow-2xl)) {
   background-color: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border-color: var(--glass-border);
 }
-html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900:not(button):not(input):not(select),
-html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/60,
-html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/80 {
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900:not(button):not(input):not(select):not(.absolute:is(.shadow-lg, .shadow-xl, .shadow-2xl)),
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/60:not(.absolute:is(.shadow-lg, .shadow-xl, .shadow-2xl)),
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/80:not(.absolute:is(.shadow-lg, .shadow-xl, .shadow-2xl)) {
   background-color: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border-color: var(--glass-border);
 }
-html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(button):not(input) {
+html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(button):not(input):not(.absolute:is(.shadow-lg, .shadow-xl, .shadow-2xl)) {
   background-color: var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
@@ -1022,3 +1022,72 @@ input:-webkit-autofill:active {
 
 /* Welcome logo: brighter than on the card (it sits on the dimmed, blurred picture) */
 .login-welcome-logo .login-logo3d { filter: brightness(1.18) saturate(1.12) drop-shadow(0 -1px 0 rgba(150, 195, 255, 0.4)) drop-shadow(0 6px 7px rgba(0, 0, 0, 0.38)); }
+
+/* One dropdown design: native <select> lists look like components/ui/select.jsx (white rounded panel, light blue hover).
+   Browsers without customizable select keep their own list. */
+@supports (appearance: base-select) {
+  @layer base {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+    select:not([multiple]):not([size]) {
+      min-height: 0;
+      min-width: 0;
+      align-items: center;
+      cursor: pointer;
+    }
+    select:not([multiple]):not([size]):disabled { cursor: not-allowed; }
+    select:not([multiple]):not([size])::picker-icon {
+      content: "";
+      width: 0.4rem;
+      height: 0.4rem;
+      flex-shrink: 0;
+      margin-inline: auto 0.25rem;
+      border: solid #94a3b8;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-1px) rotate(45deg);
+    }
+    select:not([multiple]):not([size])::picker(select) {
+      margin-block: 4px;
+      padding: 6px;
+      max-height: min(18rem, 50vh);
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.75rem;
+      background: #fff;
+      color: #0f172a;
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    }
+    html.dark select:not([multiple]):not([size])::picker(select) {
+      border-color: #1e293b;
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+    select:not([multiple]):not([size]) option {
+      min-height: 0;
+      padding: 0.375rem 0.625rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.25rem;
+      color: #334155;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+      justify-content: space-between;
+    }
+    html.dark select:not([multiple]):not([size]) option { color: #e2e8f0; }
+    select:not([multiple]):not([size]) option:is(:hover, :focus):not(:disabled) {
+      background: #dbeafe;
+      color: #0f172a;
+    }
+    html.dark select:not([multiple]):not([size]) option:is(:hover, :focus):not(:disabled) {
+      background: rgb(59 130 246 / 0.2);
+      color: #fff;
+    }
+    select:not([multiple]):not([size]) option:disabled { opacity: 0.5; cursor: not-allowed; }
+    select:not([multiple]):not([size]) option::checkmark { order: 1; color: #2563eb; }
+    select:not([multiple]):not([size]) optgroup { font-size: 0.75rem; color: #64748b; }
+  }
+}

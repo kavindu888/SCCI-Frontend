@@ -119,8 +119,8 @@ async function individualStep1(page, E, geoNames) {
   E.tick2 = await ticks(page, 'Business challenges');
   E.tick3 = await ticks(page, 'Services required');
   E.tick4 = await ticks(page, 'Committee interests');
-  await page.getByLabel('Communication language').selectOption('Sinhala');
-  await page.getByLabel('Communication method').selectOption('WhatsApp');
+  await page.getByLabel('Communication language').click(); await page.getByRole('option', { name: 'Sinhala', exact: true }).click();
+  await page.getByLabel('Communication method').click(); await page.getByRole('option', { name: 'WhatsApp', exact: true }).click();
   await page.getByLabel('Member picture').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
   { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await setDate(joined, '2004-05-10'); }
   await page.getByRole('button', { name: 'Register General Member' }).click();
@@ -153,9 +153,9 @@ async function organisationStep1(page, E, geoNames, association) {
   await page.getByLabel('Contact NIC').fill(E.contact.nic);
   await page.getByLabel('Contact mobile').fill(E.contact.mobile);
   await page.getByLabel('Contact email').fill(E.contact.email);
-  await page.getByLabel('Preferred communication').selectOption('Email');
+  await page.getByLabel('Preferred communication').click(); await page.getByRole('option', { name: 'Email', exact: true }).click();
   E.tick1 = await ticks(page, 'Entrepreneur categories');
-  await page.getByLabel('Communication language').selectOption('English');
+  await page.getByLabel('Communication language').click(); await page.getByRole('option', { name: 'English', exact: true }).click();
   await page.getByLabel('Expected benefits from the Chamber').fill(E.benefits);
   { const joined = page.getByLabel('Member since (date joined)'); if (await joined.count()) await setDate(joined, '2004-05-10'); }
   await page.getByRole('button', { name: association ? 'Register Association' : 'Register Corporate / Corporation' }).click();

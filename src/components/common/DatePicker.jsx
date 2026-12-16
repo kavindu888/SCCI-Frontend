@@ -9,7 +9,7 @@ import { addDays, addMonths, daysInMonth, isoToDisplay, parseIso, textToIso, aut
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const BASE =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm';
+  'flex h-9 w-full rounded-xl border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm';
 // Layout classes belong to the wrapper, not to the text box inside it.
 const LAYOUT = /^(w-|max-w-|min-w-|flex-1$|flex-none$|grow|shrink|m[trblxy]?-|col-span-|self-)/;
 
@@ -220,8 +220,8 @@ const DatePicker = forwardRef(function DatePicker(
   const box = [];
   String(className ?? '').split(/\s+/).filter(Boolean).forEach((c) => (LAYOUT.test(c) ? wrapper : box).push(c));
 
-  const navButton = 'rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 disabled:opacity-30';
-  const select = 'rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
+  const navButton = 'rounded-md p-1.5 text-slate-500 hover:bg-blue-100 dark:text-slate-300 dark:hover:bg-blue-500/20 disabled:opacity-30';
+  const select = 'gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
   const field = (
     <span className={cn('relative block w-full', ...wrapper)} onBlur={leaving}>
@@ -302,7 +302,7 @@ const DatePicker = forwardRef(function DatePicker(
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => {
         e.stopPropagation();
-        if (e.target.tagName !== 'SELECT') e.preventDefault(); // keep focus in the box
+        if (!e.target.closest('select')) e.preventDefault(); // keep focus in the box
       }}
       onBlur={(e) => {
         e.stopPropagation();
@@ -349,7 +349,7 @@ const DatePicker = forwardRef(function DatePicker(
                   className={cn(
                     'm-0.5 h-8 rounded-lg text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     p.m !== shown.m && 'text-slate-400 dark:text-slate-600',
-                    !selected && !off && 'hover:bg-slate-100 dark:hover:bg-slate-800',
+                    !selected && !off && 'hover:bg-blue-100 dark:hover:bg-blue-500/20',
                     day === today && 'ring-1 ring-primary',
                     selected && 'bg-primary font-semibold text-primary-foreground',
                     off && 'cursor-not-allowed line-through opacity-30',
@@ -363,11 +363,11 @@ const DatePicker = forwardRef(function DatePicker(
         ))}
       </div>
       <div className="mt-2 flex justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
-        <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-primary hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800" disabled={Boolean(rangeError(today, min, max))} onClick={() => pick(today)}>
+        <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-primary hover:bg-blue-100 disabled:opacity-30 dark:hover:bg-blue-500/20" disabled={Boolean(rangeError(today, min, max))} onClick={() => pick(today)}>
           Today
         </button>
         {clearable && !required && (
-          <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => pick('')}>
+          <button type="button" className="rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-blue-100 dark:hover:bg-blue-500/20" onClick={() => pick('')}>
             Clear
           </button>
         )}

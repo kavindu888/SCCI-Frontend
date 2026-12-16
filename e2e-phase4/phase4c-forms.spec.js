@@ -54,7 +54,7 @@ test('P4c-2/3: Individual: own details only, all 25 districts, age from DOB, cat
   await categories.getByLabel('Young Entrepreneur').check();
   await categories.getByLabel('Women Entrepreneur').check();
   await page.getByLabel('Access to finance').first().check();
-  await page.getByLabel('Communication method').selectOption('WhatsApp');
+  await page.getByLabel('Communication method').click(); await page.getByRole('option', { name: 'WhatsApp', exact: true }).click();
   await page.getByRole('button', { name: 'Register General Member' }).last().click();
   await expect(page.getByText('Step 2 of 5')).toBeVisible();
 
@@ -130,7 +130,7 @@ test('P4c-2/3: Corporate: organisation details, ONE main contact, directors tabl
   await contact.getByLabel('Contact designation').fill('Manager');
   await contact.getByLabel('Contact mobile').fill('0771112223');
   await contact.getByLabel('Contact email').fill('nimal@example.lk');
-  await contact.getByLabel('Preferred communication').selectOption('Email');
+  await contact.getByLabel('Preferred communication').click(); await page.getByRole('option', { name: 'Email', exact: true }).click();
   await page.getByRole('button', { name: 'Register Corporate / Corporation' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'cannot be more than 100 %' })).toBeVisible();
   await table.getByLabel('Ownership % 2').fill('30');
