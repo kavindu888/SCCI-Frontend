@@ -81,26 +81,26 @@ function RecordsTab({ canManage }) {
             <input className={inputClass} placeholder="Name, NIC or number" value={filters.search} onChange={(e) => set({ search: e.target.value })} />
           </Field>
           <Field label="Category">
-            <select className={inputClass} value={filters.categoryId} onChange={(e) => set({ categoryId: e.target.value, serviceTypeId: '' })}>
+            <select aria-label="Category" className={inputClass} value={filters.categoryId} onChange={(e) => set({ categoryId: e.target.value, serviceTypeId: '' })}>
               <option value="">All categories</option>
               {catalog.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </Field>
           <Field label="Service">
-            <select className={inputClass} value={filters.serviceTypeId} onChange={(e) => set({ serviceTypeId: e.target.value })}>
+            <select aria-label="Service" className={inputClass} value={filters.serviceTypeId} onChange={(e) => set({ serviceTypeId: e.target.value })}>
               <option value="">All services</option>
               {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
           <Field label="Member / non-member">
-            <select className={inputClass} value={filters.person} onChange={(e) => set({ person: e.target.value })}>
+            <select aria-label="Member / non-member" className={inputClass} value={filters.person} onChange={(e) => set({ person: e.target.value })}>
               <option value="">Everyone</option>
               <option value="member">Members</option>
               <option value="nonmember">Non-members</option>
             </select>
           </Field>
           <Field label="Free / paid">
-            <select className={inputClass} value={filters.payment} onChange={(e) => set({ payment: e.target.value })}>
+            <select aria-label="Free / paid" className={inputClass} value={filters.payment} onChange={(e) => set({ payment: e.target.value })}>
               <option value="">Free and paid</option>
               <option value="free">Free</option>
               <option value="paid">Paid</option>

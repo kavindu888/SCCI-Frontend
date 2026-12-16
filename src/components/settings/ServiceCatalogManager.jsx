@@ -42,7 +42,7 @@ function ChangeHistory() {
         <li key={h.id ?? h.version} className="rounded-lg border border-[color:var(--glass-border)] p-2 text-[11px]">
           <p className="font-semibold text-slate-900 dark:text-white">{new Date(h.changedAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })} · {h.changedBy}</p>
           {h.changes?.map((c, i) => (
-            <p key={i} className="text-slate-600 dark:text-slate-300">{c.field}: {String(c.old ?? '(empty)')} → {String(c.new ?? '(empty)')}</p>
+            <p key={i} className="text-slate-600 dark:text-slate-300">{c.field}: {String(c.from ?? '(empty)')} → {String(c.to ?? '(empty)')}</p>
           ))}
           {!h.changes && <p className="text-slate-600 dark:text-slate-300">{describe(h.oldJson)} → {describe(h.newJson)}</p>}
           {h.reason && <p className="text-slate-600 dark:text-slate-300">Reason: {h.reason}</p>}

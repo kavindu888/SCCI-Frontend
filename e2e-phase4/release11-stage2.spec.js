@@ -377,6 +377,7 @@ test.describe('3. Member tabs', () => {
     await page.goto('/services');
     await page.getByRole('tab', { name: 'Recipients (non-members)' }).click();
     await page.getByLabel('Search recipients').fill(nic);
+    await expect(page.getByTestId('recipient-row')).toHaveCount(1);
     await expect(page.getByTestId('recipient-row')).toContainText('Now a member');
 
     await page.goto(`/participants/${p.id}?tab=services`);
