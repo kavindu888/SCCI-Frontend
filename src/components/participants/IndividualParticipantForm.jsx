@@ -57,7 +57,7 @@ const PRESET_CHAMBER_ROLES = [
   'Dispute & Arbitration Committee',
 ];
 
-export default function IndividualParticipantForm({ onSuccess, existingMember = false }) {
+export default function IndividualParticipantForm({ onSuccess, existingMember = false, hideRoles = false }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
   const [joinedDate, setJoinedDate] = useState('');
   const mutation = useRegisterIndividual({ onSuccess: (p) => onSuccess?.(p, existingMember ? { memberSince: joinedDate } : undefined) });
@@ -171,7 +171,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
     if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
-    if (selectedRoles.length > 0) {
+    if (!hideRoles && selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
     const profileDetails = cleanDetails(details);
@@ -362,6 +362,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
       </div>
 
       {/* Chamber Contributions & Roles - General Profile Level */}
+      {!hideRoles && (
       <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-[#121520] space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -453,6 +454,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
           </div>
         </div>
       </div>
+      )}
 
       {/* Spouse & Family Information */}
       {isMarried && (
