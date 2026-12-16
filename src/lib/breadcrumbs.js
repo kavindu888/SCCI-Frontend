@@ -10,6 +10,7 @@ const REGISTRY = [
   { pattern: '/applications/new', kind: 'static', label: 'New Application', root: true },
   { pattern: '/participants', kind: 'static', label: 'Search Participants', root: true },
   { pattern: '/arrears', kind: 'static', label: 'Arrears Report', root: true },
+  { pattern: '/wings/:wingType', kind: 'static', label: 'Wing Directory', root: true },
   /* ── Sections B through H temporarily commented out pending Executive / Senior Director Approval ── */
   /*
   { pattern: '/chamber-services', kind: 'static', label: 'Chamber Services', root: true },
@@ -20,6 +21,7 @@ const REGISTRY = [
   { pattern: '/consultation-assignments', kind: 'static', label: 'Consultations & Diagnostics', root: true },
   { pattern: '/job-bank', kind: 'static', label: 'Job Bank Service', root: true },
   */
+  { pattern: '/scale-businesses', kind: 'static', label: 'Businesses by scale', root: true },
   { pattern: '/admin/settings', kind: 'static', label: 'Admin Settings & Profile', root: true },
   { pattern: '/participants/:id', kind: 'participant' },
   { pattern: '/applications/:id', kind: 'application' },

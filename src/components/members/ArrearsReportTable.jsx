@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp } from 'lucide-react';
@@ -14,6 +15,7 @@ import QuickRecordPaymentDialog from './QuickRecordPaymentDialog';
 const COLUMNS = [
   { key: 'name', label: 'Member', value: (m) => m.participant?.displayName || m.participantName || m.membershipNo },
   { key: 'membershipNo', label: 'Membership no.', value: (m) => m.membershipNo },
+  { key: 'lifeMemberNo', label: 'Life Member no.', value: (m) => m.lifeMemberNo || '' },
   { key: 'category', label: 'Category', value: (m) => m.category },
   { key: 'arrearsBalance', label: 'Arrears balance', value: (m) => (m.arrearsBalance ?? m.totalArrears ?? 0), numeric: true },
 ];
@@ -77,7 +79,10 @@ export default function ArrearsReportTable({ rows }) {
                   {memberName(m)}
                 </Link>
               </TableCell>
-              <TableCell>{m.membershipNo}</TableCell>
+              <TableCell>
+                {m.membershipNo}
+                {m.lifeMemberNo && <span className="block text-xs"><LifeMemberNo number={m.lifeMemberNo} /></span>}
+              </TableCell>
               <TableCell>{humanize(m.category)}</TableCell>
               <TableCell className="text-right font-medium text-amber-600 dark:text-amber-400">{formatCurrency(m.arrearsBalance ?? m.totalArrears ?? 0)}</TableCell>
               <TableCell className="text-right">

@@ -1,29 +1,40 @@
+import { useSectorOptions } from '@/hooks/useSectors';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Building2, CheckCircle2, History, Info, Sparkles, UserCheck, X, Zap } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Building2, CheckCircle2, History, Info, Sparkles, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LoadingButton } from '@/components/common/LoadingButton';
-import { SelectField, TextField, TextareaField } from '@/components/common/FormFields';
+import { SelectField, TextField } from '@/components/common/FormFields';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useEnrollInWing } from '@/hooks/useParticipants';
-import { useAdminSettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { WING_TYPES } from '@/lib/enums';
 import { formatDate, formatDuration, omitEmpty, todayDateOnly } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { wingEnrollmentSchema } from '@/schemas/wingEnrollment.schema';
+import { Chip, chipTone } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
-const BUSINESS_SECTORS = [
-  'ICT & Digital Services',
-  'Gem & Jewellery Lapidary',
-  'Agri-Tech & Food Processing',
-  'Manufacturing & Industrial',
-  'Tourism & Hospitality',
-  'Retail & E-Commerce',
-  'Renewable Energy & Cleantech',
-  'Creative Media & Marketing',
-  'Healthcare & Wellness',
-  'Transport & Logistics',
-  'Other / Custom',
+// P4c-3: "Prefer not to say" is always allowed.
+const DISABILITY_TYPES = [
+  'Physical / mobility',
+  'Visual',
+  'Hearing',
+  'Speech',
+  'Intellectual / learning',
+  'Psychosocial',
+  'Multiple',
+  'Other',
+  'Prefer not to say',
 ];
+
+/** Youth age category from the age in years. */
+// QA1: the last bracket ends at the Youth Club maximum age from the settings (not a fixed 40).
+const youthAgeCategory = (age, maxAge = 40) => (age == null ? '' : age < 25 ? 'Under 25' : age <= 30 ? '25-30' : age <= maxAge ? `31-${maxAge}` : '');
+
+const WOMENS_WING_FEMALE_ONLY =
+  "The Women Entrepreneurs' Wing is for female members only. Set the gender of this person to Female in their details, or choose another wing.";
+const LIFE_BY_REQUEST = 'Life Membership is requested by the member. Open the member\'s profile and use "Life Membership request".';
+const EXIT_BEFORE_ENROLLED = 'The exit date cannot be before the enrolled date.';
 
 export default function WingEnrollmentForm({
   participantId,
@@ -34,19 +45,29 @@ export default function WingEnrollmentForm({
   lockWing = false,
   onSuccess,
 }) {
-  const { data: adminSettings } = useAdminSettings();
-  const policy = adminSettings?.policy || { youthMinAge: 18, youthMaxAge: 40, lifeMemberMinYears: 3 };
+  // P5-1: limits from the YouthClub and Membership settings (no numbers in the code).
+  const { value: youthSettings } = useSettings('YouthClub');
+  const { value: membershipSettings } = useSettings('Membership');
+  const policy = useMemo(
+    () => ({
+      youthMinAge: youthSettings?.minAge,
+      youthMaxAge: youthSettings?.maxAge,
+      lifeMemberMinYears: membershipSettings?.lifeMemberMinYears,
+    }),
+    [youthSettings, membershipSettings],
+  );
+  // P5-4: the age-out wording follows the YouthClub settings.
+  const agedOut = youthSettings?.maxAge != null ? `Aged Out (Over ${youthSettings.maxAge})` : 'Aged Out';
 
   const [extraData, setExtraData] = useState(() => ({
     businessSector: initialWingData?.businessSector || '',
-    customBusinessSector: '',
     startupStage: initialWingData?.startupStage || '',
     entrepreneurshipFocus: initialWingData?.entrepreneurshipFocus || '',
     historicalActiveYears: initialWingData?.historicalActiveYears || '',
     historicalChamberJoinDate: initialWingData?.historicalChamberJoinDate || '',
     isAlumniRecord: Boolean(initialEnrollment?.isAlumni || initialWingData?.isAlumniRecord),
     exitDate: initialEnrollment?.exitDate || initialWingData?.exitDate || '',
-    exitReason: initialEnrollment?.exitReason || initialWingData?.exitReason || 'Aged Out (Over 40)',
+    exitReason: initialEnrollment?.exitReason || initialWingData?.exitReason || '',
     historicalCitation: initialWingData?.historicalCitation || '',
     ...(initialWingData || {}),
   }));
@@ -70,6 +91,8 @@ export default function WingEnrollmentForm({
       form.setValue('disabilityType', '');
     }
   }, [needsDisability, form]);
+
+  const sectorOptions = useSectorOptions(extraData.businessSector);
 
   const handleExtraChange = (key, val) => {
     setExtraData((prev) => ({ ...prev, [key]: val }));
@@ -95,7 +118,7 @@ export default function WingEnrollmentForm({
   // ─── Duration calculation for Life Member Wing (Supports Legacy / Historical Verification) ─
   const lifeMemberDurationInfo = useMemo(() => {
     if (wingType !== 'LifeMember') return null;
-    const minYears = policy.lifeMemberMinYears || 3;
+    const minYears = policy.lifeMemberMinYears;
 
     // 1. Check system membership record
     const isActuallyMember = Boolean(
@@ -166,15 +189,34 @@ export default function WingEnrollmentForm({
   }, [participant]);
 
   // ─── Gender check for Women Entrepreneurs' Wing ───────────────────────────
-  const isMaleIndividual = participant?.individualProfile?.gender === 'Male';
+  // P4c-6: the Women Entrepreneurs' Wing is for female members only (the API refuses it too).
+  const womensWingBlocked =
+    wingType === 'WomensWing' &&
+    participant?.type === 'Individual' &&
+    participant?.individualProfile?.gender !== 'Female';
+  const enrolledDate = form.watch('enrolledDate');
+  const exitBeforeEnrolled =
+    wingType === 'YouthBusinessClub' && extraData.isAlumniRecord && extraData.exitDate && enrolledDate &&
+    extraData.exitDate < enrolledDate;
+
+  // P6b-1: for an existing (paper-file) member, age / years checks are information only (the API agrees).
+  const historical = participant?.entryMode === 'Historical';
+  // Life Membership is requested and granted on the member's profile; only a paper-file record or an existing
+  // enrolment is edited here (the API agrees).
+  const lifeMemberBlocked =
+    !historical && wingType === 'LifeMember' && !(participant?.wingEnrollments || []).some((w) => w.wingType === 'LifeMember');
 
   const submit = (values) => {
-    if (wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement) {
-      toast.error(
-        !lifeMemberDurationInfo.isMember
-          ? 'Life Membership strictly requires active chamber membership.'
-          : `Life Membership strictly requires at least ${policy.lifeMemberMinYears || 3} years of continuous active membership (current: ${lifeMemberDurationInfo.activeYears} years).`
-      );
+    if (womensWingBlocked) {
+      toast.error(WOMENS_WING_FEMALE_ONLY);
+      return;
+    }
+    if (exitBeforeEnrolled) {
+      toast.error(EXIT_BEFORE_ENROLLED);
+      return;
+    }
+    if (lifeMemberBlocked) {
+      toast.error(LIFE_BY_REQUEST);
       return;
     }
     const payload = omitEmpty(values);
@@ -192,10 +234,7 @@ export default function WingEnrollmentForm({
         cleanedWingData.femaleEmployees = Number(extraData.overallEmployees);
       }
     } else if (wingType === 'YouthBusinessClub') {
-      const finalSector =
-        extraData.businessSector === 'Other / Custom' && extraData.customBusinessSector?.trim()
-          ? extraData.customBusinessSector.trim()
-          : extraData.businessSector;
+      const finalSector = extraData.businessSector;
       if (finalSector && finalSector.trim()) {
         cleanedWingData.businessSector = finalSector.trim();
         cleanedWingData.innovationSector = finalSector.trim();
@@ -206,16 +245,21 @@ export default function WingEnrollmentForm({
       if (extraData.entrepreneurshipFocus && extraData.entrepreneurshipFocus.trim()) {
         cleanedWingData.entrepreneurshipFocus = extraData.entrepreneurshipFocus.trim();
       }
+      const ageCategory = extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age, policy.youthMaxAge ?? 40);
+      if (ageCategory) cleanedWingData.ageCategory = ageCategory;
+      for (const key of ['youthBusinessType', 'youthStatus', 'educationLevel']) {
+        if (extraData[key]) cleanedWingData[key] = extraData[key];
+      }
       if (initialWingData?.parentLinkage) {
         cleanedWingData.parentLinkage = initialWingData.parentLinkage;
       }
       if (extraData.isAlumniRecord) {
         payload.isAlumni = true;
         payload.exitDate = extraData.exitDate || null;
-        payload.exitReason = extraData.exitReason || 'Aged Out (Over 40)';
+        payload.exitReason = extraData.exitReason || agedOut;
         cleanedWingData.isAlumniRecord = true;
         cleanedWingData.exitDate = extraData.exitDate || null;
-        cleanedWingData.exitReason = extraData.exitReason || 'Aged Out (Over 40)';
+        cleanedWingData.exitReason = extraData.exitReason || agedOut;
         if (extraData.historicalCitation && extraData.historicalCitation.trim()) {
           cleanedWingData.historicalCitation = extraData.historicalCitation.trim();
         }
@@ -225,6 +269,7 @@ export default function WingEnrollmentForm({
         payload.exitReason = null;
       }
     } else if (wingType === 'DifferentlyAbledNetwork') {
+      if (extraData.supportLevel) cleanedWingData.supportLevel = extraData.supportLevel;
       if (extraData.accessibilityNeeds && String(extraData.accessibilityNeeds).trim()) {
         cleanedWingData.accessibilityNeeds = String(extraData.accessibilityNeeds).trim();
       }
@@ -285,7 +330,7 @@ export default function WingEnrollmentForm({
             className={cn(
               'h-8 w-8 rounded-lg flex items-center justify-center font-bold shrink-0',
               chamberDurationInfo.isMember
-                ? 'bg-emerald-600/15 text-emerald-600 dark:text-emerald-400'
+                ? chipTone('green')
                 : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
             )}
           >
@@ -314,7 +359,7 @@ export default function WingEnrollmentForm({
           className={cn(
             'text-[10px] font-bold px-2 py-0.5 rounded-full border self-start sm:self-auto shrink-0',
             chamberDurationInfo.isMember
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+              ? chipTone('green')
               : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700'
           )}
         >
@@ -326,9 +371,9 @@ export default function WingEnrollmentForm({
       {['YouthBusinessClub', 'WomensWing', 'DifferentlyAbledNetwork'].includes(wingType) && (
         <div className="flex items-center justify-between p-2.5 rounded-lg border border-blue-200 dark:border-blue-900/40 bg-blue-50/40 dark:bg-blue-950/20 text-xs">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+            <Chip tone="blue">
               Open Wing Policy
-            </span>
+            </Chip>
             <span className="text-slate-600 dark:text-slate-400">
               Eligible for both <strong>Active Members</strong> and <strong>Non-Members</strong>.
             </span>
@@ -351,12 +396,14 @@ export default function WingEnrollmentForm({
           </div>
 
           {/* Gender eligibility note */}
-          {isMaleIndividual && (
-            <div className="flex items-start gap-2 rounded-lg border border-pink-500/20 bg-pink-500/10 p-3 text-xs text-pink-700 dark:text-pink-300">
-              <Info className="h-4 w-4 shrink-0 mt-0.5 text-pink-500" />
-              <span>
-                <strong>Chamber Guideline:</strong> The Women Entrepreneurs' Wing is dedicated to female entrepreneurs and women-led enterprises. If this business has female co-founders, directors, or representatives, it is fully eligible to enroll without strict age barriers.
-              </span>
+          {womensWingBlocked && (
+            <div
+              role="alert"
+              data-testid="womens-wing-blocked"
+              className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300"
+            >
+              <Info className="h-4 w-4 shrink-0 mt-0.5 text-red-500" />
+              <span>{WOMENS_WING_FEMALE_ONLY}</span>
             </div>
           )}
 
@@ -427,14 +474,14 @@ export default function WingEnrollmentForm({
                 )}
               >
                 <Zap className="h-4 w-4 shrink-0" />
-                <span>Active Youth Member (Under 40)</span>
+                <span>Active Youth Member ({youthSettings ? `${youthSettings.minAge} to ${youthSettings.maxAge}` : '…'})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   handleExtraChange('isAlumniRecord', true);
-                  if (!extraData.exitReason) handleExtraChange('exitReason', 'Aged Out (Over 40)');
+                  if (!extraData.exitReason) handleExtraChange('exitReason', agedOut);
                 }}
                 className={cn(
                   'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer',
@@ -480,9 +527,9 @@ export default function WingEnrollmentForm({
                 <span className="text-xs font-bold text-purple-900 dark:text-purple-300 uppercase tracking-wider">
                   Historical Youth Club Tenure &amp; Exit Record
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800">
+                <Chip tone="blue">
                   Alumni Entry
-                </span>
+                </Chip>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -490,12 +537,16 @@ export default function WingEnrollmentForm({
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Graduation / Exit Date
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
+                    aria-label="Graduation / Exit Date"
+                    min={enrolledDate || undefined}
                     value={extraData.exitDate || ''}
                     onChange={(e) => handleExtraChange('exitDate', e.target.value)}
                     className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   />
+                  {exitBeforeEnrolled && (
+                    <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{EXIT_BEFORE_ENROLLED}</p>
+                  )}
                 </div>
 
                 <div>
@@ -503,11 +554,11 @@ export default function WingEnrollmentForm({
                     Exit / Transition Reason
                   </label>
                   <select
-                    value={extraData.exitReason || 'Aged Out (Over 40)'}
+                    value={extraData.exitReason || agedOut}
                     onChange={(e) => handleExtraChange('exitReason', e.target.value)}
                     className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-purple-500"
                   >
-                    <option value="Aged Out (Over 40)">Aged Out (Over 40)</option>
+                    <option value={agedOut}>{agedOut}</option>
                     <option value="Graduated to Senior Chamber">Graduated to Senior Chamber</option>
                     <option value="Business Expansion / Transition">Business Expansion / Transition</option>
                     <option value="Completed Youth Term">Completed Youth Term</option>
@@ -551,7 +602,7 @@ export default function WingEnrollmentForm({
                 className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value="">-- Select Sector (Optional) --</option>
-                {BUSINESS_SECTORS.map((sec) => (
+                {sectorOptions.map((sec) => (
                   <option key={sec} value={sec}>
                     {sec}
                   </option>
@@ -574,22 +625,6 @@ export default function WingEnrollmentForm({
             </div>
           </div>
 
-          {/* Custom Sector Input if 'Other / Custom' chosen */}
-          {extraData.businessSector === 'Other / Custom' && (
-            <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Specify Custom Business Sector
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Bio-Tech, Micro-Robotics"
-                value={extraData.customBusinessSector || ''}
-                onChange={(e) => handleExtraChange('customBusinessSector', e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-          )}
 
           <div>
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -603,13 +638,80 @@ export default function WingEnrollmentForm({
               className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
             />
           </div>
+
+          {/* P4c-3: youth age category, business type, status and education */}
+          <div className="grid gap-3 sm:grid-cols-2" data-testid="youth-profile">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Age category
+              <select data-testid="youth-age-category"
+                value={extraData.ageCategory || youthAgeCategory(youthAgeInfo?.age, policy.youthMaxAge ?? 40)}
+                onChange={(e) => handleExtraChange('ageCategory', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="Under 25">Under 25</option>
+                  <option value="25-30">25-30</option>
+                  {(policy.youthMaxAge ?? 40) >= 31 && <option value={`31-${policy.youthMaxAge ?? 40}`}>{`31-${policy.youthMaxAge ?? 40}`}</option>}
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Business type
+              <select
+                value={extraData.youthBusinessType || ''}
+                onChange={(e) => handleExtraChange('youthBusinessType', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="Startup">Startup</option>
+                  <option value="Existing">Existing</option>
+                  <option value="Family">Family</option>
+                  <option value="Innovation">Innovation</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Current status
+              <select
+                value={extraData.youthStatus || ''}
+                onChange={(e) => handleExtraChange('youthStatus', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="Running a business">Running a business</option>
+                  <option value="Student">Student</option>
+                  <option value="Employed">Employed</option>
+                  <option value="Seeking Business Opportunity">Seeking Business Opportunity</option>
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Education level
+              <select
+                value={extraData.educationLevel || ''}
+                onChange={(e) => handleExtraChange('educationLevel', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="G.C.E. O/L">G.C.E. O/L</option>
+                  <option value="G.C.E. A/L">G.C.E. A/L</option>
+                  <option value="Diploma / Vocational">Diploma / Vocational</option>
+                  <option value="Degree">Degree</option>
+                  <option value="Postgraduate">Postgraduate</option>
+                  <option value="Other">Other</option>
+              </select>
+            </label>
+          </div>
         </div>
       )}
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 3. LIFE MEMBER WING                                                      */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {wingType === 'LifeMember' && (
+      {lifeMemberBlocked && (
+        <p data-testid="life-by-request" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+          {LIFE_BY_REQUEST}
+        </p>
+      )}
+
+      {wingType === 'LifeMember' && !lifeMemberBlocked && (
         <div className="space-y-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
           <div className="flex items-center justify-between">
             <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -629,9 +731,9 @@ export default function WingEnrollmentForm({
                   Chamber Historical Membership Standing (Legacy Data Entry)
                 </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800">
+              <Chip tone="blue">
                 Old Member Verification
-              </span>
+              </Chip>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               If enrolling an existing/older Chamber member whose historical records precede this ERP system, enter their historical Chamber Join Date or years of active Chamber membership to satisfy the Life Member tenure requirement.
@@ -642,8 +744,7 @@ export default function WingEnrollmentForm({
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Historical Chamber Join Date
                 </label>
-                <input
-                  type="date"
+                <DatePicker
                   value={extraData.historicalChamberJoinDate || ''}
                   onChange={(e) => {
                     handleExtraChange('historicalChamberJoinDate', e.target.value);
@@ -682,7 +783,7 @@ export default function WingEnrollmentForm({
               <div>
                 <strong className="font-bold">Life Member Tenure Verified:</strong>{' '}
                 <span>
-                  Recorded Chamber Standing: <strong>{lifeMemberDurationInfo.activeYears} Year(s)</strong> (Exceeds min {policy.lifeMemberMinYears || 3} years requirement).
+                  Recorded Chamber Standing: <strong>{lifeMemberDurationInfo.activeYears} Year(s)</strong> (Exceeds min {policy.lifeMemberMinYears} years requirement).
                 </span>
                 {lifeMemberDurationInfo.isLegacyVerified && (
                   <span className="block text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold mt-0.5">
@@ -696,7 +797,7 @@ export default function WingEnrollmentForm({
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
               <div>
                 <strong className="font-bold">Chamber Requirement:</strong> Life Membership strictly requires at least{' '}
-                <span className="font-bold underline">{policy.lifeMemberMinYears || 3} years</span> of active Chamber membership.
+                <span className="font-bold underline">{policy.lifeMemberMinYears} years</span> of active Chamber membership.
                 <span className="block mt-1">
                   Please enter the historical Chamber Join Date or years of active standing above to verify legacy membership.
                 </span>
@@ -742,14 +843,24 @@ export default function WingEnrollmentForm({
           <div className="text-xs font-semibold uppercase tracking-wider text-amber-500 dark:text-amber-400">
             Special Accommodations & Disability Verification (BR-022)
           </div>
-          <TextareaField
-            form={form}
-            name="disabilityType"
-            label="Disability Details & Nature of Condition"
-            placeholder="Specify nature of physical, sensory, or developmental disability..."
-            required
-            rows={3}
-          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectField form={form} name="disabilityType" label="Disability type" options={DISABILITY_TYPES} required />
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Support level needed
+              <select data-testid="support-level"
+                value={extraData.supportLevel || ''}
+                onChange={(e) => handleExtraChange('supportLevel', e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+              >
+                  <option value="">Select...</option>
+                  <option value="None">None</option>
+                  <option value="Low">Low</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="High">High</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </label>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -783,7 +894,11 @@ export default function WingEnrollmentForm({
         <LoadingButton
           type="submit"
           loading={mutation.isPending}
-          disabled={wingType === 'LifeMember' && lifeMemberDurationInfo && !lifeMemberDurationInfo.meetsRequirement}
+          disabled={
+            womensWingBlocked ||
+            Boolean(exitBeforeEnrolled) ||
+            Boolean(lifeMemberBlocked)
+          }
         >
           Enrol in Wing
         </LoadingButton>

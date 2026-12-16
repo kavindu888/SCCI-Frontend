@@ -1,27 +1,20 @@
-import React, { useState, useMemo } from 'react';
+import LifeMemberNo from '@/components/common/LifeMemberNo';
+import { todayIso } from '@/lib/dates';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import AddFeeDialog from '@/components/fees/AddFeeDialog';
 import {
   CreditCard,
   Plus,
   CheckCircle2,
   AlertCircle,
-  Clock,
   Banknote,
-  Calendar,
-  FileText,
-  DollarSign,
   Trash2,
   Edit3,
   X,
-  History,
   Check,
-  Building2,
   Sparkles,
-  ArrowRight,
-  RefreshCw,
   ArrowUpDown,
-  Layers,
-  Info,
-  User,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -33,21 +26,54 @@ import {
   recordPayment,
   issuePayment,
   updatePayment,
-  deletePayment,
+  removePayment,
   initializeParticipantBilling,
 } from '@/api/members.api';
 import { useFeeSettings } from '@/hooks/useAdminSettings';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { HistoricalPaymentForm } from '@/components/participants/ExistingMemberPanel';
+import { CLUB_CODES, FEE_LINE_NAMES, findFee } from '@/lib/fees';
+import { askDialog } from '@/components/common/AppDialog';
+import { Chip } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
   const rawPayments = member?.payments ?? [];
+  // P6b-3: Admin adds past payments from the paper file; no opening-balance invoice for an existing member.
+  const { isAdmin } = useCurrentUser();
+  const historical = participant?.entryMode === 'Historical';
+  const canAddHistorical = isAdmin() && member && member.role === 'Member' && participant?.entryMode === 'Historical';
+  const [showHistorical, setShowHistorical] = useState(false);
+  // "Add fee" is the only way a bill is created. ?addFee=1 (Dashboard "Renewals overdue") opens it at once.
+  const canAddFee = isAdmin() && Boolean(member);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [addFeeOpen, setAddFeeOpen] = useState(false);
+  const [highlightId, setHighlightId] = useState(null);
+  const wantsAddFee = searchParams.get('addFee') === '1';
+  useEffect(() => {
+    if (!wantsAddFee || !canAddFee) return;
+    setAddFeeOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('addFee');
+    setSearchParams(next, { replace: true });
+  }, [wantsAddFee, canAddFee, searchParams, setSearchParams]);
+  useEffect(() => {
+    if (!highlightId) return undefined;
+    document.getElementById(`payment-${highlightId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const timer = setTimeout(() => setHighlightId(null), 4000);
+    return () => clearTimeout(timer);
+  }, [highlightId]);
+  // Only a club affiliate without a ledger account needs one opened (no bill is created by it).
+  const needsLedgerAccount = !member && (participant?.chamberRoles?.includes('Affiliate')
+    || (!participant?.isMember && participant?.wingEnrollments?.some((w) => w.isActive)));
 
   // Always fetch fresh fee settings from Admin Settings
   const { data: feeSettingsData, refetch: refetchFees } = useFeeSettings({
     refetchOnMount: 'always',
     staleTime: 0,
   });
-  const schedules = useMemo(() => feeSettingsData?.schedules ?? [], [feeSettingsData]);
+  const schedules = useMemo(() => feeSettingsData?.lines ?? [], [feeSettingsData]);
 
   const [isInitializing, setIsInitializing] = useState(false);
 
@@ -99,111 +125,63 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const categoryDisplayName = useMemo(() => {
     switch (participantCategory) {
       case 'Corporate':
-        return 'Corporate Enterprise';
+        return 'Corporate';
       case 'Association':
-        return 'Trade Association & Guild';
+        return 'Association';
       case 'YouthBusinessClub':
         return 'Youth Business Club Affiliate';
       case 'WomensWing':
         return "Women Entrepreneurs' Wing Affiliate";
       case 'DifferentlyAbledNetwork':
-        return 'Differently-Abled Network Affiliate';
+        return 'Differently-Abled Business Network Affiliate';
       case 'LifeMember':
         return 'Life Member';
       default:
-        return 'Individual (General Membership)';
+        return 'Individual';
     }
   }, [participantCategory]);
 
   // Helper to resolve the configured fee schedule from Admin Settings
-  const resolveFeeAmount = (feeType, targetYear) => {
-    const yr = parseInt(targetYear, 10) || new Date().getFullYear();
+  const resolveFeeAmount = (feeType) => {
+    const source = feeSourceOf(feeType);
+    return source ? findFee(schedules, source[0])[source[1]] : null; // other charges: the amount is typed in
+  };
 
-    const findSchedule = (category) => {
-      const exact = schedules.find((s) => s.category === category && s.year === yr);
-      if (exact) return exact;
-      const catSchedules = schedules.filter((s) => s.category === category);
-      if (catSchedules.length > 0) {
-        catSchedules.sort((a, b) => b.year - a.year);
-        return catSchedules[0];
-      }
-      return null;
-    };
-
+  // P5-2: the fee schedule is the only source. No active fee: no amount and "No fee set for <category> <year>".
+  const feeSourceOf = (feeType) => {
     switch (feeType) {
-      case 'EntranceFee': {
-        const sched = findSchedule(participantCategory);
-        if (sched?.entranceFee != null) return sched.entranceFee;
-        if (participantCategory === 'Corporate') return 10000;
-        if (participantCategory === 'Association') return 3000;
-        if (participantCategory === 'YouthBusinessClub') return 1000;
-        if (participantCategory === 'WomensWing') return 1000;
-        if (participantCategory === 'DifferentlyAbledNetwork') return 500;
-        if (participantCategory === 'LifeMember') return 25000;
-        return 7000; // IndividualNormal default in settings
-      }
-      case 'AnnualFee': {
-        const sched = findSchedule(participantCategory);
-        if (sched?.annualFee != null) return sched.annualFee;
-        if (participantCategory === 'Corporate') return 4000;
-        if (participantCategory === 'Association') return 1000;
-        if (participantCategory === 'YouthBusinessClub') return 2500;
-        if (participantCategory === 'WomensWing') return 2500;
-        if (participantCategory === 'DifferentlyAbledNetwork') return 1000;
-        if (participantCategory === 'LifeMember') return 5000;
-        return 1000; // IndividualNormal default in settings
-      }
-      case 'YouthBusinessClubEntranceFee': {
-        const sched = findSchedule('YouthBusinessClub');
-        return sched?.entranceFee ?? 1000;
-      }
-      case 'YouthBusinessClubSubscription': {
-        const sched = findSchedule('YouthBusinessClub');
-        return sched?.annualFee ?? 2500;
-      }
-      case 'WomensWingEntranceFee': {
-        const sched = findSchedule('WomensWing');
-        return sched?.entranceFee ?? 1000;
-      }
-      case 'WomensWingSubscription': {
-        const sched = findSchedule('WomensWing');
-        return sched?.annualFee ?? 2500;
-      }
-      case 'DifferentlyAbledNetworkEntranceFee': {
-        const sched = findSchedule('DifferentlyAbledNetwork');
-        return sched?.entranceFee ?? 500;
-      }
-      case 'DifferentlyAbledNetworkSubscription': {
-        const sched = findSchedule('DifferentlyAbledNetwork');
-        return sched?.annualFee ?? 1000;
-      }
-      case 'LifeMemberEntranceFee': {
-        const sched = findSchedule('LifeMember');
-        return sched?.entranceFee ?? 25000;
-      }
-      case 'LifeMemberSubscription': {
-        const sched = findSchedule('LifeMember');
-        return sched?.annualFee ?? 5000;
-      }
-      case 'EventSponsorship':
-        return 15000;
-      case 'OtherServiceFee':
-        return 2500;
+      case 'EntranceFee':
+        return [participantCategory, 'entranceFee'];
+      case 'AnnualFee':
+        return [participantCategory, 'annualFee'];
+      case 'YouthBusinessClubEntranceFee':
+        return ['YouthBusinessClub', 'entranceFee'];
+      case 'YouthBusinessClubSubscription':
+        return ['YouthBusinessClub', 'annualFee'];
+      case 'WomensWingEntranceFee':
+        return ['WomensWing', 'entranceFee'];
+      case 'WomensWingSubscription':
+        return ['WomensWing', 'annualFee'];
+      case 'DifferentlyAbledNetworkEntranceFee':
+        return ['DifferentlyAbledNetwork', 'entranceFee'];
+      case 'DifferentlyAbledNetworkSubscription':
+        return ['DifferentlyAbledNetwork', 'annualFee'];
+      case 'LifeMemberEntranceFee':
+        return ['LifeMember', 'entranceFee'];
+      case 'LifeMemberSubscription':
+        return ['LifeMember', 'annualFee'];
       default:
-        return 0;
+        return null;
     }
   };
 
-  // Unified Record Payment / Issue Fee Modal State
+  // Record payment dialog: money that was received. (A pending bill is added with "Add fee".)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [paymentMode, setPaymentMode] = useState('upcoming'); // 'legacy' (Past Settled) vs 'upcoming' (New/Upcoming Fee)
   const [paymentForm, setPaymentForm] = useState({
     paymentType: 'AnnualFee',
     amount: '',
     year: new Date().getFullYear(),
-    dueDate: new Date().toISOString().split('T')[0],
-    isPaidImmediately: false,
-    paidDate: new Date().toISOString().split('T')[0],
+    paidDate: todayIso(),
     receiptNo: '',
     paymentMethod: 'Bank Transfer',
     notes: '',
@@ -215,7 +193,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [markPaidForm, setMarkPaidForm] = useState({
     receiptNo: '',
-    paidDate: new Date().toISOString().split('T')[0],
+    paidDate: todayIso(),
     paymentMethod: 'Cash',
     notes: '',
   });
@@ -235,6 +213,13 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   });
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
 
+  // Due until the due date has passed; then Overdue with the number of days (Asia/Colombo dates). Paid stays Paid.
+  const today = todayIso();
+  const overdueDays = (p) => (p.status === 'Paid' || !p.dueDate ? 0
+    : Math.max(0, Math.round((Date.parse(today) - Date.parse(String(p.dueDate).slice(0, 10))) / 86400000)));
+  const shownStatus = (p) => (p.status === 'Paid' ? 'Paid' : p.status === 'Overdue' || overdueDays(p) > 0 ? 'Overdue' : 'Due');
+  const clubOf = (type) => CLUB_CODES.find((c) => type?.startsWith(c));
+
   // Financial Aggregations
   const totalAssessed = rawPayments.reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
   const totalPaid = rawPayments
@@ -244,188 +229,82 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     .filter((p) => p.status === 'Due' || p.status === 'Overdue')
     .reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
 
-  // Handle Auto-Initialize Billing
+  // An affiliate without a member record: opens an empty ledger account, no bills
   const handleInitializeBilling = async () => {
     setIsInitializing(true);
     try {
       await initializeParticipantBilling(participant.id);
-      toast.success('Billing account & initial fee schedules generated successfully');
+      toast.success('Ledger account created. No bill was added.');
       if (onUpdated) onUpdated();
     } catch (err) {
-      toast.error(err?.response?.data?.error?.message || 'Failed to initialize billing');
+      toast.error(err?.response?.data?.error?.message || 'Failed to create the ledger account');
     } finally {
       setIsInitializing(false);
     }
   };
 
-  // Accurately resolve recorded Entrance Fee types to strictly enforce 1-Time Intake Rule
-  const recordedEntranceTypes = useMemo(() => {
-    return new Set(
-      rawPayments
-        .filter((p) => {
-          const t = p.type || '';
-          return (
-            t === 'EntranceFee' ||
-            t.toLowerCase().includes('entrance') ||
-            t.toLowerCase().includes('enrolment')
-          );
-        })
-        .map((p) => p.type)
-    );
-  }, [rawPayments]);
+  // The pending bill this payment would settle: the same fee (and year, for a yearly fee).
+  const isYearly = (type) => type === 'AnnualFee' || type.endsWith('Subscription');
+  const openBillFor = (type, year) => rawPayments.find((p) => p.type === type && ['Due', 'Overdue'].includes(p.status)
+    && (!isYearly(type) || Number(p.year) === Number(year)));
+  const suggestedAmount = (type, year) => openBillFor(type, year)?.amount
+    ?? (Number(year) === new Date().getFullYear() ? resolveFeeAmount(type) : null) ?? '';
 
-  // Open Unified Payment Modal
-  const openUnifiedPaymentModal = (defaultMode = 'upcoming') => {
-    setPaymentMode(defaultMode);
-    refetchFees(); // Ensure latest fee schedules from settings
-    const currentYear = new Date().getFullYear();
-
-    const getDefaultFeeType = () => {
-      switch (participantCategory) {
-        case 'YouthBusinessClub':
-          return 'YouthBusinessClubSubscription';
-        case 'WomensWing':
-          return 'WomensWingSubscription';
-        case 'DifferentlyAbledNetwork':
-          return 'DifferentlyAbledNetworkSubscription';
-        case 'LifeMember':
-          return 'LifeMemberSubscription';
-        default:
-          return 'AnnualFee';
-      }
-    };
-
-    const initialType = getDefaultFeeType();
-
-    if (defaultMode === 'legacy') {
-      // Past / Legacy mode: User types whatever historical fee was charged by hand
-      setPaymentForm({
-        paymentType: initialType,
-        amount: '', // Leave blank for manual historical typing
-        year: currentYear - 1,
-        dueDate: new Date().toISOString().split('T')[0],
-        isPaidImmediately: true,
-        paidDate: new Date().toISOString().split('T')[0],
-        receiptNo: '',
-        paymentMethod: 'Bank Transfer',
-        notes: 'Historical payment settled prior to ERP rollout',
-      });
-    } else {
-      // New / Upcoming mode: Auto-load configured fee according to participant's saved tier
-      const autoAmount = resolveFeeAmount(initialType, currentYear);
-      setPaymentForm({
-        paymentType: initialType,
-        amount: autoAmount,
-        year: currentYear,
-        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        isPaidImmediately: false,
-        paidDate: new Date().toISOString().split('T')[0],
-        receiptNo: `REC-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`,
-        paymentMethod: 'Cash',
-        notes: `${currentYear} ${humanize(initialType)} (${categoryDisplayName})`,
-      });
-    }
+  const openUnifiedPaymentModal = () => {
+    refetchFees();
+    const year = new Date().getFullYear();
+    const open = rawPayments.find((p) => ['Due', 'Overdue'].includes(p.status));
+    const type = open?.type ?? 'AnnualFee';
+    const billYear = open?.year ?? year;
+    setPaymentForm({
+      paymentType: type,
+      amount: suggestedAmount(type, billYear),
+      year: billYear,
+      paidDate: todayIso(),
+      receiptNo: `REC-${year}-${Math.floor(1000 + Math.random() * 9000)}`,
+      paymentMethod: 'Cash',
+      notes: '',
+    });
     setPaymentModalOpen(true);
   };
 
-  // When user selects a different Fee Type:
-  const handleFeeTypeChange = (newFeeType) => {
-    if (paymentMode === 'upcoming') {
-      const autoAmount = resolveFeeAmount(newFeeType, paymentForm.year);
-      setPaymentForm((prev) => ({
-        ...prev,
-        paymentType: newFeeType,
-        amount: autoAmount,
-        notes: `${prev.year} ${humanize(newFeeType)} (${categoryDisplayName})`,
-      }));
-    } else {
-      setPaymentForm((prev) => ({
-        ...prev,
-        paymentType: newFeeType,
-      }));
-    }
-  };
+  const changePaymentFee = (changes) => setPaymentForm((prev) => {
+    const next = { ...prev, ...changes };
+    return { ...next, amount: suggestedAmount(next.paymentType, next.year) };
+  });
 
-  // When user changes Year
-  const handleYearChange = (newYear) => {
-    if (paymentMode === 'upcoming') {
-      const autoAmount = resolveFeeAmount(paymentForm.paymentType, newYear);
-      setPaymentForm((prev) => ({
-        ...prev,
-        year: newYear,
-        amount: autoAmount,
-        notes: `${newYear} ${humanize(prev.paymentType)} (${categoryDisplayName})`,
-      }));
-    } else {
-      setPaymentForm((prev) => ({
-        ...prev,
-        year: newYear,
-      }));
-    }
-  };
+  const pendingBill = openBillFor(paymentForm.paymentType, paymentForm.year);
 
-  // Check if the currently selected fee type is a 1-Time Entrance Fee
-  const isSelectedFeeEntrance = useMemo(() => {
-    const t = paymentForm.paymentType || '';
-    return t === 'EntranceFee' || t.toLowerCase().includes('entrance') || t.toLowerCase().includes('enrolment');
-  }, [paymentForm.paymentType]);
-
-  // Strictly check if that Entrance Fee is already recorded in this member's ledger
-  const isEntranceAlreadyRecorded = useMemo(() => {
-    return isSelectedFeeEntrance && recordedEntranceTypes.has(paymentForm.paymentType);
-  }, [isSelectedFeeEntrance, recordedEntranceTypes, paymentForm.paymentType]);
-
-  // Handle Unified Payment Submit
   const handlePaymentSubmit = async (e) => {
     e.preventDefault();
-    if (!member?.id) {
-      toast.error('Member billing profile missing. Please initialize billing first.');
-      return;
-    }
-
-    if (isEntranceAlreadyRecorded) {
-      toast.error(
-        `${humanize(paymentForm.paymentType)} has already been recorded in this member's billing ledger. Entrance fees are 1-time intake charges and cannot be added again.`
-      );
-      return;
-    }
-
-    const isLegacy = paymentMode === 'legacy';
-    const isPaid = isLegacy || paymentForm.isPaidImmediately;
+    if (!member?.id) return;
     const amountVal = parseFloat(paymentForm.amount);
-
     if (isNaN(amountVal) || amountVal <= 0) {
       toast.error('Please enter a valid payment amount greater than 0');
       return;
     }
-
-    if (isPaid && !paymentForm.receiptNo.trim()) {
+    if (!paymentForm.receiptNo.trim()) {
       toast.error('Receipt / Voucher No is required when recording settled payments');
       return;
     }
-
+    const year = parseInt(paymentForm.year, 10);
+    const receipt = { paidDate: paymentForm.paidDate, receiptNo: paymentForm.receiptNo.trim(), paymentMethod: paymentForm.paymentMethod, notes: paymentForm.notes.trim() };
     setIsSubmittingPayment(true);
     try {
-      await issuePayment(member.id, {
-        paymentType: paymentForm.paymentType,
-        amount: amountVal,
-        year: parseInt(paymentForm.year, 10),
-        dueDate: isLegacy ? paymentForm.paidDate : paymentForm.dueDate,
-        status: isPaid ? 'Paid' : 'Due',
-        paidDate: isPaid ? paymentForm.paidDate : null,
-        receiptNo: isPaid ? paymentForm.receiptNo.trim() : null,
-        paymentMethod: paymentForm.paymentMethod,
-        notes: paymentForm.notes.trim(),
-        isLegacy: isLegacy,
-      });
-
-      toast.success(
-        isLegacy
-          ? 'Historical past payment recorded successfully'
-          : isPaid
-          ? 'New payment recorded as Paid'
-          : 'New fee bill issued with status Due'
-      );
+      if (pendingBill && Number(pendingBill.amount) === amountVal) {
+        await recordPayment(member.id, pendingBill.id, receipt);
+      } else {
+        await issuePayment(member.id, {
+          paymentType: paymentForm.paymentType,
+          amount: amountVal,
+          year,
+          dueDate: paymentForm.paidDate,
+          status: 'Paid',
+          isLegacy: !pendingBill && year < new Date().getFullYear(),
+          ...receipt,
+        });
+      }
+      toast.success('Payment recorded as Paid');
       setPaymentModalOpen(false);
       if (onUpdated) onUpdated();
     } catch (err) {
@@ -440,7 +319,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     setSelectedPayment(p);
     setMarkPaidForm({
       receiptNo: p.receiptNo || `REC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      paidDate: new Date().toISOString().split('T')[0],
+      paidDate: todayIso(),
       paymentMethod: p.paymentMethod || 'Bank Transfer',
       notes: p.notes || '',
     });
@@ -477,6 +356,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const openEdit = (p) => {
     setEditForm({
       id: p.id,
+      isHistorical: Boolean(p.isHistorical),
       amount: p.amount,
       dueDate: p.dueDate ? String(p.dueDate).split('T')[0] : '',
       paidDate: p.paidDate ? String(p.paidDate).split('T')[0] : '',
@@ -495,9 +375,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     setIsSubmittingEdit(true);
     try {
       await updatePayment(member.id, editForm.id, {
-        amount: parseFloat(editForm.amount),
+        amount: editForm.isHistorical ? parseFloat(editForm.amount) : undefined,
         dueDate: editForm.dueDate,
-        paidDate: editForm.status === 'Paid' ? editForm.paidDate || new Date().toISOString().split('T')[0] : null,
+        paidDate: editForm.status === 'Paid' ? editForm.paidDate || todayIso() : null,
         receiptNo: editForm.receiptNo || null,
         status: editForm.status,
         paymentMethod: editForm.paymentMethod,
@@ -513,17 +393,23 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
     }
   };
 
-  // Handle Delete Payment
-  const handleDeletePayment = async (paymentId) => {
+  // Removing a pending record: a reason is required and kept in the change history. Paid records stay.
+  const handleRemovePayment = async (p) => {
     if (!member?.id) return;
-    if (window.confirm('Are you sure you want to delete this payment record? This will adjust the ledger balance.')) {
-      try {
-        await deletePayment(member.id, paymentId);
-        toast.success('Payment record deleted from ledger');
-        if (onUpdated) onUpdated();
-      } catch (err) {
-        toast.error(err?.response?.data?.error?.message || 'Failed to delete payment');
-      }
+    const answer = await askDialog({
+      title: 'Remove pending record',
+      message: `${humanize(p.type)} ${p.year}, ${formatCurrency(p.amount)}. It leaves the ledger and every total; the removal is kept in the change history.`,
+      reason: 'required',
+      destructive: true,
+      confirmLabel: 'Remove',
+    });
+    if (!answer) return;
+    try {
+      await removePayment(member.id, p.id, answer.reason);
+      toast.success('Record removed from the ledger');
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to remove the record');
     }
   };
 
@@ -585,9 +471,9 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                 <CreditCard className="h-5 w-5 text-blue-600 dark:text-sky-400" />
                 Member & Affiliate Fee Ledger
               </CardTitle>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
+              <Chip tone="blue" size="md">
                 Tier: {categoryDisplayName}
-              </span>
+              </Chip>
             </div>
             <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Tracks 1-time entrance fees, annual subscriptions, specialized club fees, and legacy historical payments.
@@ -595,42 +481,64 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {!member && (
+            {needsLedgerAccount && (
               <LoadingButton
                 type="button"
                 loading={isInitializing}
                 onClick={handleInitializeBilling}
                 className="rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
               >
-                <Sparkles className="h-3.5 w-3.5 mr-1" /> Initialize Billing Account
+                <Sparkles className="h-3.5 w-3.5 mr-1" /> Create ledger account
               </LoadingButton>
             )}
+            {canAddFee && (
+              <Button type="button" onClick={() => setAddFeeOpen(true)} data-testid="add-fee"
+                className="rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 cursor-pointer">
+                <Plus className="h-3.5 w-3.5" /> Add fee
+              </Button>
+            )}
 
-            {member && (
-              <>
-                {/* Unified Record Payment Button */}
-                <Button
-                  type="button"
-                  onClick={() => openUnifiedPaymentModal('legacy')}
-                  variant="outline"
-                  className="rounded-xl text-xs font-semibold border-amber-300 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <History className="h-3.5 w-3.5" /> + Past / Legacy Payment
-                </Button>
-
-                <Button
-                  type="button"
-                  onClick={() => openUnifiedPaymentModal('upcoming')}
-                  className="rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <Plus className="h-3.5 w-3.5" /> + Issue New Fee / Bill
-                </Button>
-              </>
+            {/* One clear action. An existing (paper-file) member records a historical payment; everyone else opens the payment dialog. */}
+            {canAddHistorical ? (
+              <Button
+                type="button"
+                onClick={() => setShowHistorical((v) => !v)}
+                data-testid="add-historical-payment"
+                className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Record payment
+              </Button>
+            ) : member && (
+              <Button
+                type="button"
+                onClick={openUnifiedPaymentModal}
+                data-testid="record-payment"
+                className="rounded-xl text-xs font-semibold bg-primary text-white flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Record payment
+              </Button>
             )}
           </div>
         </CardHeader>
 
         <CardContent className="pt-6">
+          {showHistorical && canAddHistorical && (
+            <div className="mb-4">
+              {rawPayments.some((p) => ['Due', 'Overdue'].includes(p.status)) && (
+                <p className="mb-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-200" data-testid="historical-pending-note">
+                  A past payment does not settle a pending fee. For money paid against a pending fee, use Mark Paid on its row.
+                </p>
+              )}
+              <HistoricalPaymentForm
+                member={member}
+                participantId={participant.id}
+                onDone={() => {
+                  setShowHistorical(false);
+                  onUpdated?.();
+                }}
+              />
+            </div>
+          )}
           {/* Table Toolbar & Sorting Control */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -656,25 +564,19 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
             )}
           </div>
 
-          {payments.length === 0 ? (
-            <div className="text-center py-12 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8 space-y-3">
+          {payments.length === 0 && historical ? (
+            <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-6 text-xs text-slate-500 dark:text-slate-400" data-testid="historical-no-payments">
+              No bills or payments yet. Fees are not billed automatically: use <strong>Add fee</strong> for a new fee, and <strong>Record payment</strong> for a past payment from the paper file.
+            </div>
+          ) : payments.length === 0 ? (
+            <div className="text-center py-12 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8 space-y-3" data-testid="ledger-empty">
               <CreditCard className="h-10 w-10 text-slate-400 mx-auto" />
               <h3 className="font-bold text-slate-800 dark:text-slate-200 text-sm">
                 No Fee or Payment Records Found
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                Auto-generate standard intake fees based on registered membership tier and specialized clubs, or record past historical settlements.
+                Fees are not billed automatically. Use <strong>Add fee</strong> to add each fee from the Fee Matrix, or <strong>Record payment</strong> for money already received.
               </p>
-              <div className="pt-2">
-                <LoadingButton
-                  type="button"
-                  loading={isInitializing}
-                  onClick={handleInitializeBilling}
-                  className="rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Auto-Initialize Billing Now
-                </LoadingButton>
-              </div>
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
@@ -697,21 +599,33 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                     const isPaid = p.status === 'Paid';
                     const isEntrance = p.type && p.type.toLowerCase().includes('entrance');
                     return (
-                      <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
+                      <tr key={p.id} id={`payment-${p.id}`} data-highlight={highlightId === p.id || undefined}
+                        className={`transition-colors ${highlightId === p.id ? 'bg-amber-100 dark:bg-amber-900/40' : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/40'}`}>
                         <td className="py-3 px-3">
                           <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                             <span>{humanize(p.type)}</span>
-                            {isEntrance && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
-                                1-Time Intake
+                            {p.type?.startsWith('LifeMember') && participant.member?.lifeMemberNo && (
+                              <span className="text-[10px] font-normal">
+                                <LifeMemberNo number={participant.member.lifeMemberNo} memberNo={participant.member.membershipNo} />
                               </span>
                             )}
-                            {p.isLegacy && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            {isEntrance && (
+                              <Chip tone="blue">
+                                1-Time Intake
+                              </Chip>
+                            )}
+                            {p.isHistorical && (
+                              <Chip tone="amber" size="sm" data-testid="historical-payment-chip">Historical</Chip>
+                            )}
+                            {p.isLegacy && !p.isHistorical && (
+                              <Chip tone="amber">
                                 Legacy Settled
-                              </span>
+                              </Chip>
                             )}
                           </div>
+                          {clubOf(p.type) && (
+                            <div className="text-[11px] text-slate-600 dark:text-slate-400" data-testid="ledger-club">Club: {FEE_LINE_NAMES[clubOf(p.type)]}</div>
+                          )}
                           {p.notes && <div className="text-[10px] text-slate-400 mt-0.5">{p.notes}</div>}
                         </td>
                         <td className="py-3 px-3 font-mono font-medium">{p.year}</td>
@@ -726,12 +640,21 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                         </td>
                         <td className="py-3 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
                           {p.receiptNo || '-'}
+                          {p.recordedBy && <span className="block font-sans font-normal text-[10px] text-slate-500">Recorded by {p.recordedBy}</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-bold text-slate-900 dark:text-white font-mono">
                           {formatCurrency(p.amount)}
                         </td>
                         <td className="py-3 px-3 text-center">
-                          <StatusBadge status={p.status} />
+                          <StatusBadge status={shownStatus(p)} />
+                          {shownStatus(p) === 'Overdue' && overdueDays(p) > 0 && (
+                            <span className="block mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400" data-testid="ledger-overdue-days">
+                              {overdueDays(p)} day{overdueDays(p) === 1 ? '' : 's'} overdue
+                            </span>
+                          )}
+                          {p.status === 'Paid' && p.paidDate && (
+                            <span className="block mt-1 text-[10px] text-slate-500" data-testid="ledger-paid-on">on {formatDate(p.paidDate)}</span>
+                          )}
                         </td>
                         <td className="py-3 px-3 text-right space-x-1 whitespace-nowrap">
                           {!isPaid && (
@@ -754,16 +677,19 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeletePayment(p.id)}
-                            className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-rose-600"
-                            title="Delete billing item"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          {!isPaid && isAdmin() && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemovePayment(p)}
+                              className="h-7 w-7 p-0 cursor-pointer text-slate-600 hover:text-rose-600"
+                              title="Remove pending record"
+                              aria-label={`Remove ${humanize(p.type)} ${p.year}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -775,8 +701,12 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
         </CardContent>
       </Card>
 
+      {canAddFee && (
+        <AddFeeDialog memberId={member.id} open={addFeeOpen} onOpenChange={setAddFeeOpen} onAdded={() => onUpdated?.()} onShowRecord={setHighlightId} />
+      )}
+
       {/* ========================================================================= */}
-      {/* UNIFIED RECORD PAYMENT / ISSUE FEE MODAL */}
+      {/* RECORD PAYMENT MODAL */}
       {/* ========================================================================= */}
       {paymentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
@@ -784,17 +714,8 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  {paymentMode === 'legacy' ? (
-                    <>
-                      <History className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                      Record Past / Legacy Settled Payment
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-                      Issue New Fee or Record Payment
-                    </>
-                  )}
+                  <Plus className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+                  Record payment
                 </h3>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   Member Profile Tier: <strong className="text-slate-700 dark:text-slate-200">{categoryDisplayName}</strong>
@@ -809,175 +730,58 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
               </button>
             </div>
 
-            {/* Mode Switcher Segment */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800">
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-200/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMode('legacy');
-                    const currentYear = new Date().getFullYear();
-                    setPaymentForm((prev) => ({
-                      ...prev,
-                      year: currentYear - 1,
-                      amount: '', // blank for manual typing
-                      isPaidImmediately: true,
-                      notes: 'Historical payment settled prior to ERP rollout',
-                    }));
-                  }}
-                  className={`py-1.5 px-3 rounded-lg transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${
-                    paymentMode === 'legacy'
-                      ? 'bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 shadow-xs font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <History className="h-3.5 w-3.5" /> Past / Legacy Settled
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPaymentMode('upcoming');
-                    const currentYear = new Date().getFullYear();
-                    const autoAmount = resolveFeeAmount(paymentForm.paymentType, currentYear);
-                    setPaymentForm((prev) => ({
-                      ...prev,
-                      year: currentYear,
-                      amount: autoAmount,
-                      isPaidImmediately: false,
-                      notes: `${currentYear} Chamber Membership Subscription Fee (${categoryDisplayName})`,
-                    }));
-                  }}
-                  className={`py-1.5 px-3 rounded-lg transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 ${
-                    paymentMode === 'upcoming'
-                      ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-sky-400 shadow-xs font-bold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Plus className="h-3.5 w-3.5" /> New / Upcoming Fee Bill
-                </button>
-              </div>
-            </div>
-
             <form onSubmit={handlePaymentSubmit} className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Payment / Subscription Fee Type *
                 </label>
                 <select
+                  aria-label="Fee type"
                   value={paymentForm.paymentType}
-                  onChange={(e) => handleFeeTypeChange(e.target.value)}
+                  onChange={(e) => changePaymentFee({ paymentType: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
                 >
-                  <optgroup label="── 1. Chamber Main Membership Fees ──">
-                    <option
-                      value="EntranceFee"
-                      disabled={recordedEntranceTypes.has('EntranceFee')}
-                    >
-                      Chamber Membership Entrance Fee (1-Time)
-                      {recordedEntranceTypes.has('EntranceFee') ? ' ── [Already In Ledger]' : ''}
-                    </option>
-                    <option value="AnnualFee">
-                      Chamber Membership Annual Subscription Fee
-                    </option>
+                  <optgroup label="Chamber membership">
+                    <option value="EntranceFee">Chamber Membership Entrance Fee (1-Time)</option>
+                    <option value="AnnualFee">Chamber Membership Annual Subscription Fee</option>
                   </optgroup>
-
-                  <optgroup label="── 2. Youth Business Club Fees ──">
-                    <option
-                      value="YouthBusinessClubEntranceFee"
-                      disabled={recordedEntranceTypes.has('YouthBusinessClubEntranceFee')}
-                    >
-                      Youth Business Club Entrance Fee (1-Time)
-                      {recordedEntranceTypes.has('YouthBusinessClubEntranceFee') ? ' ── [Already In Ledger]' : ''}
-                    </option>
-                    <option value="YouthBusinessClubSubscription">
-                      Youth Business Club Annual Subscription Fee
-                    </option>
+                  <optgroup label="Youth Business Club">
+                    <option value="YouthBusinessClubEntranceFee">Youth Business Club Entrance Fee (1-Time)</option>
+                    <option value="YouthBusinessClubSubscription">Youth Business Club Annual Subscription Fee</option>
                   </optgroup>
-
-                  <optgroup label="── 3. Women Entrepreneurs' Wing Fees ──">
-                    <option
-                      value="WomensWingEntranceFee"
-                      disabled={recordedEntranceTypes.has('WomensWingEntranceFee')}
-                    >
-                      Women Entrepreneurs' Wing Entrance Fee (1-Time)
-                      {recordedEntranceTypes.has('WomensWingEntranceFee') ? ' ── [Already In Ledger]' : ''}
-                    </option>
-                    <option value="WomensWingSubscription">
-                      Women Entrepreneurs' Wing Annual Subscription Fee
-                    </option>
+                  <optgroup label="Women Entrepreneurs' Wing">
+                    <option value="WomensWingEntranceFee">Women Entrepreneurs&apos; Wing Entrance Fee (1-Time)</option>
+                    <option value="WomensWingSubscription">Women Entrepreneurs&apos; Wing Annual Subscription Fee</option>
                   </optgroup>
-
-                  <optgroup label="── 4. Differently-Abled Business Network Fees ──">
-                    <option
-                      value="DifferentlyAbledNetworkEntranceFee"
-                      disabled={recordedEntranceTypes.has('DifferentlyAbledNetworkEntranceFee')}
-                    >
-                      Differently-Abled Network Entrance Fee (1-Time)
-                      {recordedEntranceTypes.has('DifferentlyAbledNetworkEntranceFee') ? ' ── [Already In Ledger]' : ''}
-                    </option>
-                    <option value="DifferentlyAbledNetworkSubscription">
-                      Differently-Abled Network Annual Subscription Fee
-                    </option>
+                  <optgroup label="Differently-Abled Business Network">
+                    <option value="DifferentlyAbledNetworkEntranceFee">Differently-Abled Network Entrance Fee (1-Time)</option>
+                    <option value="DifferentlyAbledNetworkSubscription">Differently-Abled Network Annual Subscription Fee</option>
                   </optgroup>
-
-                  <optgroup label="── 5. Life Members Wing Fees ──">
-                    <option
-                      value="LifeMemberEntranceFee"
-                      disabled={recordedEntranceTypes.has('LifeMemberEntranceFee')}
-                    >
-                      Life Members Wing Enrolment Fee (1-Time)
-                      {recordedEntranceTypes.has('LifeMemberEntranceFee') ? ' ── [Already In Ledger]' : ''}
-                    </option>
-                    <option value="LifeMemberSubscription">
-                      Life Members Wing Annual Subscription Fee
-                    </option>
+                  <optgroup label="Life Members Wing">
+                    <option value="LifeMemberEntranceFee">Life Membership fee (one time)</option>
                   </optgroup>
                 </select>
-
-                {isEntranceAlreadyRecorded && (
-                  <div className="mt-2.5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                    <div>
-                      <span className="font-bold">1-Time Intake Fee Already Recorded:</span> This entrance fee is already recorded in the member's billing ledger. Entrance fees cannot be billed repeatedly. To update the recorded amount or receipt details, please use the <strong>Edit</strong> button on the existing table entry.
-                    </div>
-                  </div>
+                {pendingBill && (
+                  <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400" data-testid="record-settles">
+                    A pending bill of {formatCurrency(pendingBill.amount)} exists for this fee: saving that amount marks it Paid. Another amount is not accepted.
+                  </p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                      Amount (LKR) *
-                    </label>
-                    {paymentMode === 'upcoming' ? (
-                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                        <Sparkles className="h-3 w-3" /> Policy Auto
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
-                        Manual Historical
-                      </span>
-                    )}
-                  </div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Amount received (LKR) *
+                  </label>
                   <input
                     type="number"
                     required
                     min={1}
+                    aria-label="Amount received"
                     value={paymentForm.amount}
                     onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
-                    placeholder={paymentMode === 'legacy' ? 'e.g. 1500 (Historical amount)' : 'Auto fee'}
-                    className={`w-full rounded-xl border px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono font-bold ${
-                      paymentMode === 'upcoming'
-                        ? 'border-blue-300 dark:border-blue-700 bg-blue-50/20 dark:bg-blue-950/20'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
-                    }`}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono font-bold"
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
-                    {paymentMode === 'legacy'
-                      ? 'Type the actual historical amount settled at that time'
-                      : `Auto from Settings: ${categoryDisplayName}`}
-                  </span>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -988,108 +792,59 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                     required
                     min={2000}
                     max={2040}
+                    aria-label="Year"
                     value={paymentForm.year}
-                    onChange={(e) => handleYearChange(e.target.value)}
+                    onChange={(e) => changePaymentFee({ year: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
                   />
                 </div>
               </div>
 
-              {/* In Upcoming mode, allow toggling whether it's issued as Due or Settled Immediately */}
-              {paymentMode === 'upcoming' && (
-                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Payment Status on Issue *
-                  </label>
-                  <div className="flex items-center gap-4 text-xs font-medium">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isPaidImmediately"
-                        checked={!paymentForm.isPaidImmediately}
-                        onChange={() => setPaymentForm({ ...paymentForm, isPaidImmediately: false })}
-                        className="text-blue-600 focus:ring-blue-500"
-                      />
-                      <span>Issue as <strong>Due</strong> (Outstanding Bill)</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isPaidImmediately"
-                        checked={paymentForm.isPaidImmediately}
-                        onChange={() => setPaymentForm({ ...paymentForm, isPaidImmediately: true })}
-                        className="text-emerald-600 focus:ring-emerald-500"
-                      />
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Mark Settled as <strong>Paid</strong> Now</span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* Due Date (relevant if not already paid, or as formal due date) */}
-              {paymentMode === 'upcoming' && !paymentForm.isPaidImmediately && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Due Date for Settlement *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={paymentForm.dueDate}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, dueDate: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-              )}
-
-              {/* Settlement Fields (Visible when Paid is active) */}
-              {(paymentMode === 'legacy' || paymentForm.isPaidImmediately) && (
-                <div className="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Settlement / Paid Date *
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        value={paymentForm.paidDate}
-                        onChange={(e) => setPaymentForm({ ...paymentForm, paidDate: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Payment Method *
-                      </label>
-                      <select
-                        value={paymentForm.paymentMethod}
-                        onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
-                      >
-                        <option value="Cash">Cash</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
-                        <option value="Cheque">Cheque</option>
-                        <option value="Online Slip">Online Slip / Gateway</option>
-                      </select>
-                    </div>
-                  </div>
-
+              <div className="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Receipt / Voucher No *
+                      Settlement / Paid Date *
                     </label>
-                    <input
-                      type="text"
+                    <DatePicker
                       required
-                      placeholder="e.g. REC-2024-8841 or Manual Voucher #1042"
-                      value={paymentForm.receiptNo}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, receiptNo: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                      value={paymentForm.paidDate}
+                      onChange={(e) => setPaymentForm({ ...paymentForm, paidDate: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Payment Method *
+                    </label>
+                    <select
+                      value={paymentForm.paymentMethod}
+                      onChange={(e) => setPaymentForm({ ...paymentForm, paymentMethod: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"
+                    >
+                      <option value="Cash">Cash</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="Cheque">Cheque</option>
+                      <option value="Online Slip">Online Slip / Gateway</option>
+                    </select>
+                  </div>
                 </div>
-              )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Receipt / Voucher No *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    aria-label="Receipt / Voucher No"
+                    placeholder="e.g. REC-2024-8841 or Manual Voucher #1042"
+                    value={paymentForm.receiptNo}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, receiptNo: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
+                  />
+                </div>
+              </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -1117,29 +872,10 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                 <LoadingButton
                   type="submit"
                   loading={isSubmittingPayment}
-                  disabled={isEntranceAlreadyRecorded}
                   size="sm"
-                  className={`rounded-xl text-xs font-semibold text-white cursor-pointer ${
-                    isEntranceAlreadyRecorded
-                      ? 'bg-slate-400 cursor-not-allowed opacity-60'
-                      : paymentMode === 'legacy'
-                      ? 'bg-amber-600 hover:bg-amber-700'
-                      : 'bg-blue-600 hover:bg-blue-700'
-                  }`}
+                  className="rounded-xl text-xs font-semibold text-white cursor-pointer bg-blue-600 hover:bg-blue-700"
                 >
-                  {paymentMode === 'legacy' ? (
-                    <>
-                      <History className="h-3.5 w-3.5 mr-1" /> Save Past Settled Payment
-                    </>
-                  ) : paymentForm.isPaidImmediately ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 mr-1" /> Issue &amp; Mark as Paid
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Issue Fee Bill (Due)
-                    </>
-                  )}
+                  <Check className="h-3.5 w-3.5 mr-1" /> Save payment
                 </LoadingButton>
               </div>
             </form>
@@ -1195,8 +931,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Paid Date *
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     required
                     value={markPaidForm.paidDate}
                     onChange={(e) => setMarkPaidForm({ ...markPaidForm, paidDate: e.target.value })}
@@ -1279,12 +1014,15 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Amount (LKR) *
+                    {editForm.isHistorical ? 'Amount (LKR) *' : 'Amount (LKR), fixed'}
                   </label>
                   <input
                     type="number"
                     required
                     min={1}
+                    aria-label="Amount"
+                    readOnly={!editForm.isHistorical}
+                    title={editForm.isHistorical ? undefined : 'A bill keeps its amount. To change it, remove the pending record and add the fee again.'}
                     value={editForm.amount}
                     onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white font-mono"
@@ -1311,8 +1049,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Due Date *
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     required
                     value={editForm.dueDate}
                     onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
@@ -1323,8 +1060,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Paid Date
                   </label>
-                  <input
-                    type="date"
+                  <DatePicker
                     value={editForm.paidDate}
                     onChange={(e) => setEditForm({ ...editForm, paidDate: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white"

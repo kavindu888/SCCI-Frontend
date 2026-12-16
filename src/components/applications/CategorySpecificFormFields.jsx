@@ -1,10 +1,10 @@
+import { Chip } from '@/components/common/Chip';
 import React from 'react';
 import {
   Award,
   Briefcase,
   Building2,
   CheckSquare,
-  Globe,
   HeartHandshake,
   Plus,
   Sparkles,
@@ -15,19 +15,15 @@ import {
   Zap,
 } from 'lucide-react';
 import { humanize } from '@/lib/formatters';
+import { useSettings } from '@/hooks/useSettings';
+import DatePicker from '@/components/common/DatePicker';
 
 const CATEGORY_METADATA = {
   IndividualNormal: {
     icon: Briefcase,
     color: 'blue',
-    badge: 'General Membership (Standard Enterprise)',
+    badge: 'Individual (Standard Enterprise)',
     description: 'Official SCCI Membership Form: Size classification, entrepreneur profile, challenges & services.',
-  },
-  IndividualWomen: {
-    icon: Sparkles,
-    color: 'pink',
-    badge: "Women Entrepreneurs' Wing (General Membership)",
-    description: "Official SCCI WEW Form: Business ownership, employee breakdown, turnover, and specialized women's wing support.",
   },
   Corporate: {
     icon: Building2,
@@ -40,12 +36,6 @@ const CATEGORY_METADATA = {
     color: 'amber',
     badge: 'Trade Association / Society',
     description: 'Official SCCI Association Form: Affiliated enterprises count, gazette ref, liaison officers, and joint policy advocacy.',
-  },
-  ApprovedAssociation: {
-    icon: Award,
-    color: 'emerald',
-    badge: 'Statutory Approved Association',
-    description: 'Official SCCI Statutory Association Form: Ministerial approval ref, gazette notice, AGM compliance, and provincial scope.',
   },
   LifeMember: {
     icon: HeartHandshake,
@@ -119,6 +109,9 @@ function CheckboxGroup({ label, options, selected = [], onChange, columns = 3 })
 
 // ─── Main Dynamic Component ──────────────────────────────────────────────────
 export default function CategorySpecificFormFields({ category, values = {}, onChange }) {
+  // R1B (D10): the wording of the youth age limit follows the Youth Club setting; the stored values stay as they are.
+  const { value: youthSettings } = useSettings('YouthClub');
+  const youthMax = youthSettings?.maxAge ?? 40;
   if (!category) return null;
 
   const meta = CATEGORY_METADATA[category];
@@ -187,7 +180,7 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 <option value="Normal / General Entrepreneur">Normal / General Entrepreneur</option>
-                <option value="Youth Entrepreneur (Below 40 Years)">Youth Entrepreneur (Below 40 Years)</option>
+                <option value="Youth Entrepreneur (Below 40 Years)">{`Youth Entrepreneur (Below ${youthMax} Years)`}</option>
                 <option value="Women Entrepreneur">Women Entrepreneur</option>
                 <option value="Senior Entrepreneur">Senior Entrepreneur</option>
                 <option value="Family Business">Family Business</option>
@@ -342,91 +335,6 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
       )}
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {/* 2. INDIVIDUAL WOMEN (Official WEW Form Section 02, 03, 04, 05)           */}
-      {/* ──────────────────────────────────────────────────────────────────────── */}
-      {category === 'IndividualWomen' && (
-        <div className="space-y-4">
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Business Ownership Structure
-              </label>
-              <select
-                value={values.businessOwnership ?? 'Sole Owner'}
-                onChange={(e) => handleFieldChange('businessOwnership', e.target.value)}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="Sole Owner">Sole Owner</option>
-                <option value="Partnership">Partnership</option>
-                <option value="Company">Company</option>
-                <option value="Family Business">Family Business</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Years in Business
-              </label>
-              <select
-                value={values.yearsInBusiness ?? '1–5 Years'}
-                onChange={(e) => handleFieldChange('yearsInBusiness', e.target.value)}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="Below 1 Year">Below 1 Year</option>
-                <option value="1–5 Years">1–5 Years</option>
-                <option value="5–10 Years">5–10 Years</option>
-                <option value="Above 10 Years">Above 10 Years</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Annual Turnover
-              </label>
-              <select
-                value={values.annualTurnover ?? 'Rs. 1–10 Million'}
-                onChange={(e) => handleFieldChange('annualTurnover', e.target.value)}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="Below Rs. 1 Million">Below Rs. 1 Million</option>
-                <option value="Rs. 1–10 Million">Rs. 1–10 Million</option>
-                <option value="Rs. 10–50 Million">Rs. 10–50 Million</option>
-                <option value="Above Rs. 50 Million">Above Rs. 50 Million</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Main Products / Services
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Handmade Crafts, Spices, Herbal Tea"
-                value={values.mainProductsOrServices ?? ''}
-                onChange={(e) => handleFieldChange('mainProductsOrServices', e.target.value)}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          {/* Support Required from WEW (Section 05) */}
-          <CheckboxGroup
-            label="Support Required from Women Entrepreneurs' Wing"
-            options={[
-              'Business Training',
-              'Digital Marketing',
-              'Financial Management',
-              'Branding & Packaging',
-              'Market Linkages',
-              'Export Development',
-              'Mentoring',
-              'Access to Finance',
-              'Networking Opportunities',
-            ]}
-            selected={values.supportRequiredWEW || []}
-            onChange={(items) => handleFieldChange('supportRequiredWEW', items)}
-          />
-        </div>
-      )}
-
-      {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 3. YOUTH BUSINESS CLUB (Official Youth Form Section 01, 02, 03, 04)      */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {category === 'YouthBusinessClub' && (
@@ -443,7 +351,7 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
               >
                 <option value="Below 25 Years">Below 25 Years</option>
                 <option value="25–30 Years">25–30 Years</option>
-                <option value="31–40 Years">31–40 Years</option>
+                <option value="31–40 Years">{`31–${youthMax} Years`}</option>
               </select>
             </div>
             <div>
@@ -866,9 +774,9 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
       )}
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {/* 6. ASSOCIATION & APPROVED ASSOCIATION                                    */}
+      {/* 6. ASSOCIATION                                                          */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {(category === 'Association' || category === 'ApprovedAssociation') && (
+      {category === 'Association' && (
         <div className="space-y-4">
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
@@ -912,8 +820,7 @@ export default function CategorySpecificFormFields({ category, values = {}, onCh
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Last Annual General Meeting (AGM) Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={values.lastAgmDate ?? ''}
                 onChange={(e) => handleFieldChange('lastAgmDate', e.target.value)}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -1043,12 +950,9 @@ export function CategoryDataDisplay({ category, data }) {
                 <dt className="text-slate-500 dark:text-slate-400 font-semibold font-roboto">{humanize(key)}</dt>
                 <dd className="flex flex-wrap gap-1.5 pt-0.5">
                   {value.map((item, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center rounded-md bg-blue-100/70 text-blue-800 dark:bg-blue-900/40 dark:text-sky-300 px-2 py-0.5 text-[11px] font-medium"
-                    >
+                    <Chip key={i} tone="blue">
                       {item}
-                    </span>
+                    </Chip>
                   ))}
                 </dd>
               </div>

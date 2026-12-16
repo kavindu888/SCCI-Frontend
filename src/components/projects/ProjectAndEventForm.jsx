@@ -5,6 +5,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateProjectAndEvent, useUpdateProjectAndEvent } from '@/hooks/useProjectsAndEvents';
 import { todayDateOnly } from '@/lib/formatters';
 import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import DatePicker from '@/components/common/DatePicker';
 
 const PROJECT_TYPES = [
   { value: 'DevelopmentProject', label: 'Development / Donor-Funded Project' },
@@ -325,8 +326,7 @@ export default function ProjectAndEventForm({ initialData = null, onSuccess }) {
 
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Start Date *</label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={formData.startDate}
                 onChange={(e) => handleChange('startDate', e.target.value)}
@@ -336,8 +336,7 @@ export default function ProjectAndEventForm({ initialData = null, onSuccess }) {
 
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Completion Date</label>
-              <input
-                type="date"
+              <DatePicker
                 value={formData.endDate}
                 onChange={(e) => handleChange('endDate', e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -494,8 +493,7 @@ export default function ProjectAndEventForm({ initialData = null, onSuccess }) {
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Agreement Signing Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 value={formData.agreementDate}
                 onChange={(e) => handleChange('agreementDate', e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -612,8 +610,7 @@ export default function ProjectAndEventForm({ initialData = null, onSuccess }) {
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Event Date</label>
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.eventDate}
                   onChange={(e) => handleChange('eventDate', e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -671,8 +668,7 @@ export default function ProjectAndEventForm({ initialData = null, onSuccess }) {
                 </div>
                 <div className="md:col-span-2">
                   <label className="text-[11px] font-medium text-slate-500">Planned Date</label>
-                  <input
-                    type="date"
+                  <DatePicker
                     value={act.plannedDate}
                     onChange={(e) => updateActivity(idx, 'plannedDate', e.target.value)}
                     className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"

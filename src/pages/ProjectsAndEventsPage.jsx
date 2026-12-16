@@ -1,12 +1,8 @@
 import { useState, useMemo } from 'react';
 import {
-  Briefcase,
-  Calendar,
-  CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   FolderKanban,
   Pencil,
   Plus,
@@ -16,13 +12,15 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import ProjectAndEventForm from '@/components/projects/ProjectAndEventForm';
 import ProjectAndEventDetailModal from '@/components/projects/ProjectAndEventDetailModal';
 import { useProjectsAndEvents, useDeleteProjectAndEvent } from '@/hooks/useProjectsAndEvents';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 export default function ProjectsAndEventsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -68,8 +66,8 @@ export default function ProjectsAndEventsPage() {
 
   const totalBalanceAvailable = stats.totalBudget - stats.totalDisbursed;
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to remove this project record? This will also remove all its milestone activities.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this project record? This will also remove all its milestone activities.')) {
       deleteMutation.mutate(id);
     }
   };
@@ -325,10 +323,10 @@ export default function ProjectsAndEventsPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           p.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            ? chipTone('green')
                             : p.status === 'Completed'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? chipTone('blue')
+                            : chipTone('amber')
                         }`}
                       >
                         {p.status}

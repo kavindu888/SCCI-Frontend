@@ -14,12 +14,15 @@ export const individualParticipantSchema = z.object({
   chamberRoles: z.array(z.string()).optional(),
   dsDivision: optionalText(100),
   gnDivision: optionalText(100),
-  nicDocumentUrl: optionalText(2000000),
-  passportDocumentUrl: optionalText(2000000),
   memberPictureUrl: optionalText(2000000),
   parentParticipantId: z.string().uuid().nullable().optional(),
   parentRelationship: optionalText(100),
   parentRole: optionalText(50),
   childRole: optionalText(50),
+  // P4c-3
+  nameWithInitials: optionalText(150),
+  telephone: optionalText(30),
+  website: optionalText(255),
+  socialMedia: optionalText(500),
   ...contactFields,
 });

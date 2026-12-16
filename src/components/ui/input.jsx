@@ -17,7 +17,7 @@ const Input = React.forwardRef(({ className, type, autoCase = true, onChange, on
           requestAnimationFrame(() => {
             try {
               e.target.setSelectionRange(start, end);
-            } catch (_) {}
+            } catch {}
           });
         }
       }

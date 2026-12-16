@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'react-hot-toast';
+import { AppDialogHost } from '@/components/common/AppDialog';
 import { setPasswordChangeRequiredHandler, setUnauthorizedHandler } from '@/api/client';
 import { ThemeProvider } from '@/context/ThemeContext';
 import AppShell from '@/components/layout/AppShell';
@@ -12,6 +13,7 @@ import { RequirePermission } from '@/components/layout/ProtectedRoute';
 import { RequireModule } from '@/components/layout/RequireModule';
 import { PERMISSIONS as P } from '@/lib/permissions';
 import LoginPage from '@/pages/LoginPage';
+import LoginHandoffVeil from '@/components/login/LoginHandoffVeil';
 import ChangePasswordPage from '@/pages/ChangePasswordPage';
 import DashboardPage from '@/pages/DashboardPage';
 import ParticipantSearchPage from '@/pages/ParticipantSearchPage';
@@ -29,6 +31,7 @@ import ForeignToursPage from '@/pages/ForeignToursPage';
 import ConsultationAssignmentsPage from '@/pages/ConsultationAssignmentsPage';
 import JobBankPage from '@/pages/JobBankPage';
 import AdminSettingsPage from '@/pages/AdminSettingsPage';
+import ScaleBusinessesPage from '@/pages/ScaleBusinessesPage';
 import WingDirectoryPage from '@/pages/WingDirectoryPage';
 
 const guard = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
@@ -63,7 +66,16 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthBridge />
-          <Toaster position="top-right" />
+          <AppDialogHost />
+          <LoginHandoffVeil />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              className: 'scci-toast',
+              success: { className: 'scci-toast scci-toast-success', iconTheme: { primary: '#2F9E44', secondary: '#fff' } },
+              error: { className: 'scci-toast scci-toast-error', iconTheme: { primary: '#C2362F', secondary: '#fff' } },
+            }}
+          />
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<ProtectedRoute />}>
@@ -87,6 +99,7 @@ export default function App() {
                 <Route path="consultation-assignments" element={<RequireModule module="Consultations">{guard(P.ConsultationAssignment.View, <ConsultationAssignmentsPage />)}</RequireModule>} />
                 <Route path="job-bank" element={<RequireModule module="JobBank">{guard(P.JobBank.View, <JobBankPage />)}</RequireModule>} />
                 <Route path="wings/:wingType" element={<WingDirectoryPage />} />
+                <Route path="scale-businesses" element={guard(P.Admin.Settings, <ScaleBusinessesPage />)} />
                 <Route path="admin/settings" element={guard(P.Admin.Settings, <AdminSettingsPage />)} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

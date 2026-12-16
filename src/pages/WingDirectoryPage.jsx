@@ -1,3 +1,4 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -5,79 +6,63 @@ import {
   Award,
   ShieldCheck,
   Heart,
-  Users,
   Search,
-  Filter,
   ArrowLeft,
   ArrowRight,
-  ExternalLink,
-  CheckCircle2,
-  Clock,
-  Phone,
-  Mail,
-  MapPin,
   Briefcase,
   CreditCard,
   Layers,
   LayoutGrid,
   List,
   Calendar,
-  DollarSign,
   UserPlus,
   X,
-  Check,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useParticipantList } from '@/hooks/useParticipants';
-import { useAdminSettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { registerClubAffiliate } from '@/api/members.api';
-import { formatDate, formatDuration, humanize } from '@/lib/formatters';
+import { formatDate, humanize } from '@/lib/formatters';
+import { chipTone } from '@/components/common/Chip';
+import { WING_INFO, wingStanding } from '@/lib/wingInfo';
+import ReportButton from '@/reports/ReportButton';
+import { makeClubReport } from '@/reports/definitions/clubReport';
 
 const BASE_WING_CONFIGS = {
   YouthBusinessClub: {
-    name: 'Youth Business Club',
-    badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-sky-300 border-blue-200 dark:border-blue-800',
-    iconColor: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-400 border-blue-200 dark:border-blue-800',
+    ...WING_INFO.YouthBusinessClub,
+    badgeColor: chipTone('blue'),
+    iconColor: chipTone('blue'),
     topBorder: 'border-t-4 border-t-blue-600 dark:border-t-blue-500',
     icon: Sparkles,
-    defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
   },
   WomensWing: {
-    name: "Women's Chamber Wing",
-    subtitle: 'Female-Led Enterprises & Women Business Leaders Network',
-    badge: 'Women Entrepreneurship',
-    badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-    iconColor: 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800',
+    ...WING_INFO.WomensWing,
+    badgeColor: chipTone('red'),
+    iconColor: chipTone('red'),
     topBorder: 'border-t-4 border-t-rose-600 dark:border-t-rose-500',
     icon: Award,
-    governance: 'Open Wing • Non-members welcome for business coaching & micro-trade credit • Annual Forum Subscription applies.',
-    defaultFee: 'LKR 2,500.00 / Annual Forum Fee',
   },
   LifeMember: {
-    name: 'Life Members Wing',
-    subtitle: 'Senior Chamber Council & Accredited Distinguished Veterans',
-    badge: 'Senior Council Standing',
-    badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-    iconColor: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+    ...WING_INFO.LifeMember,
+    badgeColor: chipTone('amber'),
+    iconColor: chipTone('amber'),
     topBorder: 'border-t-4 border-t-amber-500',
     icon: ShieldCheck,
-    governance: 'Strict 3-Year Continuous Good Standing Rule required • Permanent lifetime chamber voting credentials & advisory roles.',
-    defaultFee: 'LKR 5,000.00 / Annual Senior Forum Subscription',
   },
   DifferentlyAbledNetwork: {
-    name: 'Differently-Abled Business Network',
-    subtitle: 'Inclusive Enterprise & Empowered Founders Network',
-    badge: 'Inclusive Enterprise',
-    badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-    iconColor: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+    ...WING_INFO.DifferentlyAbledNetwork,
+    badgeColor: chipTone('green'),
+    iconColor: chipTone('green'),
     topBorder: 'border-t-4 border-t-emerald-500',
     icon: Heart,
-    governance: 'Accessible grants, training subsidies, assistive trade tools & subsidized forum participation.',
-    defaultFee: 'LKR 1,000.00 / Subsidized Forum Fee',
   },
 };
+
+// R1B: the same rule as the Dashboard (a "current" enrolment), shared with the club reports in src/lib/wingInfo.js.
+const standingOf = (enrollment) => wingStanding(enrollment);
 
 export default function WingDirectoryPage() {
   const { wingType } = useParams();
@@ -104,11 +89,8 @@ export default function WingDirectoryPage() {
   });
 
   // Dynamically load Youth Age Policy from Admin Settings
-  const { data: adminSettings } = useAdminSettings({
-    refetchOnMount: 'always',
-    staleTime: 0,
-  });
-  const youthMaxAge = adminSettings?.policy?.youthMaxAge ?? 40;
+  const { value: youthSettings } = useSettings('YouthClub');
+  const youthMaxAge = youthSettings?.maxAge ?? '…';
 
   // Construct dynamic wing configuration reflecting real-time policy rules
   const config = useMemo(() => {
@@ -116,8 +98,8 @@ export default function WingDirectoryPage() {
       name: humanize(wingType) || 'Specialized Wing Forum',
       subtitle: 'Chamber Specialized Network Directory',
       badge: 'Specialized Forum',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
-      iconColor: 'bg-purple-50 text-purple-600 border-purple-200',
+      badgeColor: chipTone('blue'),
+      iconColor: chipTone('blue'),
       topBorder: 'border-t-4 border-t-purple-600',
       icon: Layers,
       governance: 'Standard Chamber Constitution rules and specialized forum oversight.',
@@ -137,10 +119,18 @@ export default function WingDirectoryPage() {
 
   const Icon = config.icon;
 
+  // R1-G: the Print / Export dialog for this club; it honours this page's search and filters.
+  const clubReport = useMemo(() => makeClubReport({ defaultClubs: [wingType] }), [wingType]);
+  const clubReportPageData = useMemo(
+    () => ({ search: searchTerm.trim(), gender: genderFilter, status: statusFilter }),
+    [searchTerm, genderFilter, statusFilter],
+  );
+
   // Query participants enrolled in this wing
   const { data, isLoading, refetch } = useParticipantList({
     wing: wingType,
-    pageSize: 200,
+    pageSize: 1000,
+    status: 'active', // deactivated participants are not part of the wing roll (same rule as the dashboard)
   });
 
   const participants = data?.items || [];
@@ -157,7 +147,8 @@ export default function WingDirectoryPage() {
         const busMatch = (p.businessProfiles || []).some((b) =>
           (b.businessName || b.tradingName || '').toLowerCase().includes(query)
         );
-        if (!nameMatch && !idMatch && !nicMatch && !busMatch) return false;
+        const numberMatch = `${p.member?.membershipNo || ''} ${p.member?.lifeMemberNo || ''}`.toLowerCase().includes(query);
+        if (!nameMatch && !idMatch && !nicMatch && !busMatch && !numberMatch) return false;
       }
 
       // 2. Gender match
@@ -169,9 +160,9 @@ export default function WingDirectoryPage() {
       // 3. Status match (Active vs Alumni in this wing)
       const enrollment = (p.wingEnrollments || []).find((w) => w.wingType === wingType);
       if (statusFilter === 'ACTIVE') {
-        if (enrollment && enrollment.isAlumni) return false;
+        if (standingOf(enrollment) !== 'current') return false;
       } else if (statusFilter === 'ALUMNI') {
-        if (!enrollment || !enrollment.isAlumni) return false;
+        if (standingOf(enrollment) !== 'alumni') return false;
       }
 
       return true;
@@ -179,12 +170,12 @@ export default function WingDirectoryPage() {
   }, [participants, searchTerm, genderFilter, statusFilter, wingType]);
 
   // Summary counts
-  const totalCount = participants.length;
+  const standings = participants.map((p) => standingOf((p.wingEnrollments || []).find((w) => w.wingType === wingType)));
+  const alumniCount = standings.filter((s) => s === 'alumni').length;
+  const exitedCount = standings.filter((s) => s === 'exited').length;
+  const totalCount = standings.filter((s) => s === 'current').length; // equals the Dashboard club card
   const maleCount = participants.filter((p) => p.individualProfile?.gender === 'Male').length;
   const femaleCount = participants.filter((p) => p.individualProfile?.gender === 'Female').length;
-  const alumniCount = participants.filter(
-    (p) => (p.wingEnrollments || []).find((w) => w.wingType === wingType)?.isAlumni
-  ).length;
 
   const handleRegisterAffiliate = async (e) => {
     e.preventDefault();
@@ -234,6 +225,14 @@ export default function WingDirectoryPage() {
         </Button>
 
         <div className="flex items-center gap-3">
+          <ReportButton
+            report={clubReport}
+            pageData={clubReportPageData}
+            label="Print / Export"
+            testId="club-report-button"
+            className="rounded-xl text-xs font-bold"
+          />
+
           <Button
             type="button"
             onClick={() => {
@@ -246,7 +245,7 @@ export default function WingDirectoryPage() {
             }}
             className="rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <UserPlus className="h-4 w-4" /> + Register Non-Member Club Affiliate
+            <UserPlus className="h-4 w-4" /> Register Non-Member Club Affiliate
           </Button>
 
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">
@@ -296,11 +295,16 @@ export default function WingDirectoryPage() {
             <div>
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Standing</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                {totalCount - alumniCount} Active
+                {totalCount} Active
               </span>
               {alumniCount > 0 && (
                 <span className="text-amber-600 dark:text-amber-400 font-bold ml-1.5">
                   &bull; {alumniCount} Alumni
+                </span>
+              )}
+              {exitedCount > 0 && (
+                <span className="text-slate-500 dark:text-slate-400 font-bold ml-1.5">
+                  &bull; {exitedCount} Exited
                 </span>
               )}
             </div>
@@ -407,7 +411,7 @@ export default function WingDirectoryPage() {
               onClick={() => setAffiliateModalOpen(true)}
               className="rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
             >
-              <UserPlus className="h-4 w-4 mr-1.5" /> + Register Non-Member Affiliate Now
+              <UserPlus className="h-4 w-4 mr-1.5" /> Register Non-Member Affiliate Now
             </Button>
           </div>
         </div>
@@ -416,6 +420,7 @@ export default function WingDirectoryPage() {
           {filteredParticipants.map((p) => {
             const enrollment = (p.wingEnrollments || []).find((w) => w.wingType === wingType);
             const isAlumni = enrollment?.isAlumni;
+            const exited = standingOf(enrollment) === 'exited';
             const primaryBiz = (p.businessProfiles || []).find((b) => b.isPrimary) || (p.businessProfiles || [])[0];
 
             return (
@@ -426,16 +431,18 @@ export default function WingDirectoryPage() {
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                      {p.isMember ? 'General Membership' : 'Club Affiliate'}
+                      {p.isMember ? 'Chamber Member' : 'Club Affiliate'}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         isAlumni
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                          : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                          ? chipTone('amber')
+                          : exited
+                            ? chipTone('grey')
+                            : chipTone('green')
                       }`}
                     >
-                      {isAlumni ? 'Alumni Forum' : (p.isMember ? 'Active Member' : 'Active Affiliate')}
+                      {isAlumni ? 'Alumni Forum' : exited ? 'Exited' : (p.isMember ? 'Active Member' : 'Active Affiliate')}
                     </span>
                   </div>
 
@@ -450,6 +457,9 @@ export default function WingDirectoryPage() {
                       <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                         ID: {p.scciCode || '—'} {p.individualProfile?.nic ? `• NIC: ${p.individualProfile.nic}` : ''}
                       </p>
+                      {p.member?.lifeMemberNo && (
+                        <p className="text-[11px] mt-0.5"><LifeMemberNo number={p.member.lifeMemberNo} memberNo={p.member.membershipNo} /></p>
+                      )}
                     </div>
                   </div>
 
@@ -519,6 +529,9 @@ export default function WingDirectoryPage() {
                       <td className="px-4 py-3">
                         <div className="font-bold text-slate-900 dark:text-white">{p.displayName}</div>
                         <div className="text-[10px] text-slate-400">{p.isMember ? 'Full Member' : 'Club Affiliate'}</div>
+                        {p.member?.lifeMemberNo && (
+                          <div className="text-[10px]"><LifeMemberNo number={p.member.lifeMemberNo} memberNo={p.member.membershipNo} /></div>
+                        )}
                       </td>
                       <td className="px-3 py-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
                         {p.scciCode || '—'}
@@ -544,11 +557,13 @@ export default function WingDirectoryPage() {
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             enrollment?.isAlumni
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                              ? chipTone('amber')
+                              : standingOf(enrollment) === 'exited'
+                                ? chipTone('grey')
+                                : chipTone('green')
                           }`}
                         >
-                          {enrollment?.isAlumni ? 'Alumni' : 'Active'}
+                          {enrollment?.isAlumni ? 'Alumni' : standingOf(enrollment) === 'exited' ? 'Exited' : 'Active'}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-right">
@@ -605,6 +620,7 @@ export default function WingDirectoryPage() {
                 <input
                   type="text"
                   required
+                  maxLength={200}
                   value={affiliateForm.displayName}
                   onChange={(e) => setAffiliateForm({ ...affiliateForm, displayName: e.target.value })}
                   placeholder="e.g. Ruwantha Dhanushka Perera"
@@ -625,7 +641,6 @@ export default function WingDirectoryPage() {
                     <option value="YouthBusinessClub">Youth Business Club</option>
                     <option value="WomensWing">Women Entrepreneurs' Wing</option>
                     <option value="DifferentlyAbledNetwork">Differently-Abled Network</option>
-                    <option value="LifeMember">Life Members Wing</option>
                   </select>
                 </div>
                 <div>
@@ -634,6 +649,7 @@ export default function WingDirectoryPage() {
                   </label>
                   <input
                     type="text"
+                    maxLength={100}
                     value={affiliateForm.designation}
                     onChange={(e) => setAffiliateForm({ ...affiliateForm, designation: e.target.value })}
                     placeholder="e.g. Youth Affiliate Delegate"
@@ -662,6 +678,7 @@ export default function WingDirectoryPage() {
                   </label>
                   <input
                     type="email"
+                    maxLength={200}
                     value={affiliateForm.email}
                     onChange={(e) => setAffiliateForm({ ...affiliateForm, email: e.target.value })}
                     placeholder="affiliate@domain.lk"

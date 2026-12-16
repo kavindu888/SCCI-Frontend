@@ -68,5 +68,6 @@ export const contactFields = {
   district: optionalText(100),
   mobile: sriLankanPhone,
   whatsappOrViber: optionalSriLankanPhone,
-  email: z.string().trim().min(1, 'Email is required').email('Enter a valid email').max(200),
+  // Optional; a filled value must still be an email address.
+  email: z.union([z.literal(''), z.string().trim().email('Enter a valid email').max(200)]).optional(),
 };

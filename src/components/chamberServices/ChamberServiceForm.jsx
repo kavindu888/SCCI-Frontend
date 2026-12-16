@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+
+
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateChamberService, useUpdateChamberService } from '@/hooks/useChamberServices';
 import { todayDateOnly } from '@/lib/formatters';
+import { chipTone } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
 
 const CATEGORIES = [
   { value: 'Workshop', label: 'Workshop' },
@@ -218,7 +220,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
             type="button"
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-lg px-3 py-1.5 font-medium transition-all ${
-              activeTab === tab.id ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-semibold' : 'text-slate-600 dark:text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              activeTab === tab.id ? ('border font-semibold ' + chipTone('blue')) : 'text-slate-600 dark:text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             {tab.label}
@@ -278,8 +280,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-700 dark:text-slate-300">Event Date *</label>
-              <input
-                type="date"
+              <DatePicker
                 name="date"
                 value={formData.date}
                 onChange={handleChange}
@@ -940,8 +941,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date Prepared</label>
-                <input
-                  type="date"
+                <DatePicker
                   name="preparedByDate"
                   value={formData.preparedByDate}
                   onChange={handleChange}
@@ -965,8 +965,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date Reviewed</label>
-                <input
-                  type="date"
+                <DatePicker
                   name="reviewedByDate"
                   value={formData.reviewedByDate}
                   onChange={handleChange}
@@ -990,8 +989,7 @@ export default function ChamberServiceForm({ initialData = null, onSuccess }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Date Approved</label>
-                <input
-                  type="date"
+                <DatePicker
                   name="approvedByDate"
                   value={formData.approvedByDate}
                   onChange={handleChange}

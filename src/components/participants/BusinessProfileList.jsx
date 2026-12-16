@@ -1,5 +1,7 @@
+import { HandoverNotes, RecordHandover, TakenOverList } from '@/components/participants/BusinessHandovers';
+import { useHandovers } from '@/hooks/useFamily';
 import { Fragment, useState } from 'react';
-import { ChevronDown, ChevronRight, Pencil, Sparkles, Trash2, Eye, Download, CheckCircle2, Lock, Unlock } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil, Trash2, Eye, Download, CheckCircle2, Lock, Unlock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';
@@ -7,16 +9,40 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyState, StatusBadge } from '@/components/common/Common';
 import { FormDialog } from '@/components/common/FormDialog';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
-import { downloadDocument } from '@/components/applications/DocumentChecklist';
+import { downloadDocument } from '@/lib/documentFiles';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDeleteBusinessProfile, useUpdateBusinessProfile } from '@/hooks/useParticipants';
-import { humanize } from '@/lib/formatters';
-import { SECTOR_GROUPS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { formatDateTime, humanize } from '@/lib/formatters';
+import ScaleBadge from '@/components/common/ScaleBadge';
+import { useCalculatedScale } from '@/hooks/useCalculatedScale';
+import { useSectorOptions } from '@/hooks/useSectors';
+import { BusinessGeoFields } from '@/components/common/GeoFields';
 import { PERMISSIONS } from '@/lib/permissions';
 import BankAccountForm from './BankAccountForm';
 import StatutoryComplianceForm from './StatutoryComplianceForm';
 import { registrationValue } from '@/lib/codes';
+import { askConfirm } from '@/components/common/AppDialog';
+import { REGISTRATION_TYPES } from '@/lib/clientForm';
+import { Chip } from '@/components/common/Chip';
+import DatePicker from '@/components/common/DatePicker';
+
+// Rendered inside the dialogs only, so a closed dialog asks nothing.
+function EditScale({ turnover, employees }) {
+  const { tier, explanation } = useCalculatedScale(turnover, employees);
+  return <ScaleBadge tier={tier} explanation={explanation} />;
+}
+
+function SectorSelect({ id, value, onChange }) {
+  const options = useSectorOptions(value);
+  return (
+    <select id={id} name="sector" value={value} onChange={onChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white">
+      <option value="">Select sector...</option>
+      {options.map((name) => (
+        <option key={name} value={name}>{name}</option>
+      ))}
+    </select>
+  );
+}
 
 function EditBusinessDialog({ participantId, profile }) {
   const [open, setOpen] = useState(false);
@@ -29,8 +55,8 @@ function EditBusinessDialog({ participantId, profile }) {
     tradingName: profile.tradingName || '',
     businessRegistrationNo: profile.businessRegistrationNo || '',
     sector: profile.sector || '',
-    sectorGroup: profile.sectorGroup || '',
     registeredAddress: profile.registeredAddress || '',
+    mainProducts: profile.mainProducts || '',
     dsDivision: profile.dsDivision || '',
     gnDivision: profile.gnDivision || '',
     annualTurnoverMillions: profile.annualTurnoverMillions ?? '',
@@ -43,13 +69,19 @@ function EditBusinessDialog({ participantId, profile }) {
     isFamilyBusiness: profile.isFamilyBusiness ?? false,
     sizeCategory: profile.sizeCategory || '',
     isManualScaleOverride: profile.isManualScaleOverride ?? false,
+    scaleOverrideReason: profile.scaleOverrideReason || '',
+    registrationType: profile.registrationType || '',
+    employeesPermanentMale: profile.employeesPermanentMale ?? '',
+    employeesPermanentFemale: profile.employeesPermanentFemale ?? '',
+    employeesTemporaryMale: profile.employeesTemporaryMale ?? '',
+    employeesTemporaryFemale: profile.employeesTemporaryFemale ?? '',
+    annualTurnover: profile.annualTurnover ?? '',
   });
-
-  const [isCustomGn, setIsCustomGn] = useState(() => {
-    return !!(profile.gnDivision && !getGnDivisions(profile.dsDivision).includes(profile.gnDivision));
-  });
-
-  const gnOptions = getGnDivisions(formData.dsDivision);
+  const [numberError, setNumberError] = useState('');
+  const splitKeys = ['employeesPermanentMale', 'employeesPermanentFemale', 'employeesTemporaryMale', 'employeesTemporaryFemale'];
+  const splitFilled = splitKeys.some((k) => formData[k] !== '');
+  const splitTotal = splitKeys.reduce((n, k) => n + (Number(formData[k]) || 0), 0);
+  const exactTurnover = formData.annualTurnover !== '';
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -58,20 +90,25 @@ function EditBusinessDialog({ participantId, profile }) {
         ...prev,
         [name]: type === 'checkbox' ? checked : value,
       };
-      if (name === 'dsDivision') {
-        next.gnDivision = '';
-      }
       return next;
     });
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    // The same checks as the registration form: whole numbers of people, no negative amount.
+    const bad = splitKeys.find((k) => formData[k] !== '' && (!Number.isInteger(Number(formData[k])) || Number(formData[k]) < 0));
+    if (bad) return setNumberError('Employee numbers must be whole numbers, zero or more.');
+    if (exactTurnover && Number(formData.annualTurnover) < 0) return setNumberError('The annual turnover cannot be negative.');
+    setNumberError('');
     updateMutation.mutate({
       businessProfileId: profile.id,
       ...formData,
-      annualTurnoverMillions: formData.annualTurnoverMillions === '' ? null : Number(formData.annualTurnoverMillions),
-      employeeCount: formData.employeeCount === '' ? null : Number(formData.employeeCount),
+      annualTurnoverMillions: exactTurnover ? Number(formData.annualTurnover) / 1_000_000 : formData.annualTurnoverMillions === '' ? null : Number(formData.annualTurnoverMillions),
+      employeeCount: splitFilled ? splitTotal : formData.employeeCount === '' ? null : Number(formData.employeeCount),
+      registrationType: formData.registrationType || null,
+      ...Object.fromEntries(splitKeys.map((k) => [k, formData[k] === '' ? null : Number(formData[k])])),
+      annualTurnover: exactTurnover ? Number(formData.annualTurnover) : null,
       applicantEquityPercent: formData.applicantEquityPercent === '' ? null : Number(formData.applicantEquityPercent),
       registrationDate: formData.registrationDate || null,
       establishmentDate: formData.establishmentDate || null,
@@ -140,36 +177,10 @@ function EditBusinessDialog({ participantId, profile }) {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="biz-edit-sector" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Sector / Industry
               </label>
-              <input
-                type="text"
-                name="sector"
-                value={formData.sector}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Sector Group
-              </label>
-              <select
-                name="sectorGroup"
-                value={formData.sectorGroup}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                {/* Same list as the registration form; a custom group saved earlier stays selectable. */}
-                <option value="">Select sector group...</option>
-                {[...new Set([...SECTOR_GROUPS.filter((g) => g !== 'Other / Custom'), ...(profile.sectorGroup ? [profile.sectorGroup] : [])])].map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
+              <SectorSelect id="biz-edit-sector" value={formData.sector} onChange={handleChange} />
             </div>
 
             <div>
@@ -180,7 +191,9 @@ function EditBusinessDialog({ participantId, profile }) {
                 type="number"
                 step="0.01"
                 name="annualTurnoverMillions"
-                value={formData.annualTurnoverMillions}
+                value={exactTurnover ? Number(formData.annualTurnover) / 1_000_000 : formData.annualTurnoverMillions}
+                readOnly={exactTurnover}
+                title={exactTurnover ? 'Calculated from the exact annual turnover below' : undefined}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
@@ -193,11 +206,39 @@ function EditBusinessDialog({ participantId, profile }) {
               <input
                 type="number"
                 name="employeeCount"
-                value={formData.employeeCount}
+                value={splitFilled ? splitTotal : formData.employeeCount}
+                readOnly={splitFilled}
+                title={splitFilled ? 'The total of the four numbers below' : undefined}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
+
+            <div>
+              <label htmlFor="biz-edit-registrationType" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Registration type</label>
+              <select id="biz-edit-registrationType" name="registrationType" value={formData.registrationType} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white">
+                <option value="">Select...</option>
+                {REGISTRATION_TYPES.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="biz-edit-annualTurnover" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Annual turnover, exact amount (LKR)</label>
+              <input id="biz-edit-annualTurnover" type="number" step="0.01" min="0" name="annualTurnover" value={formData.annualTurnover} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+
+            <fieldset className="sm:col-span-2 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="biz-edit-employees">
+              <legend className="mb-1 font-semibold text-slate-700 dark:text-slate-300">Employees (permanent / temporary, male / female)</legend>
+              {[['employeesPermanentMale', 'Permanent male'], ['employeesPermanentFemale', 'Permanent female'], ['employeesTemporaryMale', 'Temporary male'], ['employeesTemporaryFemale', 'Temporary female']].map(([k, label]) => (
+                <div key={k}>
+                  <label htmlFor={'biz-edit-' + k} className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                  <input id={'biz-edit-' + k} type="number" min="0" step="1" name={k} value={formData[k]} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+                </div>
+              ))}
+            </fieldset>
+            {numberError && <p role="alert" className="sm:col-span-2 text-xs font-semibold text-rose-600">{numberError}</p>}
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -219,8 +260,7 @@ function EditBusinessDialog({ participantId, profile }) {
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Registration Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 name="registrationDate"
                 value={formData.registrationDate}
                 onChange={handleChange}
@@ -232,8 +272,7 @@ function EditBusinessDialog({ participantId, profile }) {
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Establishment Date
               </label>
-              <input
-                type="date"
+              <DatePicker
                 name="establishmentDate"
                 value={formData.establishmentDate}
                 onChange={handleChange}
@@ -254,73 +293,26 @@ function EditBusinessDialog({ participantId, profile }) {
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Sabaragamuwa DS Division
+                Main products / services
               </label>
-              <select
-                name="dsDivision"
-                value={formData.dsDivision}
+              <input
+                type="text"
+                name="mainProducts"
+                value={formData.mainProducts}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="">Select DS Division...</option>
-                {getDsDivisions().map((ds) => (
-                  <option key={ds} value={ds}>
-                    {ds}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block font-semibold text-slate-700 dark:text-slate-300">
-                  GN Division (Grama Niladhari Vasama)
-                </label>
-                {gnOptions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsCustomGn(!isCustomGn)}
-                    className="text-[11px] font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
-                  >
-                    {isCustomGn ? 'Select from list' : '+ Add Custom GN'}
-                  </button>
-                )}
-              </div>
-              {!isCustomGn && gnOptions.length > 0 ? (
-                <select
-                  name="gnDivision"
-                  value={formData.gnDivision}
-                  onChange={(e) => {
-                    if (e.target.value === '__CUSTOM__') {
-                      setFormData((p) => ({ ...p, gnDivision: '' }));
-                      setIsCustomGn(true);
-                    } else {
-                      handleChange(e);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value="">Select GN Division...</option>
-                  {gnOptions.map((gn) => (
-                    <option key={gn} value={gn}>
-                      {gn}
-                    </option>
-                  ))}
-                  <option value="__CUSTOM__">+ Other / Enter Custom GN Vasama</option>
-                </select>
-              ) : (
-                <input
-                  type="text"
-                  name="gnDivision"
-                  value={formData.gnDivision}
-                  onChange={handleChange}
-                  placeholder={formData.dsDivision ? 'Enter GN Division name...' : 'Select DS Division first...'}
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
-                />
-              )}
-            </div>
+            <BusinessGeoFields
+              participantId={participantId}
+              dsDivision={formData.dsDivision}
+              gnDivision={formData.gnDivision}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+              testPrefix="biz-edit-geo"
+            />
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -347,13 +339,13 @@ function EditBusinessDialog({ participantId, profile }) {
                   />
                   <span className="flex items-center gap-1 font-semibold text-xs text-slate-800 dark:text-slate-200">
                     {formData.isManualScaleOverride ? <Lock className="h-3 w-3 text-amber-500" /> : <Unlock className="h-3 w-3 text-slate-400" />}
-                    Lock Scale via Manual Override
+                    Set the size by hand (Manual)
                   </span>
                 </label>
                 {formData.isManualScaleOverride && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                    Locked from Auto-Recalculation
-                  </span>
+                  <Chip tone="amber">
+                    Manual: not changed by recalculation
+                  </Chip>
                 )}
               </div>
 
@@ -375,7 +367,30 @@ function EditBusinessDialog({ participantId, profile }) {
                     <option value="Large">Large</option>
                     <option value="Extra Large">Extra Large</option>
                   </select>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-2 mb-1">
+                    Reason for the manual size <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    name="scaleOverrideReason"
+                    data-testid="scale-override-reason"
+                    value={formData.scaleOverrideReason}
+                    onChange={handleChange}
+                    maxLength={500}
+                    placeholder="Kept in the history with your name and the date"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                  />
+                  {profile.isManualScaleOverride && profile.scaleOverrideBy && (
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      Set by {profile.scaleOverrideBy}{profile.scaleOverrideAt ? ` on ${formatDateTime(profile.scaleOverrideAt)}` : ''}.
+                    </p>
+                  )}
                 </div>
+              )}
+              {!formData.isManualScaleOverride && (
+                <EditScale
+                  turnover={exactTurnover ? Number(formData.annualTurnover) / 1_000_000 : formData.annualTurnoverMillions}
+                  employees={splitFilled ? splitTotal : formData.employeeCount}
+                />
               )}
             </div>
 
@@ -420,8 +435,33 @@ function EditBusinessDialog({ participantId, profile }) {
 
 function ProfileDetails({ participantId, profile, onPreviewDoc }) {
   const { can } = useCurrentUser();
+  // QA2: everything entered at registration is shown (the address and the main products were saved but never displayed).
+  const employees = [
+    ['Permanent male', profile.employeesPermanentMale], ['Permanent female', profile.employeesPermanentFemale],
+    ['Temporary male', profile.employeesTemporaryMale], ['Temporary female', profile.employeesTemporaryFemale],
+  ].filter(([, n]) => n != null);
+  const facts = [
+    ['Registered / Factory / Office address', profile.registeredAddress],
+    ['Main products / services', profile.mainProducts],
+    ['Registration type', profile.registrationType ? humanize(profile.registrationType) : null],
+    ['Employees', employees.length ? employees.map(([l, n]) => `${l} ${n}`).join(', ') : null],
+    ['Annual turnover (exact)', profile.annualTurnover != null ? Number(profile.annualTurnover).toLocaleString('en-LK') : null],
+  ].filter(([, v]) => v != null && v !== '');
   return (
     <div className="grid gap-6 bg-slate-50 dark:bg-slate-900/60 p-4 md:grid-cols-2 text-slate-800 dark:text-slate-200 border-t border-slate-100 dark:border-slate-800">
+      {facts.length > 0 && (
+        <section className="md:col-span-2" data-testid="business-facts">
+          <h4 className="mb-2 text-sm font-semibold">Business details</h4>
+          <dl className="grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="inline font-medium text-slate-500">{label}: </dt>
+                <dd className="inline font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h4 className="text-sm font-semibold">Bank accounts</h4>
@@ -490,9 +530,9 @@ function ProfileDetails({ participantId, profile, onPreviewDoc }) {
           {profile.brDocumentUrl && (
             <div className="flex items-center gap-2">
               <span className="text-slate-500 font-medium">BR Certificate: </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300">
+              <Chip tone="green">
                 <CheckCircle2 className="h-3 w-3" /> Attached
-              </span>
+              </Chip>
               <Button
                 type="button"
                 size="sm"
@@ -538,6 +578,7 @@ export default function BusinessProfileList({ participantId, profiles }) {
   const [expanded, setExpanded] = useState(() => new Set());
   const [previewDoc, setPreviewDoc] = useState(null);
   const deleteMutation = useDeleteBusinessProfile(participantId);
+  const { data: handovers = [] } = useHandovers(participantId); // P8-4
 
   const toggle = (id) =>
     setExpanded((prev) => {
@@ -547,12 +588,20 @@ export default function BusinessProfileList({ participantId, profiles }) {
       return next;
     });
 
+  const takenOver = handovers.filter((h) => h.direction === 'TakenOver');
+
   if (!profiles?.length) {
-    return <EmptyState title="No businesses yet" description="Add the enterprises this participant operates." />;
+    return (
+      <>
+        <TakenOverList rows={takenOver} />
+        <EmptyState title="No businesses yet" description="Add the enterprises this participant operates." />
+      </>
+    );
   }
 
   return (
     <>
+      <TakenOverList rows={takenOver} />
       <Table>
       <TableHeader>
         <TableRow>
@@ -586,11 +635,12 @@ export default function BusinessProfileList({ participantId, profiles }) {
                     {p.businessName || p.tradingName || 'Business Enterprise'}
                   </span>
                   {p.isFamilyBusiness && (
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800">
+                    <Chip tone="cyan">
                       Family Enterprise
-                    </span>
+                    </Chip>
                   )}
                 </div>
+                <HandoverNotes participantId={participantId} rows={handovers.filter((h) => h.direction === 'HandedOver' && h.businessProfileId === p.id)} />
                 {p.tradingName && p.tradingName !== p.businessName && (
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Trading as: {p.tradingName}
@@ -603,23 +653,29 @@ export default function BusinessProfileList({ participantId, profiles }) {
               </TableCell>
               <TableCell>
                 <div className="font-medium text-slate-900 dark:text-slate-100">
-                  {p.sector || p.sectorGroup || '-'}
+                  {p.sector || '-'}
                 </div>
-                {p.sector && p.sectorGroup && p.sector !== p.sectorGroup && (
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-normal">
-                    {p.sectorGroup}
-                  </div>
-                )}
               </TableCell>
               <TableCell>
-                <div className="flex items-center gap-1.5">
-                  {p.sizeCategory ? <StatusBadge status={p.sizeCategory} /> : '-'}
+                <div className="flex items-center gap-1.5 flex-wrap" data-testid="business-size">
+                  {p.sizeCategory ? <StatusBadge status={p.sizeCategory} /> : (
+                    <span className="text-[11px] text-slate-500" title="Enter the annual turnover and the number of employees">Not classified</span>
+                  )}
                   {p.isManualScaleOverride && (
-                    <span title="Manual Scale Override Locked" className="text-amber-500 inline-flex items-center">
-                      <Lock className="h-3 w-3" />
+                    <span
+                      data-testid="size-manual"
+                      title={`Manual size. Set by ${p.scaleOverrideBy || 'an administrator'}${p.scaleOverrideAt ? ` on ${formatDateTime(p.scaleOverrideAt)}` : ''}. Reason: ${p.scaleOverrideReason || 'not recorded'}`}
+                      className="inline-flex items-center gap-0.5 rounded bg-amber-100 dark:bg-amber-950/40 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                    >
+                      <Lock className="h-3 w-3" /> Manual
                     </span>
                   )}
                 </div>
+                {p.isManualScaleOverride && (
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {p.scaleOverrideBy ? `${p.scaleOverrideBy}` : ''}{p.scaleOverrideAt ? `, ${formatDateTime(p.scaleOverrideAt)}` : ''}{p.scaleOverrideReason ? `: ${p.scaleOverrideReason}` : ''}
+                  </div>
+                )}
               </TableCell>
               <TableCell className="text-right">{p.annualTurnoverMillions ?? '-'}</TableCell>
               <TableCell className="text-right">{p.employeeCount ?? '-'}</TableCell>
@@ -629,8 +685,8 @@ export default function BusinessProfileList({ participantId, profiles }) {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                  onClick={() => {
-                    if (window.confirm(`Delete business profile "${p.businessName || p.businessRegistrationNo || 'Selected business'}"?`)) {
+                  onClick={async () => {
+                    if (await askConfirm(`Delete business profile "${p.businessName || p.businessRegistrationNo || 'Selected business'}"?`)) {
                       deleteMutation.mutate(p.id);
                     }
                   }}
@@ -649,6 +705,9 @@ export default function BusinessProfileList({ participantId, profiles }) {
                     profile={p}
                     onPreviewDoc={setPreviewDoc}
                   />
+                  <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 px-4 py-3">
+                    <RecordHandover participantId={participantId} businessId={p.id} />
+                  </div>
                 </TableCell>
               </TableRow>
             )}

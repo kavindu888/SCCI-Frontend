@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FilePlus2, LayoutDashboard, Search, TriangleAlert, User, UserPlus } from 'lucide-react';
+import { FilePlus2, LayoutDashboard, Search, User, UserPlus } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -61,7 +61,7 @@ export default function CommandPalette({ open, onOpenChange }) {
               <CommandInput
                 value={text}
                 onValueChange={setText}
-                placeholder={canSearch ? 'NIC / reg. no., or jump to a page…' : 'Jump to a page…'}
+                placeholder={canSearch ? 'NIC / reg. no. / member no., or jump to a page…' : 'Jump to a page…'}
                 aria-label="Quick find"
                 className="flex-1 bg-transparent border-none outline-none py-4 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-0"
               />
@@ -88,6 +88,7 @@ export default function CommandPalette({ open, onOpenChange }) {
                         <span className="truncate font-medium">{p.displayName}</span>
                         <span className="text-xs text-slate-500 truncate">
                           {p.type} · {p.scciCode} · {p.identifier} · {p.isMember ? 'Member' : 'Non-member'}
+                          {p.lifeMemberNo ? ` · Life Member No: ${p.lifeMemberNo} (Member No: ${p.memberNo})` : ''}
                         </span>
                       </div>
                     </CommandItem>

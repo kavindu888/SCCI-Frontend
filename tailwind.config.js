@@ -5,8 +5,11 @@ export default {
   theme: {
   	extend: {
   		fontFamily: {
-  			sans: ['Roboto', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-  			roboto: ['Roboto', 'sans-serif'],
+  			// P7a-1: Inter for body text, Plus Jakarta Sans for headings. `font-roboto` is kept as an alias (used in many
+  			// components) and now resolves to Inter.
+  			sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+  			roboto: ['Inter', 'system-ui', 'sans-serif'],
+  			display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
   		},
   		borderRadius: {
   			lg: 'var(--radius)',
@@ -65,9 +68,17 @@ export default {
   				ring: 'hsl(var(--sidebar-ring))'
   			},
   			// ─── Theme Colors ─────────────────────────────────────────────
-  			canvas: '#070D1E',
-  			'accent-blue': '#3A86FF',
-  			'accent-cyan': '#00F5D4',
+  			canvas: '#0F121B',
+  			'accent-blue': '#2563EB',
+  			'accent-cyan': '#1BA3C6',
+  			brand: {
+  				blue: '#1B3E9C',
+  				ui: '#2563EB',
+  				cyan: '#1BA3C6',
+  				green: '#2F9E44',
+  				gold: '#D9A021',
+  				danger: '#C2362F',
+  			},
   		},
   		// ─── Backdrop blur scale ─────────────────────────────────────────
   		backdropBlur: {

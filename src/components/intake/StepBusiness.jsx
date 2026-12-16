@@ -4,8 +4,6 @@ import {
   ArrowRight, 
   Building2, 
   CheckCircle2, 
-  ChevronRight, 
-  Link2, 
   Plus, 
   RotateCcw, 
   Sparkles 
@@ -20,6 +18,7 @@ import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
 import { PERMISSIONS } from '@/lib/permissions';
+import { Chip } from '@/components/common/Chip';
 
 export default function StepBusiness({ participantId, participant, onNext, onBack }) {
   const { can } = useCurrentUser();
@@ -46,17 +45,25 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
 
   const handle1ClickAdopt = () => {
     if (!parentBusiness) return;
+    // The copy needs the BR certificate too (P4c-1). Without one on file, the form opens to attach it.
+    if (!parentBusiness.brDocumentUrl) {
+      toast.error(`${parentRole}'s business has no BR certificate on file. Attach it in the form below.`);
+      handleCustomizeAdopt();
+      return;
+    }
     const payload = {
+      brDocumentUrl: parentBusiness.brDocumentUrl,
+      brDocumentName: parentBusiness.brDocumentName || 'BR certificate',
       businessName: parentBusiness.businessName || `${parent?.displayName}'s Enterprise`,
       tradingName: parentBusiness.tradingName || parentBusiness.businessName || '',
       businessRegistrationNo: parentBusiness.businessRegistrationNo || parentBusiness.registrationNo || '',
-      sector: parentBusiness.sector || 'Family Enterprise / Trade',
-      sectorGroup: parentBusiness.sectorGroup || 'Services',
+      sector: parentBusiness.sector || '',
       registeredAddress: parentBusiness.registeredAddress || participant?.address || '',
-      dsDivision: parentBusiness.dsDivision || participant?.district || 'Ratnapura',
+      dsDivision: parentBusiness.dsDivision || participant?.dsDivision || '',
       gnDivision: parentBusiness.gnDivision || '',
-      annualTurnoverMillions: parentBusiness.annualTurnoverMillions || 0,
-      employeeCount: parentBusiness.employeeCount || 1,
+      // P9a: no invented numbers; missing data stays missing and the size shows "Not classified".
+      annualTurnoverMillions: parentBusiness.annualTurnoverMillions ?? undefined,
+      employeeCount: parentBusiness.employeeCount ?? undefined,
       isPrimary: true,
       isFamilyBusiness: true,
     };
@@ -69,12 +76,11 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
       businessName: parentBusiness.businessName || '',
       tradingName: parentBusiness.tradingName || parentBusiness.businessName || '',
       businessRegistrationNo: parentBusiness.businessRegistrationNo || parentBusiness.registrationNo || '',
-      sector: parentBusiness.sector || 'Family Enterprise / Trade',
-      sectorGroup: parentBusiness.sectorGroup || 'Services',
+      sector: parentBusiness.sector || '',
       registeredAddress: parentBusiness.registeredAddress || participant?.address || '',
-      dsDivision: parentBusiness.dsDivision || participant?.district || 'Ratnapura',
+      dsDivision: parentBusiness.dsDivision || participant?.dsDivision || '',
       gnDivision: parentBusiness.gnDivision || '',
-      annualTurnoverMillions: parentBusiness.annualTurnoverMillions || '',
+      annualTurnoverMillions: parentBusiness.annualTurnoverMillions ?? '',
       employeeCount: parentBusiness.employeeCount || '',
       isPrimary: true,
       isFamilyBusiness: true,
@@ -108,9 +114,9 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
             <div className="grid gap-4 md:grid-cols-2">
               {/* Option 1: Continue Father's / Mother's Business */}
               <div className="rounded-xl border-2 border-cyan-500/60 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-xs relative flex flex-col justify-between">
-                <span className="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-600 text-white shadow-xs">
+                <Chip tone="cyan" icon="recommended" className="absolute -top-3 right-4 bg-white dark:bg-slate-900">
                   Recommended for 2nd Gen
-                </span>
+                </Chip>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
@@ -204,7 +210,9 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
             <EmptyState
               icon={Building2}
               title="No Business Profiles Recorded"
-              description="You can record one or more business profiles for this applicant now, or skip directly to representatives if not applicable yet."
+              description={participant?.type === 'Individual'
+                ? 'An individual without a business needs only the NIC or passport copy. If the applicant runs a business, add it with its BR number and BR certificate.'
+                : 'A corporate or association applicant needs at least one business with its BR number and BR certificate.'}
             />
           )
         )}
@@ -219,9 +227,9 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
                   {profiles.length > 0 ? 'Add another business profile' : 'Add a business profile'}
                 </h3>
                 {prefilledData && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
+                  <Chip tone="cyan">
                     Pre-filled from {parentRole}'s Business
-                  </span>
+                  </Chip>
                 )}
               </div>
               {is2ndGen && (
@@ -244,6 +252,7 @@ export default function StepBusiness({ participantId, participant, onNext, onBac
               key={`${formKey}-${Boolean(prefilledData)}`}
               participantId={participantId}
               initialValues={prefilledData}
+              brOptional={participant?.entryMode === 'Historical'}
               onSuccess={() => {
                 setPrefilledData(null);
                 setFormKey((k) => k + 1);

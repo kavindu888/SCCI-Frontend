@@ -5,86 +5,61 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  FileCheck,
   FileText,
-  Lock,
-  Send,
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useSubmitApplication } from '@/hooks/useMembershipApplications';
 import { cn } from '@/lib/utils';
-import { formatDate, humanize } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
-import {
-  ApprovalsSection,
-  EligibilitySection,
-  ProposerPicker,
-  Section,
-} from './DecisionSections';
-import DocumentChecklist, { missingMandatoryDocuments } from './DocumentChecklist';
+import { ProposerPicker, Section } from './DecisionSections';
+import { ApplicationStatusHeader, ApprovalPanel, EligibilityPanel } from './ApplicationWorkflow';
+import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import { useParticipant } from '@/hooks/useParticipants';
+import { normalizeStatus } from '@/lib/applicationStatus';
+import { currentStage } from '@/lib/approvalStages';
 import ReasonsToJoinInput from './ReasonsToJoinInput';
 import { CategoryDataDisplay } from './CategorySpecificFormFields';
 
 const STEPS = [
   { label: 'Reasons & Proposer', icon: UserCheck, desc: 'Membership motivation & nominator' },
   { label: 'Documents', icon: FileText, desc: 'Verification files dropzone' },
-  { label: 'Eligibility', icon: ShieldCheck, desc: 'Administrative review' },
-  { label: 'Approvals', icon: CheckCircle2, desc: 'Committee & Board review' },
+  { label: 'Eligibility & submit', icon: ShieldCheck, desc: 'Rule check and Eligibility decision' },
+  { label: 'Review & approval', icon: CheckCircle2, desc: 'Committee, then Board' },
 ];
 
 const P = PERMISSIONS.Application;
 
-// The stepper status is driven by the SERVER's application.status.
-function stepState(status) {
-  switch (status) {
-    case 'Draft':
-      return { done: [], current: [0, 1] };
-    case 'Submitted':
-      return { done: [0, 1], current: [2] };
-    case 'UnderReview':
-    case 'CommitteeApproved':
-    case 'BoardApproved':
-      return { done: [0, 1, 2], current: [3] };
-    case 'Approved':
-      return { done: [0, 1, 2, 3], current: [] };
-    default: // Rejected
-      return { done: [], current: [] };
-  }
+// The stepper status is driven by the SERVER's application: its status and, when pending, the stage that asked.
+function stepState(application) {
+  const status = normalizeStatus(application.status);
+  if (status === 'Draft') return { done: [], current: [0, 1, 2] };
+  if (status === 'Approved') return { done: [0, 1, 2, 3], current: [] };
+  if (status === 'Rejected') return { done: [0, 1, 2], current: [] };
+  return currentStage(application) === 'Eligibility' ? { done: [0, 1], current: [2] } : { done: [0, 1, 2], current: [3] };
 }
 
-function getDefaultStep(status) {
-  switch (status) {
-    case 'Draft':
-      return 0;
-    case 'Submitted':
-      return 2;
-    case 'UnderReview':
-    case 'CommitteeApproved':
-    case 'BoardApproved':
-    case 'Approved':
-      return 3;
-    default:
-      return 0;
-  }
+// Opens on the step that holds the current stage's decision.
+function getDefaultStep(application) {
+  if (normalizeStatus(application.status) === 'Draft') return 0;
+  return currentStage(application) === 'Eligibility' ? 2 : 3;
 }
 
-function Stepper({ status, activeIndex, onSelectStep }) {
-  const { done, current } = stepState(status);
+function Stepper({ application, activeIndex, onSelectStep }) {
+  const { done, current } = stepState(application);
 
   return (
     <div className="rounded-xl bg-white dark:bg-[#0c0e15] border border-slate-200/80 dark:border-slate-800 shadow-xs p-2.5">
-      <ol className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 overflow-x-auto" aria-label="Application progress">
+      <ol className="grid grid-cols-2 lg:flex lg:flex-nowrap items-center justify-between gap-2" aria-label="Application progress">
         {STEPS.map((s, i) => {
           const isDone = done.includes(i);
           const isCurrentServer = current.includes(i);
           const isSelected = i === activeIndex;
 
           return (
-            <li key={s.label} className="flex items-center gap-2 flex-1 min-w-[130px]" aria-current={isSelected ? 'step' : undefined}>
+            <li key={s.label} className="flex items-center gap-2 flex-1 min-w-0 lg:min-w-[130px]" aria-current={isSelected ? 'step' : undefined}>
               <button
                 type="button"
                 onClick={() => onSelectStep(i)}
@@ -117,7 +92,7 @@ function Stepper({ status, activeIndex, onSelectStep }) {
                 </span>
 
                 <div className="min-w-0 text-left">
-                  <p className="truncate tracking-wide">
+                  <p className="tracking-wide leading-tight">
                     {s.label}
                   </p>
                 </div>
@@ -136,33 +111,32 @@ function Stepper({ status, activeIndex, onSelectStep }) {
 }
 
 export default function ApplicationWizard({ application }) {
+  const { data: participant } = useParticipant(application?.participantId);
   const { can } = useCurrentUser();
-  const submit = useSubmitApplication(application.id);
+  const [activeStep, setActiveStep] = useState(() => getDefaultStep(application));
+  // When the status changes (submitted, decided, sent back for information), show the step that needs attention.
+  const at = `${normalizeStatus(application.status)}:${currentStage(application)}`;
+  const [shownFor, setShownFor] = useState(at);
+  if (shownFor !== at) {
+    setShownFor(at);
+    setActiveStep(getDefaultStep(application));
+  }
 
-  const [activeStep, setActiveStep] = useState(() => getDefaultStep(application.status));
-
-  const isDraft = application.status === 'Draft';
-  const missing = missingMandatoryDocuments(application);
+  // Reasons, proposer and documents can change while the application is a draft or pending further information.
+  const isDraft = ['Draft', 'NeedsMoreInformation'].includes(normalizeStatus(application.status));
 
   return (
     <div className="space-y-6">
       {/* Stepper with Stage Selector */}
       <Stepper
-        status={application.status}
+        application={application}
         activeIndex={activeStep}
         onSelectStep={setActiveStep}
       />
 
-      {/* Rejection Alert */}
-      {application.status === 'Rejected' && (
-        <div
-          role="status"
-          className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-200 shadow-lg"
-        >
-          <span className="font-bold text-white">This application was rejected.</span>
-          {application.eligibilityNotes ? ` Notes: ${application.eligibilityNotes}` : ''}
-        </div>
-      )}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/80">
+        <ApplicationStatusHeader application={application} />
+      </div>
 
       {/* Clean Focused Step View (No infinite vertical scroll) */}
       <div className="transition-all duration-300">
@@ -185,7 +159,7 @@ export default function ApplicationWizard({ application }) {
             >
               <div className="space-y-6">
                 <div>
-                  <h3 className="mb-3 font-semibold text-white text-sm">Reasons to Join (Up to 3)</h3>
+                  <h3 className="mb-3 font-semibold text-slate-900 dark:text-white text-sm">Reasons to join (exactly 3)</h3>
                   <ReasonsToJoinInput
                     application={application}
                     editable={isDraft && can(P.AddReason)}
@@ -193,7 +167,7 @@ export default function ApplicationWizard({ application }) {
                 </div>
 
                 <div className="pt-4 border-t border-white/[0.08]">
-                  <h3 className="mb-3 font-semibold text-white text-sm">Proposer Representative</h3>
+                  <h3 className="mb-3 font-semibold text-slate-900 dark:text-white text-sm">Proposer</h3>
                   <ProposerPicker
                     application={application}
                     editable={isDraft && can(P.NominateProposer)}
@@ -216,39 +190,10 @@ export default function ApplicationWizard({ application }) {
           <div className="space-y-6 animate-in fade-in duration-200">
             <Section
               title="Stage 2: Supporting Documents"
-              description="Attach all mandatory documents via the drag & drop verification dropzone."
+              description="Only the BR certificate is required; a photo and up to 3 other documents are optional."
             >
               <div className="space-y-6">
-                <DocumentChecklist
-                  application={application}
-                  editable={isDraft && can(P.AttachDocument)}
-                />
-
-                {isDraft && can(P.Submit) && (
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.08]">
-                    <div>
-                      {missing.length > 0 ? (
-                        <p className="text-xs text-amber-300 font-medium" role="status">
-                          ⚠️ Missing files for: {missing.map((d) => humanize(d.type)).join(', ')}
-                        </p>
-                      ) : (
-                        <p className="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
-                          <CheckCircle2 className="h-4 w-4" />
-                          All mandatory documents attached. Ready to submit!
-                        </p>
-                      )}
-                    </div>
-                    <LoadingButton
-                      loading={submit.isPending}
-                      disabled={missing.length > 0}
-                      onClick={() => submit.mutate()}
-                      className="gap-2"
-                    >
-                      <Send className="h-4 w-4" />
-                      Submit Application
-                    </LoadingButton>
-                  </div>
-                )}
+                <ParticipantDocumentsTab participant={participant} canManage={isDraft && can(P.AttachDocument)} />
 
                 {application.submittedDate && (
                   <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-2">
@@ -265,7 +210,7 @@ export default function ApplicationWizard({ application }) {
                 <ArrowLeft className="h-4 w-4" /> Back to Reasons
               </Button>
               <Button onClick={() => setActiveStep(2)} className="gap-2">
-                Proceed to Eligibility <ArrowRight className="h-4 w-4" />
+                Proceed to eligibility &amp; submit <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -274,7 +219,7 @@ export default function ApplicationWizard({ application }) {
         {/* Stage 2: Eligibility Review */}
         {activeStep === 2 && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <EligibilitySection application={application} />
+            <EligibilityPanel application={application} />
 
             {/* Bottom Navigation */}
             <div className="flex items-center justify-between pt-2">
@@ -282,7 +227,7 @@ export default function ApplicationWizard({ application }) {
                 <ArrowLeft className="h-4 w-4" /> Back to Documents
               </Button>
               <Button onClick={() => setActiveStep(3)} className="gap-2">
-                Proceed to Approvals <ArrowRight className="h-4 w-4" />
+                Proceed to review &amp; approval <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -291,14 +236,14 @@ export default function ApplicationWizard({ application }) {
         {/* Stage 3: Approvals Workflow (Two-Stage Lock with Visual Padlock) */}
         {activeStep === 3 && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <ApprovalsSection application={application} />
+            <ApprovalPanel application={application} showTimeline={false} />
 
             {/* Bottom Navigation */}
             <div className="flex items-center justify-between pt-2">
               <Button variant="outline" onClick={() => setActiveStep(2)} className="gap-2">
-                <ArrowLeft className="h-4 w-4" /> Back to Eligibility
+                <ArrowLeft className="h-4 w-4" /> Back to eligibility
               </Button>
-              <span className="text-xs text-slate-500 font-medium">Final Application Stage</span>
+
             </div>
           </div>
         )}

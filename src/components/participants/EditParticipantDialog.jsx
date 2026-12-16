@@ -1,12 +1,18 @@
-import { useState, useMemo } from 'react';
-import { Pencil, Check, X } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateParticipant } from '@/hooks/useParticipants';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { GeoFields } from '@/components/common/GeoFields';
 import { restrictSriLankanPhoneInput, validateSriLankanPhone } from '@/lib/validation';
+import {
+  BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
+  MAJOR_MARKETS, SERVICES_REQUIRED, cleanDetails,
+} from '@/lib/clientForm';
+import { LengthCounter } from '@/components/common/FormFields';
+import { CheckboxGroup, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import DatePicker from '@/components/common/DatePicker';
 
 export default function EditParticipantDialog({ participant }) {
   const [open, setOpen] = useState(false);
@@ -27,7 +33,13 @@ export default function EditParticipantDialog({ participant }) {
     dsDivision: participant.dsDivision || primaryBusiness?.dsDivision || '',
     gnDivision: participant.gnDivision || primaryBusiness?.gnDivision || '',
     address: participant.address || '',
+    // P4c-3
+    telephone: participant.telephone || '',
+    website: participant.website || '',
+    socialMedia: participant.socialMedia || '',
     // Individual
+    nameWithInitials: ind?.nameWithInitials || '',
+    dateOfBirth: ind?.dateOfBirth ? String(ind.dateOfBirth).slice(0, 10) : '',
     title: ind?.title || '',
     gender: ind?.gender || '',
     maritalStatus: ind?.maritalStatus || '',
@@ -38,8 +50,10 @@ export default function EditParticipantDialog({ participant }) {
     tradeClassification: org?.tradeClassification || '',
   });
 
-  const dsOptions = useMemo(() => getDsDivisions(formData.district), [formData.district]);
-  const gnOptions = useMemo(() => getGnDivisions(formData.dsDivision), [formData.dsDivision]);
+  // P5-0: the Phase 4c answers (profileDetails) are edited here too.
+  const [details, setDetails] = useState(() => ({ ...(participant.profileDetails || {}) }));
+  const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
+  const isAssociation = participant.type === 'Association';
 
   const [validationError, setValidationError] = useState('');
 
@@ -50,14 +64,6 @@ export default function EditParticipantDialog({ participant }) {
       finalValue = restrictSriLankanPhoneInput(value);
     }
     if (validationError) setValidationError('');
-    if (name === 'district') {
-      setFormData((prev) => ({ ...prev, district: value, dsDivision: '', gnDivision: '' }));
-      return;
-    }
-    if (name === 'dsDivision') {
-      setFormData((prev) => ({ ...prev, dsDivision: value, gnDivision: '' }));
-      return;
-    }
     setFormData((prev) => ({ ...prev, [name]: finalValue }));
   };
 
@@ -84,7 +90,14 @@ export default function EditParticipantDialog({ participant }) {
         return;
       }
     }
-    mutation.mutate(formData);
+    const payload = { ...formData, profileDetails: cleanDetails(details) ?? null };
+    if (!ind) {
+      delete payload.nameWithInitials;
+      delete payload.dateOfBirth;
+    } else if (!payload.dateOfBirth) {
+      payload.dateOfBirth = null;
+    }
+    mutation.mutate(payload);
   };
 
   return (
@@ -109,11 +122,13 @@ export default function EditParticipantDialog({ participant }) {
               <input
                 type="text"
                 name="displayName"
+                maxLength={200}
                 required
                 value={formData.displayName}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
+              <LengthCounter id="edit-displayName-count" value={formData.displayName} max={200} />
             </div>
 
             <div>
@@ -149,75 +164,28 @@ export default function EditParticipantDialog({ participant }) {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Email Address <span className="text-rose-500">*</span>
+                Email Address
               </label>
               <input
                 type="email"
                 name="email"
-                required
+                maxLength={200}
                 value={formData.email}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                District
-              </label>
-              <select
-                name="district"
-                value={formData.district}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="">Select District</option>
-                {SRI_LANKA_DISTRICTS.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                DS Division
-              </label>
-              <select
-                name="dsDivision"
-                value={formData.dsDivision}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              >
-                <option value="">Select DS Division</option>
-                {dsOptions.map((ds) => (
-                  <option key={ds} value={ds}>
-                    {ds}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                GN Division (Grama Niladhari Vasama)
-              </label>
-              <input
-                type="text"
-                name="gnDivision"
-                list="edit-gn-division-options"
-                placeholder={formData.dsDivision ? 'Select or type GN Division...' : 'Select DS Division first...'}
-                value={formData.gnDivision}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-              />
-              <datalist id="edit-gn-division-options">
-                {gnOptions.map((gn) => (
-                  <option key={gn} value={gn} />
-                ))}
-              </datalist>
-            </div>
+            <GeoFields
+              district={formData.district}
+              dsDivision={formData.dsDivision}
+              gnDivision={formData.gnDivision}
+              onChange={(patch) => {
+                if (validationError) setValidationError('');
+                setFormData((prev) => ({ ...prev, ...patch }));
+              }}
+              testPrefix="edit-geo"
+            />
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -226,12 +194,38 @@ export default function EditParticipantDialog({ participant }) {
               <input
                 type="text"
                 name="address"
+                maxLength={300}
                 value={formData.address}
                 onChange={handleChange}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
               />
+              <LengthCounter id="edit-address-count" value={formData.address} max={300} />
             </div>
 
+            <div>
+              <label htmlFor="edit-telephone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Telephone (land line)</label>
+              <input id="edit-telephone" type="text" name="telephone" maxLength={30} value={formData.telephone} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="edit-website" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Website</label>
+              <input id="edit-website" type="text" name="website" maxLength={255} value={formData.website} onChange={handleChange} placeholder="https://" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="edit-socialMedia" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Social media</label>
+              <input id="edit-socialMedia" type="text" name="socialMedia" maxLength={500} value={formData.socialMedia} onChange={handleChange} placeholder="e.g. facebook.com/yourpage" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            {ind && (
+              <>
+                <div>
+              <label htmlFor="edit-nameWithInitials" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name with initials</label>
+              <input id="edit-nameWithInitials" type="text" name="nameWithInitials" maxLength={150} value={formData.nameWithInitials} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="edit-dateOfBirth" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Date of birth</label>
+              <DatePicker id="edit-dateOfBirth" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />
+            </div>
+              </>
+            )}
             {/* Individual specifics */}
             {ind && (
               <>
@@ -262,6 +256,7 @@ export default function EditParticipantDialog({ participant }) {
                       <input
                         type="text"
                         name="spouseName"
+                        maxLength={150}
                         value={formData.spouseName}
                         onChange={handleChange}
                         className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
@@ -274,6 +269,7 @@ export default function EditParticipantDialog({ participant }) {
                       <input
                         type="text"
                         name="spouseContact"
+                        maxLength={50}
                         maxLength={formData.spouseContact?.startsWith('0') ? 10 : 12}
                         placeholder="0771234567 or +94771234567"
                         value={formData.spouseContact}
@@ -296,6 +292,7 @@ export default function EditParticipantDialog({ participant }) {
                   <input
                     type="text"
                     name="tradingName"
+                    maxLength={200}
                     value={formData.tradingName}
                     onChange={handleChange}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
@@ -315,6 +312,38 @@ export default function EditParticipantDialog({ participant }) {
                 </div>
               </>
             )}
+          </div>
+
+          {/* P4c-3: categories, markets, interests and communication */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3" data-testid="edit-profile-details">
+            <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+            <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
+              value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
+            {ind ? (
+              <>
+                <CheckboxGroup label="Business challenges" options={BUSINESS_CHALLENGES}
+                  value={details.businessChallenges} onChange={setDetail('businessChallenges')} />
+                <CheckboxGroup label="Services required" options={SERVICES_REQUIRED}
+                  value={details.servicesRequired} onChange={setDetail('servicesRequired')} />
+                <CheckboxGroup label="Committee interests" options={COMMITTEE_INTERESTS}
+                  value={details.committeeInterests} onChange={setDetail('committeeInterests')} />
+                <PlainSelect label="Communication method" options={COMMUNICATION_METHODS}
+                  value={details.communicationMethod} onChange={setDetail('communicationMethod')} />
+              </>
+            ) : (
+              <>
+                {!isAssociation && (
+                  <CheckboxGroup label="Major markets" options={MAJOR_MARKETS}
+                    value={details.majorMarkets} onChange={setDetail('majorMarkets')} />
+                )}
+                {!isAssociation && details.majorMarkets?.includes('Export') && (
+                  <PlainInput label="Export countries" value={details.exportCountries} onChange={setDetail('exportCountries')} />
+                )}
+                <PlainInput label="Expected benefits from the Chamber" value={details.expectedBenefits} onChange={setDetail('expectedBenefits')} />
+              </>
+            )}
+            <PlainSelect label="Communication language" options={COMMUNICATION_LANGUAGES}
+              value={details.communicationLanguage} onChange={setDetail('communicationLanguage')} />
           </div>
 
           {validationError && (

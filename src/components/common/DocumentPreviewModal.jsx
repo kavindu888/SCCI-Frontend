@@ -3,23 +3,22 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
-  Eye,
   FileCheck2,
   FileText,
   Image as ImageIcon,
-  Printer,
   ShieldCheck,
-  X,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberHeading } from '@/lib/chamber';
+import { Chip } from '@/components/common/Chip';
 
 export default function DocumentPreviewModal({
   isOpen,
@@ -27,6 +26,7 @@ export default function DocumentPreviewModal({
   doc = null,
 }) {
   const [zoom, setZoom] = useState(1);
+  const { chamber, name: chamberDisplayName } = useChamber(); // P5-6
 
   if (!doc) return null;
 
@@ -36,8 +36,11 @@ export default function DocumentPreviewModal({
   const identifier = doc.identifier || doc.fileReference || doc.nic || doc.registrationNo || 'SCCI-DOC-VERIFIED';
   const date = doc.date || doc.createdAt || new Date().toISOString();
 
+  // SEC-R1: an uploaded file is only ever shown or downloaded as a PDF, PNG, JPG or WebP. A data URL that declares any other
+  // type (text/html, svg, ...) is treated as unknown, so the browser never renders it as a page.
+  const SAFE_DATA_URL = /^data:(application\/pdf|image\/(png|jpe?g|webp));base64,/i;
   const hasValidScheme =
-    url.startsWith('data:') ||
+    (url.startsWith('data:') ? SAFE_DATA_URL.test(url) : false) ||
     url.startsWith('blob:') ||
     url.startsWith('http://') ||
     url.startsWith('https://');
@@ -63,13 +66,9 @@ export default function DocumentPreviewModal({
       doc.mimeType === 'application/pdf' ||
       (doc.file && doc.file.type === 'application/pdf'));
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const handleDownload = () => {
     if (!url) {
-      const content = `SABARAGAMUWA CHAMBER OF COMMERCE AND INDUSTRY (SCCI)
+      const content = `${chamberHeading(chamber)}
 OFFICIAL VERIFIED DOCUMENT RECORD
 ======================================================
 Document Title: ${title}
@@ -93,7 +92,8 @@ Status: Verified & Stored in Chamber Archives
     if (url.startsWith('data:')) {
       try {
         const parts = url.split(',');
-        const mime = parts[0].match(/:(.*?);/)?.[1] || 'application/octet-stream';
+        const declared = parts[0].match(/:(.*?);/)?.[1] || '';
+        const mime = /^(application\/pdf|image\/(png|jpe?g|webp))$/i.test(declared) ? declared : 'application/octet-stream';
         const bstr = atob(parts[1]);
         let n = bstr.length;
         const u8arr = new Uint8Array(n);
@@ -131,7 +131,7 @@ Status: Verified & Stored in Chamber Archives
       a.click();
       document.body.removeChild(a);
     } else {
-      const content = `SABARAGAMUWA CHAMBER OF COMMERCE AND INDUSTRY (SCCI)
+      const content = `${chamberHeading(chamber)}
 DOCUMENT RECORD: ${title}
 File Reference: ${url}
 Entity: ${participantName}
@@ -161,9 +161,9 @@ Verification Date: ${date}`;
             <div>
               <DialogTitle className="text-sm font-bold text-white flex items-center gap-2">
                 {title}
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                <Chip tone="green" className="flex">
                   <ShieldCheck className="h-3 w-3" /> SCCI Verified
-                </span>
+                </Chip>
               </DialogTitle>
               <p className="text-xs text-slate-400 mt-0.5">
                 {participantName} &bull; Ref: <span className="font-mono text-slate-300">{identifier}</span>
@@ -238,7 +238,7 @@ Verification Date: ${date}`;
                 </div>
                 <div>
                   <span className="text-[11px] font-bold tracking-widest text-blue-400 uppercase">
-                    Sabaragamuwa Chamber of Commerce and Industry
+                    {chamberDisplayName}
                   </span>
                   <h2 className="text-xl font-extrabold text-white mt-1">
                     {title}
@@ -277,7 +277,7 @@ Verification Date: ${date}`;
                   SHA-256 Digest: {Array.from(title + identifier).reduce((acc, c) => ((acc << 5) - acc) + c.charCodeAt(0), 0).toString(16).toUpperCase()}78F9B2C4D1
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Secure Electronic Copy on file with SCCI Chamber Secretariat, Ratnapura, Sri Lanka.
+                  Secure Electronic Copy on file with the {chamberDisplayName} secretariat.
                 </p>
               </div>
 

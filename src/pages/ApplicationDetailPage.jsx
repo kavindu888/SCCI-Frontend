@@ -3,13 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Award, ExternalLink, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ApplicationWizard from '@/components/applications/ApplicationWizard';
-import { DetailSkeleton, ErrorState, PageHeader, StatusBadge } from '@/components/common/Common';
+import { ApplicationStatusBadge, DetailSkeleton, ErrorState, PageHeader } from '@/components/common/Common';
 import { useApplication, useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { useParticipant } from '@/hooks/useParticipants';
 import { rememberApplication } from '@/lib/recentApplications';
-import { humanize, getApplicationTrackingId } from '@/lib/formatters';
+import { humanize } from '@/lib/formatters';
+import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { participantCrumb } from '@/lib/breadcrumbs';
 import { useTrailParent } from '@/components/layout/BreadcrumbTrail';
+import { askConfirm } from '@/components/common/AppDialog';
 
 export default function ApplicationDetailPage() {
   const { id } = useParams();
@@ -21,12 +23,12 @@ export default function ApplicationDetailPage() {
 
   const deleteMutation = useDeleteDraftApplication(id, {
     onSuccess: () => {
-      navigate(participant ? `/participants/${participant.id}` : '/applications');
+      navigate(participant ? `/participants/${participant.id}` : '/participants');
     },
   });
 
-  const handleDeleteDraft = () => {
-    if (window.confirm('Are you sure you want to permanently delete this draft application? This cannot be undone.')) {
+  const handleDeleteDraft = async () => {
+    if (await askConfirm('Are you sure you want to permanently delete this draft application? This cannot be undone.')) {
       deleteMutation.mutate();
     }
   };
@@ -46,8 +48,8 @@ export default function ApplicationDetailPage() {
   if (isLoading) return <DetailSkeleton />;
   if (isError || !application) return <ErrorState message="Application not found or could not be loaded." onRetry={() => refetch()} />;
 
-  const memberId = application.resultingMemberId || participant?.member?.id;
-  const tracking = getApplicationTrackingId(application);
+  // P6: only the member this application created at Board approval (never a club affiliate or older record).
+  const memberId = application.status === 'Approved' ? application.resultingMemberId : null;
 
   return (
     <div>
@@ -59,25 +61,12 @@ export default function ApplicationDetailPage() {
               View participant: {participant?.displayName || 'Participant profile'}
             </Link>
             <span className="text-slate-400">&bull;</span>
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-bold tracking-wider ${
-                tracking.type === 'member'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                  : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'
-              }`}
-              title={
-                tracking.type === 'member'
-                  ? 'Official Permanent SCCI Member ID'
-                  : 'Official Application Request Tracking Reference (Replaces with Member ID upon Governance Approval)'
-              }
-            >
-              {tracking.label}: {tracking.id}
-            </span>
+            <ApplicationNumberBadge application={application} size="md" />
           </div>
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
-            <StatusBadge status={application.status} />
+            <ApplicationStatusBadge status={application.status} />
             {application.status === 'Draft' && (
               <Button
                 variant="outline"

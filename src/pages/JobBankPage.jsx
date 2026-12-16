@@ -5,24 +5,19 @@ import {
   Building2,
   CheckCircle2,
   Search,
-  Filter,
   Plus,
   Pencil,
   Trash2,
-  Eye,
   MapPin,
-  Calendar,
   Clock,
-  Layers,
   Award,
   Phone,
   Mail,
-  ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import JobPostingForm from '@/components/jobBank/JobPostingForm';
 import JobSeekerRegisterModal from '@/components/jobBank/JobSeekerRegisterModal';
 import JobApplicationTrackerModal from '@/components/jobBank/JobApplicationTrackerModal';
@@ -35,6 +30,7 @@ import {
   useDeleteJobApplication,
 } from '@/hooks/useJobBank';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
 
 const SECTORS = [
   'All Sectors',
@@ -133,14 +129,14 @@ export default function JobBankPage() {
     });
   }, [applications, searchTerm, selectedStatus]);
 
-  const handleDeletePosting = (id) => {
-    if (window.confirm('Are you sure you want to delete this job vacancy posting?')) {
+  const handleDeletePosting = async (id) => {
+    if (await askConfirm('Are you sure you want to delete this job vacancy posting?')) {
       deletePostingMutation.mutate(id);
     }
   };
 
-  const handleDeleteApplication = (id) => {
-    if (window.confirm('Are you sure you want to remove this job application?')) {
+  const handleDeleteApplication = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this job application?')) {
       deleteApplicationMutation.mutate(id);
     }
   };

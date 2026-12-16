@@ -4,11 +4,13 @@ import IndividualParticipantForm from '@/components/participants/IndividualParti
 import OrganisationParticipantForm from '@/components/participants/OrganisationParticipantForm';
 
 // Step 1: strictly separated 3 main entity types (Individual, Corporate Organisation, Association)
-export default function StepParticipant({ onDone }) {
+export default function StepParticipant({ onDone, existingMember = false }) {
   return (
     <Section
       title="Step 1: Participant & Entity Registration"
-      description="Register an Individual entrepreneur, Corporate Organisation, or Trade Association."
+      description={existingMember
+        ? 'Existing member from a paper file: enter the details as recorded. Documents are optional.'
+        : 'Register an Individual entrepreneur, Corporate Organisation, or Trade Association.'}
     >
       <Tabs defaultValue="individual" className="w-full">
         <TabsList className="mb-4 flex flex-wrap gap-1">
@@ -17,13 +19,13 @@ export default function StepParticipant({ onDone }) {
           <TabsTrigger value="association">Register Association</TabsTrigger>
         </TabsList>
         <TabsContent value="individual">
-          <IndividualParticipantForm onSuccess={onDone} />
+          <IndividualParticipantForm onSuccess={onDone} existingMember={existingMember} />
         </TabsContent>
         <TabsContent value="organisation">
-          <OrganisationParticipantForm entityType="Organisation" onSuccess={onDone} />
+          <OrganisationParticipantForm entityType="Organisation" onSuccess={onDone} existingMember={existingMember} />
         </TabsContent>
         <TabsContent value="association">
-          <OrganisationParticipantForm entityType="Association" onSuccess={onDone} />
+          <OrganisationParticipantForm entityType="Association" onSuccess={onDone} existingMember={existingMember} />
         </TabsContent>
       </Tabs>
     </Section>

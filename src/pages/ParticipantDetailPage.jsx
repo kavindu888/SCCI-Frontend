@@ -1,30 +1,41 @@
-import { Fragment, useState, useRef } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import LifeMemberNo from '@/components/common/LifeMemberNo';
+import { wingSpelling } from '@/lib/fees';
+import { Fragment, useState } from 'react';
+import { CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, ORGANISATION_TYPES } from '@/lib/clientForm';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DetailSkeleton, EmptyState, ErrorState, InfoItem, PageHeader, StatusBadge } from '@/components/common/Common';
+import { ApplicationStatusBadge, DetailSkeleton, EmptyState, ErrorState, InfoItem, PageHeader } from '@/components/common/Common';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { FormDialog } from '@/components/common/FormDialog';
 import { RowActions } from '@/components/common/RowActions';
 import QuickApprovalDialog from '@/components/applications/QuickApprovalDialog';
+import { AuditLogGroups } from '@/components/applications/ApplicationWorkflow';
 import BusinessProfileForm from '@/components/participants/BusinessProfileForm';
+import FamilySuccessionCard from '@/components/participants/FamilySuccessionCard';
 import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
-import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
-import OfficialDataSheetModal from '@/components/participants/OfficialDataSheetModal';
+import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
+import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
+import { useSettings } from '@/hooks/useSettings';
+import { activationRequest } from '@/lib/lifecycle';
+import { askDialog } from '@/components/common/AppDialog';
+import ReportButton from '@/reports/ReportButton';
+import { dossierReport } from '@/reports/definitions/dossierReport';
 import BulkImportModal from '@/components/participants/BulkImportModal';
 import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
-import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
+import LifeMembershipCard from '@/components/fees/LifeMembershipCard';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
-import MembershipStandingBadge, { resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
-import { downloadDocument } from '@/components/applications/DocumentChecklist';
+import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
+
 import * as participantsApi from '@/api/participants.api';
 import {
   CreditCard,
@@ -35,6 +46,7 @@ import {
   Link2,
   Users,
   CheckCircle2,
+  Circle,
   Clock,
   ShieldAlert,
   XCircle,
@@ -43,14 +55,8 @@ import {
   ChevronDown,
   ChevronUp,
   History,
-  Eye,
-  Camera,
   FileText,
-  FileCheck2,
   ShieldCheck,
-  Building2,
-  FileSpreadsheet,
-  Download,
   Upload,
   UserCheck,
   AlertTriangle,
@@ -59,40 +65,90 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useParticipant, useToggleParticipantStatus, useDeleteRepresentative, useUpdateParticipant } from '@/hooks/useParticipants';
+import { useParticipant, useToggleParticipantStatus, useDeleteRepresentative } from '@/hooks/useParticipants';
+import { ChangeHistory, ExistingMemberDetails, HistoricalEntryChip, categoryLabel, isHistoricalEntry } from '@/components/participants/ExistingMemberPanel';
 import { useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
-import { formatDate, formatDateTime, humanize, getApplicationTrackingId } from '@/lib/formatters';
+import { formatDate, formatDateTime, humanize } from '@/lib/formatters';
+import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { cn } from '@/lib/utils';
 import { PERMISSIONS } from '@/lib/permissions';
 import { isApprovalActionable } from '@/lib/quickActions';
+import { normalizeStatus } from '@/lib/applicationStatus';
+import { STAGES, askedByLabel, askedByStage, stageState, stageStep } from '@/lib/approvalStages';
 import { registrationLabel, registrationValue } from '@/lib/codes';
+import { Chip } from '@/components/common/Chip';
+import { askConfirm, notify } from '@/components/common/AppDialog';
+
+
+/** P4c-3: label of a stored option value. */
+const labelOf = (options) => (value) => options.find((o) => o.value === value)?.label ?? value;
+
+// Completed and current stages of an application, as on the application page.
+function StageTicks({ application }) {
+  if (normalizeStatus(application.status) === 'Draft') return null;
+  return (
+    <ul data-testid="stage-ticks" aria-label="Approval stages" className="space-y-0.5 text-[11px]">
+      {STAGES.map((stage) => {
+        const state = stageState(application, stage);
+        const step = stageStep(application, stage);
+        const asked = askedByStage(application) === stage;
+        const text = {
+          approved: step ? `approved ${formatDate(step.meetingDate ?? step.createdAt)}` : 'approved',
+          current: asked ? 'pending further information' : 'current stage',
+          refused: 'not approved',
+          upcoming: 'not yet',
+        }[state];
+        return (
+          <li
+            key={stage}
+            data-state={state}
+            className={cn(
+              'flex items-center gap-1',
+              state === 'approved' && 'text-emerald-700 dark:text-emerald-300',
+              state === 'current' && 'font-semibold text-slate-900 dark:text-white',
+              state === 'upcoming' && 'text-slate-400 dark:text-slate-500',
+              state === 'refused' && 'text-rose-700 dark:text-rose-300',
+            )}
+          >
+            {state === 'approved' ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
+            {stage}: {text}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function EligibilityBadge({ status, notes }) {
   const norm = (status || 'Pending').toLowerCase().replace(/\s+/g, '');
-  let badgeClasses = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200 dark:border-amber-800/60';
+  let tone = 'amber';
   let label = 'Pending Screening';
   let Icon = Clock;
 
   if (norm === 'eligible') {
-    badgeClasses = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60';
+    tone = 'green';
     label = 'Eligible';
     Icon = CheckCircle2;
   } else if (norm === 'needsmoreinformation') {
-    badgeClasses = 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400 border-sky-200 dark:border-sky-800/60';
+    tone = 'cyan';
     label = 'Needs More Info';
     Icon = ShieldAlert;
+  } else if (norm === 'override') {
+    tone = 'amber';
+    label = 'Admin override';
+    Icon = ShieldAlert;
   } else if (norm === 'noteligible' || norm === 'ineligible' || norm === 'rejected') {
-    badgeClasses = 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200 dark:border-rose-800/60';
+    tone = 'red';
     label = 'Not Eligible';
     Icon = XCircle;
   }
 
   return (
     <div className="space-y-1">
-      <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border', badgeClasses)}>
-        <Icon className="h-3 w-3 shrink-0" />
+      <Chip tone={tone} size="md">
+        <Icon className="h-3 w-3 shrink-0" strokeWidth={2} />
         <span>{label}</span>
-      </span>
+      </Chip>
       {notes && (
         <p className="text-[11px] text-slate-500 dark:text-slate-400 italic line-clamp-2 max-w-xs" title={notes}>
           "{notes}"
@@ -105,37 +161,7 @@ function EligibilityBadge({ status, notes }) {
 function ProfileTab({ participant: p }) {
   const ind = p.individualProfile;
   const org = p.organisationProfile;
-  const [activeDoc, setActiveDoc] = useState(null);
-  const [isDocModalOpen, setIsDocModalOpen] = useState(false);
-
-  const updateMutation = useUpdateParticipant(p.id);
-  const photoInputRef = useRef(null);
-  const nicInputRef = useRef(null);
-  const passportInputRef = useRef(null);
-
-  const openDocument = (doc) => {
-    setActiveDoc(doc);
-    setIsDocModalOpen(true);
-  };
-
-  const handleFileUpload = (field, e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        updateMutation.mutate({ [field]: reader.result });
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    }
-  };
-
-  const handleDeleteDoc = (field, label) => {
-    if (window.confirm(`Are you sure you want to remove the ${label}? You can upload a new one anytime.`)) {
-      updateMutation.mutate({ [field]: '' });
-    }
-  };
-
+  const details = p.profileDetails ?? {};
   // Compile list of available isolated documents
   const primaryBusiness = p.businessProfiles?.find((b) => b.isPrimary) || p.businessProfiles?.[0];
 
@@ -143,273 +169,7 @@ function ProfileTab({ participant: p }) {
     <div className="space-y-4">
       <Card>
         <CardContent className="pt-6">
-          {/* Avatar / Photo preview for Individual */}
-          {ind && ind.memberPictureUrl ? (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-4">
-                <img
-                  src={ind.memberPictureUrl}
-                  alt={p.displayName}
-                  className="h-16 w-16 rounded-full object-cover border-2 border-blue-500 shadow-md cursor-pointer hover:opacity-90 transition-opacity"
-                  onClick={() =>
-                    openDocument({
-                      title: 'Member Official Photograph',
-                      url: ind.memberPictureUrl,
-                      participantName: p.displayName,
-                      identifier: p.identifier,
-                      type: 'image/jpeg',
-                    })
-                  }
-                />
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    {p.displayName}
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      Photo Attached
-                    </span>
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Click photo to open full-resolution in-browser preview
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="file"
-                  ref={photoInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileUpload('memberPictureUrl', e)}
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 text-xs h-8 text-blue-600 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-slate-800 cursor-pointer"
-                  onClick={() => photoInputRef.current?.click()}
-                  disabled={updateMutation.isPending}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Change Photo
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 text-xs h-8 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                  onClick={() => handleDeleteDoc('memberPictureUrl', 'official photograph')}
-                  disabled={updateMutation.isPending}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete Photo
-                </Button>
-              </div>
-            </div>
-          ) : ind ? (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                  <Camera className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    No Official Member Photograph
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Upload portrait photograph for official member certificates & badges
-                  </p>
-                </div>
-              </div>
-              <div>
-                <input
-                  type="file"
-                  ref={photoInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileUpload('memberPictureUrl', e)}
-                />
-                <Button
-                  size="sm"
-                  className="gap-1.5 text-xs h-8 bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-                  onClick={() => photoInputRef.current?.click()}
-                  disabled={updateMutation.isPending}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload Photo
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Official Identity & Regulatory Documents (NIC / Passport) */}
-          {ind && (
-            <div className="mb-6 grid gap-3 sm:grid-cols-2">
-              {/* NIC Document Card */}
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-cyan-400 shrink-0">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        National Identity Card (NIC)
-                      </span>
-                      {ind.nicDocumentUrl || p.nicDocumentUrl ? (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200">
-                          Attached
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200">
-                          Pending
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
-                      NIC: {ind.nic || 'Not recorded'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {(ind.nicDocumentUrl || p.nicDocumentUrl) && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-blue-600 dark:text-cyan-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          openDocument({
-                            title: `NIC Document - ${p.displayName}`,
-                            url: ind.nicDocumentUrl || p.nicDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: ind.nic || p.identifier,
-                            type: (ind.nicDocumentUrl || p.nicDocumentUrl)?.startsWith('data:application/pdf') ? 'application/pdf' : 'image/png',
-                          })
-                        }
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Preview
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-emerald-600 dark:text-emerald-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          downloadDocument({
-                            title: `NIC_${ind.nic || p.identifier}`,
-                            url: ind.nicDocumentUrl || p.nicDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: ind.nic || p.identifier,
-                          })
-                        }
-                      >
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </Button>
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    ref={nicInputRef}
-                    accept=".pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => handleFileUpload('nicDocumentUrl', e)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs gap-1 cursor-pointer"
-                    onClick={() => nicInputRef.current?.click()}
-                    disabled={updateMutation.isPending}
-                  >
-                    <Upload className="h-3 w-3" />
-                    {ind.nicDocumentUrl || p.nicDocumentUrl ? 'Change' : 'Upload'}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Passport Document Card */}
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 shrink-0">
-                    <FileCheck2 className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">
-                        Passport / Travel Copy
-                      </span>
-                      {ind.passportDocumentUrl ? (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200">
-                          Attached
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 border border-slate-200">
-                          Optional
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                      Foreign travel and trade credentials
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {ind.passportDocumentUrl && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-blue-600 dark:text-cyan-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          openDocument({
-                            title: `Passport Copy - ${p.displayName}`,
-                            url: ind.passportDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: p.identifier,
-                            type: ind.passportDocumentUrl?.startsWith('data:application/pdf') ? 'application/pdf' : 'image/png',
-                          })
-                        }
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Preview
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-emerald-600 dark:text-emerald-400 hover:underline gap-1 cursor-pointer"
-                        onClick={() =>
-                          downloadDocument({
-                            title: `Passport_${p.identifier}`,
-                            url: ind.passportDocumentUrl,
-                            participantName: p.displayName,
-                            identifier: p.identifier,
-                          })
-                        }
-                      >
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </Button>
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    ref={passportInputRef}
-                    accept=".pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => handleFileUpload('passportDocumentUrl', e)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs gap-1 cursor-pointer"
-                    onClick={() => passportInputRef.current?.click()}
-                    disabled={updateMutation.isPending}
-                  >
-                    <Upload className="h-3 w-3" />
-                    {ind.passportDocumentUrl ? 'Change' : 'Upload'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
+          {/* P5-0: the photo and all documents live in the Documents tab. */}
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <InfoItem label="Type">{humanize(p.type)}</InfoItem>
             <InfoItem label="SCCI Code">{p.scciCode || '—'}</InfoItem>
@@ -425,14 +185,30 @@ function ProfileTab({ participant: p }) {
             </InfoItem>
             <InfoItem label="Mobile">{p.mobile}</InfoItem>
             <InfoItem label="WhatsApp / Viber">{p.whatsappOrViber}</InfoItem>
-            <InfoItem label="Email">{p.email}</InfoItem>
+            <InfoItem label="Email">{p.email || 'Not provided'}</InfoItem>
             <InfoItem label="District">{p.district || primaryBusiness?.district || 'Ratnapura'}</InfoItem>
             <InfoItem label="DS Division">{p.dsDivision || primaryBusiness?.dsDivision || '—'}</InfoItem>
             <InfoItem label="GN Division (Grama Niladhari Vasama)">{p.gnDivision || primaryBusiness?.gnDivision || '—'}</InfoItem>
             <InfoItem label="Address">{p.address}</InfoItem>
+            {/* P4c-3 */}
+            {p.telephone && <InfoItem label="Telephone">{p.telephone}</InfoItem>}
+            {p.website && <InfoItem label="Website">{p.website}</InfoItem>}
+            {p.socialMedia && <InfoItem label="Social media">{p.socialMedia}</InfoItem>}
+            {details.entrepreneurCategories?.length > 0 && (
+              <InfoItem label="Entrepreneur categories">{details.entrepreneurCategories.map(labelOf(ENTREPRENEUR_CATEGORIES)).join(', ')}</InfoItem>
+            )}
+            {details.businessChallenges?.length > 0 && <InfoItem label="Business challenges">{details.businessChallenges.join(', ')}</InfoItem>}
+            {details.servicesRequired?.length > 0 && <InfoItem label="Services required">{details.servicesRequired.join(', ')}</InfoItem>}
+            {details.committeeInterests?.length > 0 && <InfoItem label="Committee interests">{wingSpelling(details.committeeInterests.join(', '))}</InfoItem>}
+            {details.communicationLanguage && <InfoItem label="Communication language">{details.communicationLanguage}</InfoItem>}
+            {details.communicationMethod && <InfoItem label="Communication method">{details.communicationMethod}</InfoItem>}
+            {details.majorMarkets?.length > 0 && <InfoItem label="Major markets">{details.majorMarkets.join(', ')}</InfoItem>}
+            {details.exportCountries && <InfoItem label="Export countries">{details.exportCountries}</InfoItem>}
+            {details.expectedBenefits && <InfoItem label="Expected benefits">{details.expectedBenefits}</InfoItem>}
             {ind && (
               <>
                 <InfoItem label="Title">{ind.title}</InfoItem>
+                {ind.nameWithInitials && <InfoItem label="Name with initials">{ind.nameWithInitials}</InfoItem>}
                 <InfoItem label="Gender">{ind.gender}</InfoItem>
                 <InfoItem label="Marital status">{ind.maritalStatus}</InfoItem>
                 {ind.spouseName && <InfoItem label="Spouse Name">{ind.spouseName}</InfoItem>}
@@ -445,6 +221,8 @@ function ProfileTab({ participant: p }) {
                 <InfoItem label="Registered name">{org.registeredName}</InfoItem>
                 <InfoItem label="Trading name">{org.tradingName}</InfoItem>
                 <InfoItem label="Legal status">{humanize(org.legalStatus)}</InfoItem>
+                {org.organisationType && <InfoItem label="Organisation type">{labelOf(ORGANISATION_TYPES)(org.organisationType)}</InfoItem>}
+                {org.corporateForm && <InfoItem label="Corporate form">{labelOf(CORPORATE_FORMS)(org.corporateForm)}</InfoItem>}
                 {org.tradeClassification && (
                   <InfoItem label="Trade classification">{org.tradeClassification}</InfoItem>
                 )}
@@ -462,13 +240,6 @@ function ProfileTab({ participant: p }) {
         </CardContent>
       </Card>
 
-      {/* In-Browser Document Preview Modal */}
-      <DocumentPreviewModal
-        isOpen={isDocModalOpen}
-        onClose={() => setIsDocModalOpen(false)}
-        doc={activeDoc}
-      />
-
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 1st-Gen Parent Sponsor Card (Shown on Next-Gen / Child Profile)         */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
@@ -485,9 +256,9 @@ function ProfileTab({ participant: p }) {
                     <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
                       Linked Parent Member / {p.parentParticipant.parentRole || 'Sponsor'} (1st Generation Sponsor)
                     </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                    <Chip tone="amber">
                       1st Gen
-                    </span>
+                    </Chip>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Registered Chamber Member sponsoring this Next-Gen Youth Club profile
@@ -514,9 +285,9 @@ function ProfileTab({ participant: p }) {
               <div>
                 <span className="text-slate-500 block text-[11px]">Generation &amp; Reciprocal Role:</span>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  <Chip tone="amber">
                     1st Gen
-                  </span>
+                  </Chip>
                   <span className="font-semibold text-blue-600 dark:text-sky-300">
                     {p.parentParticipant.parentRole ? `${p.parentParticipant.parentRole} (1st Gen)` : (p.parentParticipant.relationship || '1st Gen Sponsor')}
                   </span>
@@ -548,9 +319,9 @@ function ProfileTab({ participant: p }) {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
                     Second-Generation Affiliates / Youth Wing ({p.secondGenAffiliates.length})
                   </h4>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                  <Chip tone="blue">
                     2nd Gen
-                  </span>
+                  </Chip>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Next-generation family members registered in the Youth Business Club
@@ -566,15 +337,15 @@ function ProfileTab({ participant: p }) {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-900 dark:text-white">{child.displayName}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                      <Chip tone="amber">
                         2nd Gen
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
+                      </Chip>
+                      <Chip tone="blue">
                         {child.relationship || `${child.childRole || 'Affiliate'} (2nd Gen)`}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200">
+                      </Chip>
+                      <Chip tone="blue" icon="youth">
                         Youth Business Club
-                      </span>
+                      </Chip>
                     </div>
                     <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
                       {child.businessName && <span>Enterprise: {child.businessName}</span>}
@@ -623,7 +394,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                       Standing: {standing.label}
                     </h3>
-                    <MembershipStandingBadge participant={participant} size="sm" />
+                    <AccountStateBadge participant={participant} testId="membership-state" />
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {standing.subText} &bull; SCCI code {participant.scciCode || '—'}
@@ -635,10 +406,10 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                   type="button"
                   size="sm"
                   onClick={onOpenUpgrade}
-                  className="gap-1.5 text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-xs rounded-xl"
+                  className="gap-1.5 text-xs font-bold bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white cursor-pointer shadow-xs rounded-xl"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Upgrade to Chamber Member</span>
+                  <span>Apply for Chamber Membership</span>
                 </Button>
               )}
             </div>
@@ -648,7 +419,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               <InfoItem label={registrationLabel(participant.type)}>{registrationValue(participant.identifier)}</InfoItem>
               <InfoItem label="Standing Classification">{standing.label}</InfoItem>
               <InfoItem label="Record Type">{humanize(participant.type)}</InfoItem>
-              <InfoItem label="Account Status">{participant.isActive !== false ? 'Active' : 'Deactivated'}</InfoItem>
+              <InfoItem label="Account Status">{resolveAccountState(participant).text}</InfoItem>
               <InfoItem label="Enrolled Wings / Forums">
                 {participant.wingEnrollments?.length > 0
                   ? participant.wingEnrollments.map((w) => humanize(w.wingType)).join(', ')
@@ -658,6 +429,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               <InfoItem label="Applications Count">{participant.membershipApplications?.length ?? 0}</InfoItem>
               <InfoItem label="Registered Businesses">{participant.businessProfiles?.length ?? 0}</InfoItem>
             </dl>
+            <ChangeHistory participantId={participant.id} />
           </CardContent>
         </Card>
       </div>
@@ -678,8 +450,13 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     Membership #{member.membershipNo}
                   </h3>
-                  <StatusBadge status={member.status || 'Active'} />
+                  <AccountStateBadge participant={participant} testId="membership-state" />
                 </div>
+                {member.lifeMemberNo && (
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mt-0.5">
+                    <LifeMemberNo number={member.lifeMemberNo} memberNo={member.membershipNo} />
+                  </p>
+                )}
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Official SCCI Membership Record
                 </p>
@@ -689,15 +466,13 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
 
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <InfoItem label="Membership No.">{member.membershipNo}</InfoItem>
-            <InfoItem label="Category">{humanize(member.category)}</InfoItem>
+            <InfoItem label="Category">{categoryLabel(member.category)}</InfoItem>
             <InfoItem label="Role">{member.role || 'Member'}</InfoItem>
-            <InfoItem label="Joined Date">{formatDate(member.joinDate)}</InfoItem>
-            <InfoItem label="Status">
-              <StatusBadge status={member.status || 'Active'} />
-            </InfoItem>
+            <InfoItem label="Member since">{formatDate(member.joinDate)}</InfoItem>
+            <InfoItem label="Status">{resolveAccountState(participant).text}</InfoItem>
             <InfoItem label="Valid Until">
               <span className={cn('font-semibold', member.validUntil && new Date(member.validUntil) < new Date() ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
-                {member.validUntil ? formatDate(member.validUntil) : 'Continuous / Not Set'}
+                {member.validUntil ? formatDate(member.validUntil) : member.status === 'ToVerify' ? 'Unknown' : 'Continuous / Not Set'}
               </span>
             </InfoItem>
             <InfoItem label="Validity Tenure">
@@ -718,6 +493,17 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
               </span>
             </InfoItem>
           </dl>
+
+          {member.status === 'ToVerify' && (
+            <p data-testid="to-verify-hint" role="note" className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+              Unknown / To verify: the old paper file does not show a valid-until date, so the standing is not known. Check the file and enter the date under Existing member details; the status is then set from it.
+            </p>
+          )}
+
+          {isHistoricalEntry(participant) && <ExistingMemberDetails key={member.updatedAt} participant={participant} member={member} />}
+
+          <MemberStatusTimeline history={participant.statusHistory ?? []} />
+          <ChangeHistory participantId={participant.id} />
         </CardContent>
       </Card>
     </div>
@@ -726,11 +512,13 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
 
 export default function ParticipantDetailPage() {
   const { id } = useParams();
+  // P6-10: ?tab=billing opens a tab directly (Dashboard "Renew dues").
+  const [tabParams] = useSearchParams();
+  const requestedTab = tabParams.get('tab');
   const { data: participant, isLoading, isError, refetch } = useParticipant(id);
   const { can } = useCurrentUser();
   const [approvalTarget, setApprovalTarget] = useState(null); // application whose quick approval dialog is open
   const [expandedAppId, setExpandedAppId] = useState(null);
-  const [isDataSheetModalOpen, setIsDataSheetModalOpen] = useState(false);
   const [isAssociationBulkImportOpen, setIsAssociationBulkImportOpen] = useState(false);
   const [isExportingRoster, setIsExportingRoster] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
@@ -765,12 +553,13 @@ export default function ParticipantDetailPage() {
     },
   });
   const deleteRepMutation = useDeleteRepresentative(id);
+  const { value: lifecycle } = useSettings('Lifecycle');
   const deleteDraftAppMutation = useDeleteDraftApplication(undefined, {
     onSuccess: () => refetch(),
   });
 
-  const handleDeleteDraftApp = (appId) => {
-    if (window.confirm('Are you sure you want to permanently delete this draft application?')) {
+  const handleDeleteDraftApp = async (appId) => {
+    if (await askConfirm('Are you sure you want to permanently delete this draft application?')) {
       deleteDraftAppMutation.mutate(appId);
     }
   };
@@ -788,7 +577,7 @@ export default function ParticipantDetailPage() {
       link.click();
       link.parentNode.removeChild(link);
     } catch (err) {
-      alert('Failed to export roster: ' + (err.message || 'Server error'));
+      notify('Failed to export roster: ' + (err.message || 'Server error'));
     } finally {
       setIsExportingRoster(false);
     }
@@ -801,12 +590,43 @@ export default function ParticipantDetailPage() {
   const isClubAffiliate = standing.key === 'club_affiliate';
   // Account actions (edit, activate/deactivate, upgrade, uploads, delete): Admin and Membership Officer only.
   const canManage = can(PERMISSIONS.Participant.Register);
+  // P5-3: with allowDeleteOnlyWhenDeactivated an account is deleted only from Deactivated Accounts.
+  const deleteBlocked = lifecycle?.allowDeleteOnlyWhenDeactivated !== false && participant.isActive !== false;
 
   return (
     <div>
       <PageHeader
-        title={participant.displayName}
-        description={`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
+        title={
+          <span className="inline-flex items-center gap-3">
+            <ParticipantAvatar participant={participant} size="lg" testId="header-avatar" />
+            <span>{participant.displayName}</span>
+            <HistoricalEntryChip participant={participant} />
+          </span>
+        }
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {/* P7b-2: request number (SCCI-A) until Board approval, member number (SCCI-M) after; old paper number if any */}
+            {participant.member?.membershipNo ? (
+              <Chip tone="green" icon="member" size="md" data-testid="header-number">
+                {participant.member.lifeMemberNo
+                  ? <LifeMemberNo number={participant.member.lifeMemberNo} memberNo={participant.member.membershipNo} />
+                  : <>Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span></>}
+              </Chip>
+            ) : (
+              <Chip tone="cyan" size="md" data-testid="header-number">
+                Request No. <span className="font-mono font-bold">{participant.scciCode || '—'}</span>
+              </Chip>
+            )}
+            {participant.member?.oldMembershipNo && (
+              <Chip tone="grey" size="md" data-testid="header-old-number">
+                Old number <span className="font-mono">{participant.member.oldMembershipNo}</span>
+              </Chip>
+            )}
+            <span>
+              {`${participant.type} · ${participant.scciCode || 'No SCCI code'} · ${registrationLabel(participant.type)}: ${registrationValue(participant.identifier)}`}
+            </span>
+          </span>
+        }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Club Affiliate Direct Upgrade Button (ONLY shown for club affiliates) */}
@@ -815,25 +635,16 @@ export default function ParticipantDetailPage() {
                 type="button"
                 size="sm"
                 onClick={() => setIsUpgradeModalOpen(true)}
-                className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs rounded-xl cursor-pointer"
-                title="Upgrade this Club Affiliate directly to Full Chamber Membership"
+                className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white shadow-xs rounded-xl cursor-pointer"
+                title="Start a Chamber membership application for this club affiliate"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Upgrade to Chamber Member</span>
+                <span>Apply for Chamber Membership</span>
               </Button>
             )}
 
-            {/* Official Comprehensive Data Sheet PDF Generator (Available for Individual, Corporate & Association) */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsDataSheetModalOpen(true)}
-              className="h-8 text-xs gap-1.5 font-semibold border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 bg-blue-50/50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 cursor-pointer shadow-xs"
-              title="Download official comprehensive PDF data sheet containing all saved details"
-            >
-              <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-              <span>Download Data Sheet (PDF)</span>
-            </Button>
+            {/* R1-B: membership dossier. Our report dialog with a live preview (PDF), never the browser screen print. */}
+            <ReportButton report={dossierReport} pageData={participant} label="Dossier (Print / Export)" testId="dossier-report-button" className="h-8 text-xs font-semibold" />
 
             {/* Corporate & Association ONLY: Company Staff / Member Excel Upload */}
             {canManage && (participant.type === 'Association' || participant.type === 'Organisation') && (
@@ -849,21 +660,8 @@ export default function ParticipantDetailPage() {
               </Button>
             )}
 
-            {/* Active / Inactive Status Badge */}
-            <span
-              className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold tracking-wide flex items-center gap-1.5",
-                participant.isActive !== false
-                  ? "border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300"
-              )}
-            >
-              <span className={cn("h-1.5 w-1.5 rounded-full", participant.isActive !== false ? "bg-emerald-500" : "bg-rose-500")} />
-              {participant.isActive !== false ? 'Active' : 'Inactive'}
-            </span>
-
-            {/* Precise Membership Standing Badge */}
-            <MembershipStandingBadge participant={participant} size="lg" />
+            {/* One state for the account and its membership (P4c-6): Deactivated, Active member, Active member · renewal overdue, ... */}
+            <AccountStateBadge participant={participant} size="lg" />
 
             {canManage && (<>
             {/* Toggle Status Button */}
@@ -871,11 +669,12 @@ export default function ParticipantDetailPage() {
               variant="outline"
               size="sm"
               className={cn("h-8 text-xs gap-1.5", participant.isActive !== false ? "text-amber-600 hover:text-amber-700 hover:bg-amber-50" : "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50")}
-              onClick={() => {
+              onClick={async () => {
                 const targetStatus = participant.isActive === false;
-                if (window.confirm(`Are you sure you want to ${targetStatus ? 'activate' : 'deactivate'} participant "${participant.displayName}"?`)) {
-                  toggleStatusMutation.mutate(targetStatus);
-                }
+                const request = targetStatus
+                  ? await activationRequest(participant)
+                  : (await askDialog({ title: 'Deactivate account', message: `Are you sure you want to deactivate participant "${participant.displayName}"?`, confirmLabel: 'Deactivate', destructive: true })) && { isActive: false };
+                if (request) toggleStatusMutation.mutate(request);
               }}
               disabled={toggleStatusMutation.isPending}
             >
@@ -891,11 +690,12 @@ export default function ParticipantDetailPage() {
               variant="outline"
               size="sm"
               className="h-8 text-xs gap-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 font-semibold cursor-pointer"
+              disabled={deleteBlocked}
               onClick={() => {
                 setDeleteReason('');
                 setDeleteModalOpen(true);
               }}
-              title="Permanently purge participant from the database"
+              title={deleteBlocked ? 'Only a deactivated account can be deleted. Deactivate it first.' : 'Permanently purge participant from the database'}
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-600" />
               <span>Delete</span>
@@ -907,20 +707,20 @@ export default function ParticipantDetailPage() {
 
       {/* Affiliate Member Intake Banner */}
       {isClubAffiliate && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-purple-500/10 border border-blue-200 dark:border-blue-800/60 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+        <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#2563EB] flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1B3E9C] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Enrolled as Specialized Club Affiliate ({participant.wingEnrollments?.[0]?.wingType ? humanize(participant.wingEnrollments[0].wingType) : 'Affiliate'})</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+                <Chip tone="blue" icon="affiliate">
                   Affiliate Standing
-                </span>
+                </Chip>
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                This participant is registered via a specialized club forum. An operator can upgrade them directly to Full Chamber Membership with auto-filled profile details and permanent member number.
+                This participant is registered via a specialized club forum. An operator can start a Chamber membership application from the club record. The member number is generated only at Board approval.
               </p>
             </div>
           </div>
@@ -928,29 +728,29 @@ export default function ParticipantDetailPage() {
             type="button"
             size="sm"
             onClick={() => setIsUpgradeModalOpen(true)}
-            className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs rounded-xl cursor-pointer"
+            className="h-8 text-xs font-bold gap-1.5 bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white shadow-xs rounded-xl cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Upgrade to Chamber Member</span>
+            <span>Apply for Chamber Membership</span>
           </Button>
         </div>
       )}
 
       {/* Renewal Overdue Alert Banner */}
-      {standing.key === 'renewal_overdue' && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 border border-amber-300 dark:border-amber-800 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+      {standing.key === 'renewal_overdue' && participant.isActive !== false && (
+        <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#D9A021] flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-[#D9A021] text-white flex items-center justify-center shrink-0 shadow-xs">
               <AlertCircle className="h-5 w-5" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Chamber Membership Renewal Overdue</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300">
+                <Chip tone="amber" icon="overdue">
                   Subscription / Validity Lapsed
-                </span>
+                </Chip>
               </h4>
-              <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                 This member has an outstanding annual subscription or their membership validity tenure has expired. Please check the <strong>Billing &amp; Ledger</strong> tab to record subscription settlement or issue renewal.
               </p>
             </div>
@@ -960,17 +760,17 @@ export default function ParticipantDetailPage() {
 
       {/* Application In Progress Notice */}
       {standing.key === 'application_pending' && (
-        <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-yellow-500/10 via-amber-500/10 to-sky-500/10 border border-yellow-300 dark:border-yellow-800 shadow-xs flex items-center justify-between gap-4 flex-wrap">
+        <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#1BA3C6] flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-yellow-500 text-slate-900 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-[#1BA3C6] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Clock className="h-5 w-5" />
             </div>
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Chamber Membership Application Under Review</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 dark:bg-yellow-900/60 dark:text-yellow-200 border border-yellow-300">
+                <Chip tone="amber" icon="inReview">
                   Intake In Progress
-                </span>
+                </Chip>
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 This participant has an active Chamber application pending review or council decision. Visit the <strong>Applications</strong> tab to view progress and committee minutes.
@@ -980,7 +780,7 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
-      <Tabs defaultValue={participant.member ? "membership" : "profile"}>
+      <Tabs defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
         <TabsList>
           <TabsTrigger value="membership" className="gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
             <Award className="h-3.5 w-3.5" />
@@ -996,11 +796,8 @@ export default function ParticipantDetailPage() {
           </TabsTrigger>
           <TabsTrigger value="documents" className="gap-1.5 text-blue-700 dark:text-cyan-400 font-semibold">
             <FileText className="h-3.5 w-3.5" />
-            <span>Documents ({
-              (participant.businessProfiles?.filter((b) => b.brDocumentUrl).length || 0) +
-              (participant.individualProfile?.nicDocumentUrl || participant.nicDocumentUrl ? 1 : 0) +
-              (participant.membershipApplications?.reduce((acc, a) => acc + (a.supportingDocuments?.length || 0), 0) || 0)
-            })</span>
+            {/* Same total as the vault inside the tab (P4c-6). */}
+            <span>Documents ({documentSummaryOf(participant).total})</span>
           </TabsTrigger>
           {(participant.type === 'Association' || participant.type === 'Organisation') && (
             <TabsTrigger value="roster" className="gap-1.5 text-blue-700 dark:text-sky-400 font-semibold">
@@ -1011,7 +808,8 @@ export default function ParticipantDetailPage() {
           <TabsTrigger value="applications">Applications</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="membership">
+        <TabsContent value="membership" className="space-y-4">
+          <LifeMembershipCard participantId={participant.id} />
           <MembershipTab
             member={participant.member}
             participant={participant}
@@ -1020,6 +818,7 @@ export default function ParticipantDetailPage() {
         </TabsContent>
 
         <TabsContent value="profile">
+          <FamilySuccessionCard participant={participant} />
           <ProfileTab participant={participant} />
         </TabsContent>
 
@@ -1029,7 +828,7 @@ export default function ParticipantDetailPage() {
             action={
               can(PERMISSIONS.BusinessProfile.Register) && (
                 <FormDialog title="Add business" wide trigger={<Button>Add Business</Button>}>
-                  {(close) => <BusinessProfileForm participantId={participant.id} onSuccess={close} />}
+                  {(close) => <BusinessProfileForm participantId={participant.id} onSuccess={close} brOptional={isHistoricalEntry(participant)} />}
                 </FormDialog>
               )
             }
@@ -1089,10 +888,10 @@ export default function ParticipantDetailPage() {
                               <div className="flex items-center gap-2">
                                 <span>{r.name}</span>
                                 {r.isParticipant && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                                  <Chip tone="green">
                                     <UserCheck className="h-3 w-3" />
                                     Participant (Self)
-                                  </span>
+                                  </Chip>
                                 )}
                               </div>
                             </TableCell>
@@ -1144,8 +943,8 @@ export default function ParticipantDetailPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-8 w-8 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                                  onClick={() => {
-                                    if (window.confirm(`Remove representative "${r.name}"?`)) {
+                                  onClick={async () => {
+                                    if (await askConfirm(`Remove representative "${r.name}"?`)) {
                                       deleteRepMutation.mutate(r.id);
                                     }
                                   }}
@@ -1189,13 +988,13 @@ export default function ParticipantDetailPage() {
                               <span className="font-bold text-sm text-slate-900 dark:text-white">
                                 {proposerInfo.name}
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-800">
+                              <Chip tone="blue">
                                 <ShieldCheck className="h-3 w-3" />
                                 {proposerInfo.isNonMemberProposer ? 'Institutional Sponsor' : 'Chamber Proposer'}
-                              </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                              </Chip>
+                              <Chip tone="green">
                                 Endorsement Recorded
-                              </span>
+                              </Chip>
                             </div>
 
                             <div className="flex items-center gap-4 mt-1.5 text-xs text-slate-600 dark:text-slate-400 flex-wrap">
@@ -1249,6 +1048,7 @@ export default function ParticipantDetailPage() {
         <TabsContent value="wings">
           <TabHeader title="Special Wings & Enrolments" />
           <SpecialWingsManager participant={participant} onEnrolled={() => refetch()} />
+          <LifeMembershipCard participantId={participant.id} />
         </TabsContent>
 
         <TabsContent value="billing">
@@ -1284,68 +1084,36 @@ export default function ParticipantDetailPage() {
                 </TableHeader>
                 <TableBody>
                   {participant.membershipApplications.map((a, idx) => {
-                    const steps = a.approvalSteps || [];
-                    const commSteps = steps.filter((s) => s.stepType === 'MembershipDevelopmentCommittee' || s.stepType === 'Committee');
-                    const bSteps = steps.filter((s) => s.stepType === 'BoardOfDirectors' || s.stepType === 'Board');
-                    const eligSteps = steps.filter((s) => s.stepType === 'EligibilityScreening' || s.stepType === 'Eligibility');
-                    const latestComm = commSteps[commSteps.length - 1];
-                    const latestB = bSteps[bSteps.length - 1];
-                    const latestElig = eligSteps[eligSteps.length - 1];
+                    // Status and eligibility come from the real ApprovalSteps (P4b-11).
+                    const steps = [...(a.approvalSteps || [])].sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)));
+                    const st = normalizeStatus(a.status);
+                    const lastStep = steps[steps.length - 1];
+                    const movedTo = [...steps].reverse().find((s) => s.toStatus && normalizeStatus(s.toStatus) === st && s.stepType !== 'StageRestored');
+                    const displayStatus = st;
+                    const detailText = {
+                      EligibilityReview: 'Awaiting the Eligibility decision',
+                      UnderReview: 'Awaiting Committee decision',
+                      CommitteeApproved: 'Awaiting Board decision',
+                      NeedsMoreInformation: `${askedByLabel(a)}. ${movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Waiting for further information'}`,
+                      Rejected: movedTo?.comments ? `Reason: ${movedTo.comments}` : 'Application closed',
+                      Approved: `Membership granted${a.resultingMembershipNo ? ` (${a.resultingMembershipNo})` : ''}`,
+                    }[st] ?? null;
+                    const detailDate = lastStep?.createdAt || a.updatedAt || a.createdAt;
 
-                    let displayStatus = a.status;
-                    let detailText = null;
-                    let detailDate = null;
-
-                    if (a.status === 'Approved') {
-                      displayStatus = 'Approved';
-                      detailText = 'Membership Granted & Active';
-                      detailDate = a.updatedAt;
-                    } else if (a.status === 'Rejected') {
-                      displayStatus = 'Rejected';
-                      detailText = 'Governance Rejected';
-                      detailDate = latestB?.createdAt || latestComm?.createdAt || a.updatedAt;
-                    } else if (a.status === 'BoardApproved' || latestB?.decision === 'Approved') {
-                      displayStatus = 'BoardApproved';
-                      detailText = `Board: Approved • Ref: ${latestB?.meetingNo || 'Recorded'}`;
-                      detailDate = latestB?.createdAt || a.updatedAt;
-                    } else if (a.status === 'BoardPending' || latestB?.decision === 'Pending') {
-                      displayStatus = 'BoardPending';
-                      detailText = `Board: Pending • Ref: ${latestB?.meetingNo || 'Deliberation'}`;
-                      detailDate = latestB?.createdAt || a.updatedAt;
-                    } else if (a.status === 'CommitteeApproved' || latestComm?.decision === 'Approved') {
-                      displayStatus = 'CommitteeApproved';
-                      detailText = `Committee: Approved • Ref: ${latestComm?.meetingNo || 'Recorded'}`;
-                      detailDate = latestComm?.createdAt || a.updatedAt;
-                    } else if (a.status === 'CommitteePending' || latestComm?.decision === 'Pending') {
-                      displayStatus = 'CommitteePending';
-                      detailText = `Committee: Pending • Ref: ${latestComm?.meetingNo || 'Deliberation'}`;
-                      detailDate = latestComm?.createdAt || a.updatedAt;
-                    } else if (a.status === 'UnderReview') {
-                      if (latestComm) {
-                        displayStatus = latestComm.decision === 'Pending' ? 'CommitteePending' : 'UnderReview';
-                        detailText = `Committee: ${latestComm.decision} • Ref: ${latestComm.meetingNo || '-'}`;
-                        detailDate = latestComm.createdAt;
-                      } else {
-                        displayStatus = 'UnderReview';
-                        detailText = 'Awaiting Committee Review';
-                        detailDate = a.updatedAt;
-                      }
-                    } else {
-                      displayStatus = a.status;
-                      detailDate = a.createdAt;
-                    }
-
-                    const eligDecision = latestElig?.decision || a.eligibility || 'Pending';
-                    const eligNotes = latestElig?.comments || a.eligibilityNotes;
-                    const eligDate = latestElig?.createdAt || a.updatedAt;
-
-                    const effectiveEligLogs = eligSteps.length > 0 ? eligSteps : (a.eligibility ? [{
-                      id: 'init-elig',
-                      meetingNo: 'Desk Screening',
-                      decision: a.eligibility,
-                      comments: a.eligibilityNotes,
-                      createdAt: a.updatedAt || a.createdAt,
-                    }] : []);
+                    const screenings = steps.filter((s) => s.stepType === 'EligibilityScreening' && s.decision !== 'Waiting');
+                    const screened = screenings[screenings.length - 1];
+                    const lastOverride = steps.filter((s) => s.stepType === 'EligibilityOverride').pop();
+                    const eligDecision =
+                      screened?.decision === 'Approved'
+                        ? lastOverride ? 'override' : 'eligible'
+                        : screened?.decision === 'NotApproved'
+                          ? 'noteligible'
+                          : screened?.decision === 'NeedsMoreInformation'
+                            ? 'needsmoreinformation'
+                            : 'pending';
+                    const eligNotes = lastOverride?.comments?.match(/Reason: ([\s\S]*?)\. Rules not met/)?.[1] ?? null;
+                    const eligDate = screened?.createdAt;
+                    const eligSteps = screenings;
 
                     const isExpanded = expandedAppId === a.id;
 
@@ -1358,36 +1126,19 @@ export default function ParticipantDetailPage() {
                                 {humanize(a.categoryApplied)}
                               </p>
                               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                {(() => {
-                                  const tracking = getApplicationTrackingId(a);
-                                  return (
-                                    <span
-                                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider ${
-                                        tracking.type === 'member'
-                                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                                          : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'
-                                      }`}
-                                      title={
-                                        tracking.type === 'member'
-                                          ? 'Official Permanent SCCI Member ID'
-                                          : 'Official Application Request Tracking Reference (Replaces with Member ID upon Governance Approval)'
-                                      }
-                                    >
-                                      {tracking.label}: {tracking.id}
-                                    </span>
-                                  );
-                                })()}
+                                <ApplicationNumberBadge application={a} />
                                 {idx === 0 && (
-                                  <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
+                                  <Chip tone="blue">
                                     Latest
-                                  </span>
+                                  </Chip>
                                 )}
                               </div>
                             </div>
                           </TableCell>
                           <TableCell>
                             <div className="space-y-1">
-                              <StatusBadge status={displayStatus} />
+                              <ApplicationStatusBadge status={displayStatus} />
+                              <StageTicks application={a} />
                               {detailText && (
                                 <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium">
                                   {detailText}
@@ -1403,13 +1154,15 @@ export default function ParticipantDetailPage() {
                           <TableCell>
                             <div className="space-y-1">
                               <EligibilityBadge status={eligDecision} notes={eligNotes} />
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                                Screened: {formatDateTime(eligDate)}
-                              </div>
+                              {eligDate && (
+                                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  Screened: {formatDateTime(eligDate)}
+                                </div>
+                              )}
                               {eligSteps.length > 1 && (
-                                <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-sky-300">
+                                <Chip tone="blue" className="inline-block">
                                   {eligSteps.length} screenings logged
-                                </span>
+                                </Chip>
                               )}
                             </div>
                           </TableCell>
@@ -1437,7 +1190,7 @@ export default function ParticipantDetailPage() {
                               title="Toggle Multi-Stage Governance Audit Logs"
                             >
                               <History className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-                              <span>Logs ({steps.length || (a.eligibility ? 1 : 0)})</span>
+                              <span>Logs ({steps.length})</span>
                               {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                             </Button>
                             <Button
@@ -1446,7 +1199,7 @@ export default function ParticipantDetailPage() {
                               asChild
                               className={cn(
                                 'gap-1.5 h-8 text-xs font-semibold',
-                                a.status === 'Submitted' || a.status === 'UnderReview' || a.status === 'CommitteeApproved' || a.status === 'CommitteePending' || a.status === 'BoardPending'
+                                a.status === 'Submitted' || a.status === 'EligibilityReview' || a.status === 'NeedsMoreInformation' || a.status === 'UnderReview' || a.status === 'CommitteeApproved' || a.status === 'CommitteePending' || a.status === 'BoardPending'
                                   ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
                                   : ''
                               )}
@@ -1512,93 +1265,7 @@ export default function ParticipantDetailPage() {
                                 </Button>
                               </div>
 
-                              <div className="grid gap-3 lg:grid-cols-3">
-                                {/* 1. Eligibility Screening Table */}
-                                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-blue-900 dark:text-blue-300 uppercase">
-                                      1. Eligibility Screening
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">{effectiveEligLogs.length} logs</span>
-                                  </div>
-                                  {effectiveEligLogs.length > 0 ? (
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                      {effectiveEligLogs.map((s, sIdx) => (
-                                        <div key={s.id || sIdx} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] space-y-1">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono font-medium">{s.meetingNo || 'Desk Screening'}</span>
-                                            <StatusBadge status={s.decision} />
-                                          </div>
-                                          <div className="text-[10px] text-slate-400 font-mono">{formatDateTime(s.createdAt)}</div>
-                                          {s.comments && <p className="text-slate-600 dark:text-slate-300 italic text-[10px] mt-0.5">"{s.comments}"</p>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-slate-400 py-2">No eligibility determinations recorded yet.</p>
-                                  )}
-                                </div>
-
-                                {/* 2. Committee Deliberations Table */}
-                                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-indigo-900 dark:text-indigo-300 uppercase">
-                                      2. Committee Deliberations
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">{commSteps.length} logs</span>
-                                  </div>
-                                  {commSteps.length > 0 ? (
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                      {commSteps.map((s) => (
-                                        <div key={s.id} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] space-y-1">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono font-semibold text-slate-900 dark:text-white">{s.meetingNo || 'Deliberation'}</span>
-                                            <StatusBadge status={s.decision} />
-                                          </div>
-                                          <div className="flex items-center justify-between text-[10px] text-slate-400">
-                                            <span>Meeting: {formatDate(s.meetingDate)}</span>
-                                            <span className="font-mono">{formatDateTime(s.createdAt)}</span>
-                                          </div>
-                                          {s.comments && <p className="text-slate-600 dark:text-slate-300 italic text-[10px] mt-0.5">"{s.comments}"</p>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-slate-400 py-2">No committee review recorded yet.</p>
-                                  )}
-                                </div>
-
-                                {/* 3. Board of Directors Table */}
-                                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-300 uppercase">
-                                      3. Board Governance
-                                    </span>
-                                    <span className="text-[10px] text-slate-400">{bSteps.length} logs</span>
-                                  </div>
-                                  {bSteps.length > 0 ? (
-                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                                      {bSteps.map((s) => (
-                                        <div key={s.id} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] space-y-1">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono font-semibold text-slate-900 dark:text-white">{s.meetingNo || 'Deliberation'}</span>
-                                            <StatusBadge status={s.decision} />
-                                          </div>
-                                          <div className="flex items-center justify-between text-[10px] text-slate-400">
-                                            <span>Meeting: {formatDate(s.meetingDate)}</span>
-                                            <span className="font-mono">{formatDateTime(s.createdAt)}</span>
-                                          </div>
-                                          {s.comments && <p className="text-slate-600 dark:text-slate-300 italic text-[10px] mt-0.5">"{s.comments}"</p>}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-[11px] text-slate-400 py-2">
-                                      No Board of Directors review recorded yet.
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
+                              <AuditLogGroups steps={steps} />
                             </TableCell>
                           </TableRow>
                         )}
@@ -1628,7 +1295,7 @@ export default function ParticipantDetailPage() {
 
         <TabsContent value="documents">
           <TabHeader title="Documents & Verification Vault" />
-          <ParticipantDocumentsTab participant={participant} onUpdated={() => refetch()} />
+          <ParticipantDocumentsTab participant={participant} onUpdated={() => refetch()} canManage={canManage} />
         </TabsContent>
 
         {(participant.type === 'Association' || participant.type === 'Organisation') && (
@@ -1651,12 +1318,7 @@ export default function ParticipantDetailPage() {
         />
       )}
 
-      {/* Official Data Sheet Modal */}
-      <OfficialDataSheetModal
-        isOpen={isDataSheetModalOpen}
-        onClose={() => setIsDataSheetModalOpen(false)}
-        participant={participant}
-      />
+
 
       {/* Association Roster Bulk Import Modal */}
       <BulkImportModal
@@ -1723,6 +1385,20 @@ export default function ParticipantDetailPage() {
                   placeholder="e.g. Duplicate account entered by mistake / Formally requested revocation / Terminated by Chamber Council"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-rose-500"
                 />
+                {/* P6b-5: quick reason */}
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {['Entered by mistake'].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      data-testid="quick-reason"
+                      onClick={() => setDeleteReason(q)}
+                      className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   A permanent audit record of this deletion (including this reason, administrator identity, and timestamp) will be retained on the Dashboard Overview for governance and audit verification.
                 </p>

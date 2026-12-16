@@ -1,23 +1,33 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, FileCheck2, FileText, CheckCircle2, Eye, Trash2 } from 'lucide-react';
+import { todayIso } from '@/lib/dates';
+import { wingSpelling } from '@/lib/fees';
+import { useState, useRef } from 'react';
+import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
+import { Plus, Tag, X, Link2, Search, UserCheck, UploadCloud, Camera, CheckCircle2, Eye, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
-import CustomizableSelectField from '@/components/common/CustomizableSelectField';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterIndividual, useParticipantList } from '@/hooks/useParticipants';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import {
+  BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
+  SERVICES_REQUIRED, ageFrom, cleanDetails,
+} from '@/lib/clientForm';
+import { CheckboxGroup, PlainSelect } from '@/components/common/ClientFormControls';
+import { GeoFormFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
 import { cn } from '@/lib/utils';
+import toast from 'react-hot-toast';
+import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
+import { Chip } from '@/components/common/Chip';
 
 const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',
   spouseName: '', spouseContact: '',
   address: '', district: 'Ratnapura', dsDivision: '', gnDivision: '', mobile: '', whatsappOrViber: '', email: '',
-  memberPictureUrl: '', nicDocumentUrl: '', passportDocumentUrl: '',
+  memberPictureUrl: '',
+  nameWithInitials: '', telephone: '', website: '', socialMedia: '',
 };
 
 const TITLES = [
@@ -47,53 +57,48 @@ const PRESET_CHAMBER_ROLES = [
   'Dispute & Arbitration Committee',
 ];
 
-export default function IndividualParticipantForm({ onSuccess }) {
+export default function IndividualParticipantForm({ onSuccess, existingMember = false }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
-  const mutation = useRegisterIndividual({ onSuccess });
+  const [joinedDate, setJoinedDate] = useState('');
+  const mutation = useRegisterIndividual({ onSuccess: (p) => onSuccess?.(p, existingMember ? { memberSince: joinedDate } : undefined) });
+  // P4c-3: multi-select answers, sent as profileDetails.
+  const [details, setDetails] = useState({});
+  const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
+  const age = ageFrom(form.watch('dateOfBirth'));
   const maritalStatus = form.watch('maritalStatus');
+  // R1B: the server stores "<title> <full name>" in the 200-character display name, so the box leaves room for the title.
+  const titleValue = (form.watch('title') || '').trim();
+  const nameLimit = 200 - (titleValue ? titleValue.length + 1 : 0);
   const isMarried = maritalStatus === 'Married';
-  const today = new Date().toISOString().split('T')[0];
-
-  const district = form.watch('district') || 'Ratnapura';
-  const dsDivision = form.watch('dsDivision');
-  const dsOptions = useMemo(() => getDsDivisions(district), [district]);
-  const gnOptions = useMemo(() => getGnDivisions(dsDivision), [dsDivision]);
-
-  useEffect(() => {
-    if (district && dsOptions.length > 0) {
-      const currentDs = form.getValues('dsDivision');
-      if (currentDs && !dsOptions.includes(currentDs)) {
-        form.setValue('dsDivision', '');
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [district, dsOptions, form]);
-
-  useEffect(() => {
-    if (dsDivision && gnOptions.length > 0) {
-      const currentGn = form.getValues('gnDivision');
-      if (currentGn && !gnOptions.includes(currentGn)) {
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [dsDivision, gnOptions, form]);
+  const today = todayIso();
 
   const [selectedRoles, setSelectedRoles] = useState([]);
   const [customRoleInput, setCustomRoleInput] = useState('');
 
   // Isolated Document Storage States (Member Picture, NIC, Passport)
   const [picturePreview, setPicturePreview] = useState(null);
-  const [nicFileName, setNicFileName] = useState('');
-  const [passportFileName, setPassportFileName] = useState('');
+  const [pictureFileName, setPictureFileName] = useState('');
+
+  // PDF, PNG or JPG up to 10 MB (the photo: PNG or JPG), the same rule as the API (P4c-1).
+  const acceptable = (e, what, photo = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return null;
+    const problem = checkDocumentFile(file, { what, photo });
+    if (problem) {
+      toast.error(problem);
+      e.target.value = '';
+      return null;
+    }
+    return file;
+  };
   const [previewDoc, setPreviewDoc] = useState(null);
 
   const pictureInputRef = useRef(null);
-  const nicInputRef = useRef(null);
-  const passportInputRef = useRef(null);
 
   const handlePictureChange = (e) => {
-    const file = e.target.files?.[0];
+    const file = acceptable(e, 'The photo', true);
     if (file) {
+      setPictureFileName(file.name);
       const reader = new FileReader();
       reader.onload = () => {
         setPicturePreview(reader.result);
@@ -107,42 +112,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
     setPicturePreview(null);
     form.setValue('memberPictureUrl', '', { shouldDirty: true });
     if (pictureInputRef.current) pictureInputRef.current.value = '';
-  };
-
-  const handleNicFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setNicFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = () => {
-        form.setValue('nicDocumentUrl', reader.result, { shouldDirty: true });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemoveNic = () => {
-    setNicFileName('');
-    form.setValue('nicDocumentUrl', '', { shouldDirty: true });
-    if (nicInputRef.current) nicInputRef.current.value = '';
-  };
-
-  const handlePassportFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setPassportFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = () => {
-        form.setValue('passportDocumentUrl', reader.result, { shouldDirty: true });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemovePassport = () => {
-    setPassportFileName('');
-    form.setValue('passportDocumentUrl', '', { shouldDirty: true });
-    if (passportInputRef.current) passportInputRef.current.value = '';
   };
 
   // Parent Member Linkage State (e.g. Son/Daughter of existing Chamber Member)
@@ -191,27 +160,41 @@ export default function IndividualParticipantForm({ onSuccess }) {
     }
   };
 
+  // Existing-member mode: the date joined (from the paper file) is asked here once and pre-fills "Member since" in Step 4.
+  const [joinedError, setJoinedError] = useState('');
+  const checkJoined = () => {
+    const problem = existingMember ? joinedDateError(joinedDate) : null;
+    setJoinedError(problem ?? '');
+    return !problem;
+  };
   const handleSubmit = (values) => {
+    if (!checkJoined()) return;
     const payload = omitEmpty(values);
+    if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
     if (selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
+    const profileDetails = cleanDetails(details);
+    if (profileDetails) payload.profileDetails = profileDetails;
     if (isLinkingParent && selectedParent?.id) {
       payload.parentParticipantId = selectedParent.id;
       payload.parentRole = parentRole || 'Father';
       payload.childRole = childRole || 'Son';
       payload.parentRelationship = `${parentRole || 'Father'} -> ${childRole || 'Son'}`;
     }
+    if (existingMember) payload.existingMember = true; // P6b-1: paper-file member (Admin only)
     mutation.mutate(payload);
   };
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" noValidate>
+{existingMember && <JoinedDateField value={joinedDate} onChange={setJoinedDate} error={joinedError} />}
       {/* Name and Title Row - Compact Alignment */}
       <div className="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-3 items-start">
         <SelectField form={form} name="title" label="Title" options={TITLES} />
-        <TextField form={form} name="displayName" label="Full name" required />
+        <TextField form={form} name="displayName" maxLength={nameLimit} label="Full name" required />
       </div>
+      <TextField form={form} name="nameWithInitials" maxLength={150} label="Name with initials" placeholder="e.g. K. A. Perera" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField form={form} name="nic" label="NIC / Identification" required />
@@ -220,32 +203,21 @@ export default function IndividualParticipantForm({ onSuccess }) {
         <TextField
           form={form}
           name="dateOfBirth"
-          label="Date of birth (DD/MM/YYYY)"
+          label="Date of birth"
           type="date"
           min="1920-01-01"
           max={today}
           required
         />
+        <div className="text-xs text-slate-600 dark:text-slate-400 self-end pb-2" data-testid="individual-age">
+          Age: <strong className="text-slate-900 dark:text-white">{age == null ? '—' : `${age} years`}</strong>
+          <span className="ml-1 text-[11px]">(from the date of birth, not stored)</span>
+        </div>
         <TextField form={form} name="mobile" label="Mobile number" required />
+        <TextField form={form} name="telephone" label="Telephone (land line)" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
-        <TextField form={form} name="email" label="Email address" type="email" required />
-        <SelectField form={form} name="district" label="District" options={SRI_LANKA_DISTRICTS} />
-        <SelectField
-          form={form}
-          name="dsDivision"
-          label="DS Division (Divisional Secretariat)"
-          options={dsOptions}
-          placeholder="Select DS Division..."
-        />
-        <CustomizableSelectField
-          form={form}
-          name="gnDivision"
-          label="GN Division (Grama Niladhari Vasama)"
-          baseOptions={gnOptions}
-          storageKey={`scci_custom_gn_${dsDivision || 'general'}`}
-          itemNoun="GN Vasama"
-          placeholder="Select GN Division..."
-        />
+        <TextField form={form} name="email" maxLength={200} label="Email address" type="email" />
+        <GeoFormFields form={form} />
       </div>
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
@@ -295,9 +267,9 @@ export default function IndividualParticipantForm({ onSuccess }) {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-slate-900 dark:text-white">{selectedParent.displayName}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <Chip tone="green">
                         {selectedParent.member?.membershipNo ? `Member #${selectedParent.member.membershipNo}` : 'Chamber Participant'}
-                      </span>
+                      </Chip>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       NIC: {selectedParent.identifier} · Contact: {selectedParent.mobile}
@@ -413,7 +385,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
                 key={role}
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full bg-blue-500/10 text-blue-600 dark:text-cyan-300 border border-blue-500/30"
               >
-                {role}
+                {wingSpelling(role)}
                 <button
                   type="button"
                   onClick={() => handleRemoveRole(role)}
@@ -474,7 +446,7 @@ export default function IndividualParticipantForm({ onSuccess }) {
                   )}
                 >
                   {isSelected ? '✓ ' : '+ '}
-                  {role}
+                  {wingSpelling(role)}
                 </button>
               );
             })}
@@ -489,26 +461,50 @@ export default function IndividualParticipantForm({ onSuccess }) {
             Family &amp; Spouse Details
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField form={form} name="spouseName" label="Spouse full name" />
-            <TextField form={form} name="spouseContact" label="Spouse contact no." />
+            <TextField form={form} name="spouseName" maxLength={150} label="Spouse full name" />
+            <TextField form={form} name="spouseContact" maxLength={50} label="Spouse contact no." />
           </div>
         </div>
       )}
 
-      <TextField form={form} name="address" label="Residential / Postal address" />
+      <TextField form={form} name="address" maxLength={300} label="Residential / Postal address" />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField form={form} name="website" maxLength={255} label="Website" placeholder="https://" />
+        <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. facebook.com/yourpage" />
+      </div>
+
+      {/* P4c-3: categories, challenges, services, communication and committee interests */}
+      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
+        <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+        <CheckboxGroup label="Entrepreneur categories" testId="entrepreneur-categories" options={ENTREPRENEUR_CATEGORIES}
+          value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
+        <CheckboxGroup label="Business challenges" options={BUSINESS_CHALLENGES}
+          value={details.businessChallenges} onChange={setDetail('businessChallenges')} />
+        <CheckboxGroup label="Services required" options={SERVICES_REQUIRED}
+          value={details.servicesRequired} onChange={setDetail('servicesRequired')} />
+        <CheckboxGroup label="Committee interests" options={COMMITTEE_INTERESTS}
+          value={details.committeeInterests} onChange={setDetail('committeeInterests')} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PlainSelect label="Communication language" options={COMMUNICATION_LANGUAGES}
+            value={details.communicationLanguage} onChange={setDetail('communicationLanguage')} />
+          <PlainSelect label="Communication method" options={COMMUNICATION_METHODS}
+            value={details.communicationMethod} onChange={setDetail('communicationMethod')} />
+        </div>
+      </div>
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
-      {/* Isolated Document Storage (Member Picture, NIC, Passport)                */}
+      {/* Member photo (optional). Other documents are added in the Documents step.                */}
       {/* ──────────────────────────────────────────────────────────────────────── */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
         <div className="flex items-center gap-2">
           <UploadCloud className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
           <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-            Isolated Document Storage (Optional)
+            Member photo (optional)
           </h4>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Upload member identification and photo into dedicated, separate storage columns. You can preview these anytime in the participant profile.
+          PNG or JPG, up to 10 MB. Without a photo a placeholder avatar is shown. The BR certificate and other documents are added in the Documents step.
         </p>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -521,7 +517,8 @@ export default function IndividualParticipantForm({ onSuccess }) {
               <input
                 ref={pictureInputRef}
                 type="file"
-                accept="image/*"
+                accept={PHOTO_ACCEPT}
+                aria-label="Member picture"
                 onChange={handlePictureChange}
                 className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
               />
@@ -572,97 +569,6 @@ export default function IndividualParticipantForm({ onSuccess }) {
             )}
           </div>
 
-          {/* NIC / ID Card Document */}
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between space-y-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                <FileCheck2 className="h-3.5 w-3.5 text-blue-600" /> NIC / ID Card Copy
-              </label>
-              <input
-                ref={nicInputRef}
-                type="file"
-                accept="image/*,.pdf"
-                onChange={handleNicFileChange}
-                className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
-              />
-            </div>
-            {nicFileName && (
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{nicFileName}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDoc({
-                      title: 'National Identity Card (NIC)',
-                      url: form.getValues('nicDocumentUrl'),
-                      participantName: form.getValues('displayName') || 'General Member Applicant',
-                      identifier: form.getValues('nic') || 'NIC-PREVIEW',
-                    })}
-                    className="text-[11px] text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                  >
-                    <Eye className="h-3 w-3" /> Preview
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemoveNic}
-                    className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                    title="Remove NIC Document"
-                  >
-                    <Trash2 className="h-3 w-3" /> Remove
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Passport Document */}
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between space-y-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 text-blue-600" /> Passport Document
-              </label>
-              <input
-                ref={passportInputRef}
-                type="file"
-                accept="image/*,.pdf"
-                onChange={handlePassportFileChange}
-                className="text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer w-full"
-              />
-            </div>
-            {passportFileName && (
-              <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{passportFileName}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDoc({
-                      title: 'Passport Document',
-                      url: form.getValues('passportDocumentUrl'),
-                      participantName: form.getValues('displayName') || 'General Member Applicant',
-                      identifier: form.getValues('nic') || 'PASSPORT-PREVIEW',
-                    })}
-                    className="text-[11px] text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                  >
-                    <Eye className="h-3 w-3" /> Preview
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRemovePassport}
-                    className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-                    title="Remove Passport Document"
-                  >
-                    <Trash2 className="h-3 w-3" /> Remove
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

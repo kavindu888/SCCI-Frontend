@@ -1,17 +1,25 @@
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useSectorOptions } from '@/hooks/useSectors';
+import { todayIso } from '@/lib/dates';
+import { useEffect, useState, useRef } from 'react';
+import { JoinedDateField, joinedDateError } from '@/components/intake/JoinedDateField';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
-import CustomizableSelectField from '@/components/common/CustomizableSelectField';
 import { useZodForm } from '@/hooks/useZodForm';
 import { useRegisterOrganisation } from '@/hooks/useParticipants';
-import { ASSOCIATION_LEGAL_STATUSES, LEGAL_STATUSES, SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { ASSOCIATION_LEGAL_STATUSES, LEGAL_STATUSES } from '@/lib/enums';
+import { GeoFormFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { organisationParticipantSchema } from '@/schemas/organisationParticipant.schema';
 import * as participantsApi from '@/api/participants.api';
-import { downloadAssociationExcelTemplate, downloadAssociationBlankPdf } from '@/lib/exportTemplates';
-import { Users, Upload, FileSpreadsheet, FileText, Download, X } from 'lucide-react';
+import { downloadAssociationExcelTemplate } from '@/lib/exportTemplates';
+import { Users, Upload, FileSpreadsheet, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CheckboxGroup, PeopleTable, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import {
+  COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, MAJOR_MARKETS,
+  ORGANISATION_TYPES, cleanDetails,
+} from '@/lib/clientForm';
+import { notify } from '@/components/common/AppDialog';
 
 const EMPTY = {
   displayName: '',
@@ -31,27 +39,25 @@ const EMPTY = {
   mobile: '',
   whatsappOrViber: '',
   email: '',
+  telephone: '',
+  website: '',
+  socialMedia: '',
+  organisationType: '',
+  corporateForm: '',
 };
 
-const TRADE_CLASSIFICATIONS = [
-  'Retail Trade',
-  'Wholesale Distribution',
-  'Export & International Trade',
-  'Import Operations',
-  'Gem & Jewellery',
-  'Plantation & Agriculture',
-  'Tourism & Hospitality',
-  'ICT & Digital Services',
-  'Manufacturing & Industrial',
-  'Construction & Engineering',
-  'Healthcare & Pharmaceuticals',
-  'Financial Services',
-  'Education & Training',
-  'Transport & Logistics',
-  'Other',
+// P4c-2: the directors / owners table and the ONE main contact.
+const DIRECTOR_COLUMNS = [
+  { key: 'name', label: 'Name' },
+  { key: 'nic', label: 'NIC' },
+  { key: 'designation', label: 'Position' },
+  { key: 'ownershipPercentage', label: 'Ownership %', type: 'number' },
 ];
+const EMPTY_CONTACT = { name: '', designation: '', nic: '', mobile: '', email: '', preferredCommunication: '' };
 
-export default function OrganisationParticipantForm({ onSuccess, entityType = 'Organisation' }) {
+
+export default function OrganisationParticipantForm({ onSuccess, entityType = 'Organisation', existingMember = false }) {
+  const tradeClassifications = [...useSectorOptions(), 'Other'];
   const isAssociation = entityType === 'Association';
   const initialValues = {
     ...EMPTY,
@@ -59,7 +65,16 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
   };
 
   const form = useZodForm(organisationParticipantSchema, initialValues);
-  const mutation = useRegisterOrganisation({ onSuccess });
+  const [joinedDate, setJoinedDate] = useState('');
+  const mutation = useRegisterOrganisation({});
+
+  const [mainContact, setMainContact] = useState(EMPTY_CONTACT);
+  const [directors, setDirectors] = useState([]);
+  const [details, setDetails] = useState({});
+  const [peopleError, setPeopleError] = useState('');
+  const setContact = (key) => (value) => setMainContact((c) => ({ ...c, [key]: value }));
+  const setDetail = (key) => (value) => setDetails((d) => ({ ...d, [key]: value }));
+  const ownershipTotal = directors.reduce((sum, d) => sum + (Number(d.ownershipPercentage) || 0), 0);
 
   const [rosterFile, setRosterFile] = useState(null);
   const [isUploadingRoster, setIsUploadingRoster] = useState(false);
@@ -67,66 +82,77 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
 
   const legalStatus = form.watch('legalStatus');
   const showAssociationType = isAssociation || ASSOCIATION_LEGAL_STATUSES.includes(legalStatus);
-  const today = new Date().toISOString().split('T')[0];
-
-  const district = form.watch('district') || 'Ratnapura';
-  const dsDivision = form.watch('dsDivision');
-  const dsOptions = useMemo(() => getDsDivisions(district), [district]);
-  const gnOptions = useMemo(() => getGnDivisions(dsDivision), [dsDivision]);
-
-  useEffect(() => {
-    if (district && dsOptions.length > 0) {
-      const currentDs = form.getValues('dsDivision');
-      if (currentDs && !dsOptions.includes(currentDs)) {
-        form.setValue('dsDivision', '');
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [district, dsOptions, form]);
-
-  useEffect(() => {
-    if (dsDivision && gnOptions.length > 0) {
-      const currentGn = form.getValues('gnDivision');
-      if (currentGn && !gnOptions.includes(currentGn)) {
-        form.setValue('gnDivision', '');
-      }
-    }
-  }, [dsDivision, gnOptions, form]);
+  const today = todayIso();
 
   useEffect(() => {
     if (!showAssociationType) form.setValue('associationType', '');
   }, [showAssociationType, form]);
 
+  // Existing-member mode: the date joined (from the paper file) is asked here once and pre-fills "Member since" in Step 4.
+  const [joinedError, setJoinedError] = useState('');
+  const checkJoined = () => {
+    const problem = existingMember ? joinedDateError(joinedDate) : null;
+    setJoinedError(problem ?? '');
+    return !problem;
+  };
   const submit = async (values) => {
+    if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (!showAssociationType) delete payload.associationType;
     payload.entityType = isAssociation ? 'Association' : entityType;
     payload.type = isAssociation ? 'Association' : entityType;
+    if (isAssociation) delete payload.corporateForm;
 
+    // P4c-2: ONE main contact (name and mobile required) and the directors / owners table.
+    if (!mainContact.name.trim() || !mainContact.mobile.trim()) {
+      setPeopleError('Enter the main contact: a name and a mobile number.');
+      return;
+    }
+    const rows = directors.filter((d) => Object.values(d).some((v) => String(v ?? '').trim() !== ''));
+    if (rows.some((d) => !String(d.name ?? '').trim())) {
+      setPeopleError('Each director / owner needs a name.');
+      return;
+    }
+    if (ownershipTotal > 100) {
+      setPeopleError('The ownership of all directors / owners together cannot be more than 100 %.');
+      return;
+    }
+    setPeopleError('');
+    payload.mainContact = omitEmpty(mainContact);
+    payload.directors = rows.map((d) => ({
+      ...omitEmpty(d),
+      ownershipPercentage: d.ownershipPercentage === '' || d.ownershipPercentage == null ? undefined : Number(d.ownershipPercentage),
+    }));
+    const profileDetails = cleanDetails(isAssociation ? { ...details, majorMarkets: undefined, exportCountries: undefined } : details);
+    if (profileDetails) payload.profileDetails = profileDetails;
+
+    if (existingMember) payload.existingMember = true; // P6b-1: paper-file member (Admin only)
     mutation.mutate(payload, {
       onSuccess: async (createdOrg) => {
         if (rosterFile && createdOrg?.id) {
           try {
             setIsUploadingRoster(true);
             const res = await participantsApi.bulkImportParticipants(rosterFile, createdOrg.id);
-            alert(`Association registered successfully! Imported ${res.importedCount || 0} constituent members.`);
+            notify(`Association registered successfully! Imported ${res.importedCount || 0} constituent members.`);
           } catch (err) {
-            alert('Association registered, but member roster import failed: ' + (err.message || 'File error'));
+            notify('Association registered, but member roster import failed: ' + (err.message || 'File error'));
           } finally {
             setIsUploadingRoster(false);
           }
         }
-        if (onSuccess) onSuccess(createdOrg);
+        if (onSuccess) onSuccess(createdOrg, existingMember ? { memberSince: joinedDate } : undefined);
       },
     });
   };
 
   return (
     <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
+      {existingMember && <JoinedDateField value={joinedDate} onChange={setJoinedDate} error={joinedError} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           form={form}
           name="displayName"
+          maxLength={200}
           label={isAssociation ? 'Association Display Name / Trading Name' : 'Display Name / Trading Name'}
           placeholder={isAssociation ? 'e.g. Sabaragamuwa Gem Traders Association' : 'e.g. Sabora Holdings'}
           required
@@ -134,6 +160,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField
           form={form}
           name="identifier"
+          maxLength={50}
           label={isAssociation ? 'Association Registration Number' : 'Business Registration Number'}
           placeholder="e.g. PV 123456 (the SCCI code is assigned automatically)"
           required
@@ -141,12 +168,14 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         <TextField
           form={form}
           name="registeredName"
+          maxLength={200}
           label={isAssociation ? 'Registered Association / Legal Name' : 'Registered Corporate / Legal Name'}
           required
         />
         <TextField
           form={form}
           name="tradingName"
+          maxLength={200}
           label="Alternate Trading Name / Brand (Optional)"
         />
         <SelectField
@@ -156,10 +185,15 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           options={LEGAL_STATUSES}
           required
         />
+        <SelectField form={form} name="organisationType" label="Organisation type" options={ORGANISATION_TYPES} />
+        {!isAssociation && (
+          <SelectField form={form} name="corporateForm" label="Corporate membership form" options={CORPORATE_FORMS} />
+        )}
         {showAssociationType && (
           <TextField
             form={form}
             name="associationType"
+            maxLength={50}
             label="Association Type / Category (BR-019)"
             placeholder="e.g. Trade Guild, Sector Council, Merchants Forum"
             required
@@ -169,39 +203,26 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
           form={form}
           name="tradeClassification"
           label="Trade Classification / Sector"
-          options={TRADE_CLASSIFICATIONS}
+          options={tradeClassifications}
         />
         <TextField
           form={form}
           name="incorporationDate"
-          label="Incorporation / Reg. date (DD/MM/YYYY)"
+          label="Incorporation / Reg. date"
           type="date"
           min="1850-01-01"
           max={today}
         />
         <TextField form={form} name="mobile" label="Official Mobile / Contact" required />
+        <TextField form={form} name="telephone" label="Telephone" />
         <TextField form={form} name="whatsappOrViber" label="WhatsApp / Viber" />
-        <TextField form={form} name="email" label="Official Email" type="email" required />
-        <SelectField form={form} name="district" label="District" options={SRI_LANKA_DISTRICTS} />
-        <SelectField
-          form={form}
-          name="dsDivision"
-          label="DS Division (Divisional Secretariat)"
-          options={dsOptions}
-          placeholder="Select DS Division..."
-        />
-        <CustomizableSelectField
-          form={form}
-          name="gnDivision"
-          label="GN Division (Grama Niladhari Vasama)"
-          baseOptions={gnOptions}
-          storageKey={`scci_custom_gn_${dsDivision || 'general'}`}
-          itemNoun="GN Vasama"
-          placeholder="Select GN Division..."
-        />
+        <TextField form={form} name="email" maxLength={200} label="Official Email" type="email" />
+        <GeoFormFields form={form} />
+        <TextField form={form} name="website" maxLength={255} label="Website" placeholder="https://" />
+        <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. linkedin.com/company/..." />
       </div>
 
-      <TextField form={form} name="address" label="Official / Registered Office Address" />
+      <TextField form={form} name="address" maxLength={300} label="Official / Registered Office Address" />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -215,18 +236,64 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Executive Representatives & Board Members
-          </label>
-          <textarea
-            {...form.register('executiveRepresentatives')}
-            rows={2}
-            placeholder="Managing Director, CEO, Resident Directors, Authorized Corporate Signatories"
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
-          />
+      </div>
+
+      {/* P4c-2: ONE main contact */}
+      <div data-testid="main-contact" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
+        <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Main contact (one person)</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <PlainInput label="Contact name" maxLength={150} value={mainContact.name} onChange={setContact('name')} required />
+          <PlainInput label="Contact designation" maxLength={100} value={mainContact.designation} onChange={setContact('designation')} />
+          <PlainInput label="Contact NIC" value={mainContact.nic} onChange={setContact('nic')} />
+          <PlainInput label="Contact mobile" value={mainContact.mobile} onChange={setContact('mobile')} required />
+          <PlainInput label="Contact email" type="email" maxLength={150} value={mainContact.email} onChange={setContact('email')} />
+          <PlainSelect label="Preferred communication" options={COMMUNICATION_METHODS}
+            value={mainContact.preferredCommunication} onChange={setContact('preferredCommunication')} />
         </div>
       </div>
+
+      {/* P4c-2: directors / owners table */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+        <PeopleTable
+          title={isAssociation ? 'Office bearers / directors' : 'Board of directors / owners'}
+          addLabel="Add director / owner"
+          testId="directors-table"
+          columns={DIRECTOR_COLUMNS}
+          rows={directors}
+          onChange={setDirectors}
+          footer={
+            directors.length > 0 && (
+              <p data-testid="ownership-total" className={`text-xs ${ownershipTotal > 100 ? 'text-red-600' : 'text-slate-500'}`}>
+                Total ownership: {ownershipTotal}%
+              </p>
+            )
+          }
+        />
+      </div>
+
+      {/* P4c-3: categories, markets and benefits */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
+        <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
+          value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
+        {!isAssociation && (
+          <>
+            <CheckboxGroup label="Major markets" testId="major-markets" options={MAJOR_MARKETS}
+              value={details.majorMarkets} onChange={setDetail('majorMarkets')} />
+            {details.majorMarkets?.includes('Export') && (
+              <PlainInput label="Export countries" placeholder="e.g. Japan, UAE" value={details.exportCountries} onChange={setDetail('exportCountries')} />
+            )}
+          </>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PlainSelect label="Communication language" options={COMMUNICATION_LANGUAGES}
+            value={details.communicationLanguage} onChange={setDetail('communicationLanguage')} />
+          <PlainInput label="Expected benefits from the Chamber" value={details.expectedBenefits} onChange={setDetail('expectedBenefits')} />
+        </div>
+      </div>
+
+      {peopleError && (
+        <p role="alert" className="text-xs font-semibold text-red-600 dark:text-red-400">{peopleError}</p>
+      )}
 
       {/* Member Roster (Optional at Registration for Associations) */}
       {showAssociationType && (

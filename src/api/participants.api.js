@@ -9,6 +9,18 @@ export const registerIndividual = (payload) =>
 export const registerOrganisation = (payload) =>
   client.post('/participants/organisations', payload).then((r) => r.data);
 
+// P6b: existing (paper-file) members. Admin only.
+// { memberSince, category, validUntil, oldMembershipNo, paperFileReference } -> { memberId, membershipNo, status, information }
+export const saveExistingMember = (participantId, payload) =>
+  client.post(`/participants/${participantId}/existing-member`, payload).then((r) => r.data);
+
+// Sensitive fields (member since, valid until, category, old number) need { reason }.
+export const editExistingMember = (participantId, payload) =>
+  client.put(`/participants/${participantId}/existing-member`, payload).then((r) => r.data);
+
+export const getChangeHistory = (participantId) =>
+  client.get(`/participants/${participantId}/change-history`).then((r) => r.data);
+
 // GET /participants?page=&pageSize=&search=&type=&wing=&status=&serviceRegional= -> { items, total, page, pageSize }: browse everyone, alphabetically.
 export const listParticipants = ({
   page = 1,
@@ -25,6 +37,13 @@ export const listParticipants = ({
   dsDivision,
   gnDivision,
   memberStatus,
+  applicationStatus, // Draft | UnderReview | CommitteeApproved | NeedsMoreInformation (dashboard "Awaiting decision")
+  rollSector, // P6-8: a Dashboard sector x scale cell (chamber-roll businesses)
+  rollScale,
+  category, // P8-2: membership category
+  registeredFrom, // P8-2: registration date range (yyyy-MM-dd)
+  registeredTo,
+  sort, // lifeMemberNo | lifeMemberNoDesc (default: by name)
 } = {}) =>
   client
     .get('/participants', {
@@ -32,6 +51,7 @@ export const listParticipants = ({
         page,
         pageSize,
         ...(search ? { search } : {}),
+        ...(sort ? { sort } : {}),
         ...(type && type !== 'All' ? { type } : {}),
         ...(wing && wing !== 'All' ? { wing } : {}),
         ...(status && status !== 'All' ? { status } : {}),
@@ -43,6 +63,12 @@ export const listParticipants = ({
         ...(dsDivision && dsDivision !== 'All' ? { dsDivision } : {}),
         ...(gnDivision && gnDivision !== 'All' ? { gnDivision } : {}),
         ...(memberStatus && memberStatus !== 'All' ? { memberStatus } : {}),
+        ...(applicationStatus ? { applicationStatus } : {}),
+        ...(rollSector ? { rollSector } : {}),
+        ...(rollScale ? { rollScale } : {}),
+        ...(category && category !== 'All' ? { category } : {}),
+        ...(registeredFrom ? { registeredFrom } : {}),
+        ...(registeredTo ? { registeredTo } : {}),
       },
     })
     .then((r) => r.data);
@@ -111,8 +137,9 @@ export const enroll = (participantId, payload) =>
 export const updateParticipant = (id, payload) =>
   client.put(`/participants/${id}`, payload).then((r) => r.data);
 
-export const toggleStatus = (id, isActive) =>
-  client.patch(`/participants/${id}/status`, { isActive }).then((r) => r.data);
+// P5-3: re-activating a member without a payment is an admin waiver and needs a reason.
+export const toggleStatus = (id, isActive, reason) =>
+  client.patch(`/participants/${id}/status`, { isActive, reason }).then((r) => r.data);
 
 export const updateBusinessProfile = (participantId, businessProfileId, payload) =>
   client.put(`/participants/${participantId}/business-profiles/${businessProfileId}`, payload).then((r) => r.data);
@@ -132,11 +159,24 @@ export const upgradeToMember = (participantId, payload) =>
 export const purgeParticipant = (id, reason) =>
   client.post(`/participants/${id}/purge`, { reason }).then((r) => r.data);
 
-export const getPurgedRecords = () =>
-  client.get('/participants/purged-records').then((r) => r.data);
 
-export const deletePurgedRecord = (id) =>
-  client.delete(`/participants/purged-records/${id}`).then((r) => r.data);
 
 export const deleteWingEnrollment = (participantId, wingCode) =>
   client.delete(`/participants/${participantId}/wing-enrollments/${wingCode}`).then((r) => r.data);
+
+// P5-0: up to 3 optional other documents per participant (each with a typed name) and the one optional photo.
+export const addDocument = (participantId, payload) =>
+  client.post(`/participants/${participantId}/documents`, payload).then((r) => r.data);
+
+export const updateDocument = (participantId, documentId, payload) =>
+  client.put(`/participants/${participantId}/documents/${documentId}`, payload).then((r) => r.data);
+
+export const removeDocument = (participantId, documentId) =>
+  client.delete(`/participants/${participantId}/documents/${documentId}`).then((r) => r.data);
+
+export const getPhoto = (participantId) => client.get(`/participants/${participantId}/photo`).then((r) => r.data);
+
+export const setPhoto = (participantId, photoUrl, photoName) =>
+  client.put(`/participants/${participantId}/photo`, { photoUrl, photoName }).then((r) => r.data);
+
+export const removePhoto = (participantId) => client.delete(`/participants/${participantId}/photo`).then((r) => r.data);

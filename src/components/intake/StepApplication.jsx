@@ -4,22 +4,26 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import CategorySpecificFormFields, { CategoryDataDisplay } from '@/components/applications/CategorySpecificFormFields';
 import { Section, ProposerPicker } from '@/components/applications/DecisionSections';
-import DocumentChecklist from '@/components/applications/DocumentChecklist';
+import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import MemberSheetCard from '@/components/intake/MemberSheetCard';
 import ReasonsToJoinInput from '@/components/applications/ReasonsToJoinInput';
 import { SelectField } from '@/components/common/FormFields';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDraftApplication, useUpdateDraftApplication, useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { useZodForm } from '@/hooks/useZodForm';
-import { CORE_MEMBER_CATEGORIES } from '@/lib/enums';
+import { categoryOptionsFor } from '@/lib/enums';
 import { humanize } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { draftApplicationSchema } from '@/schemas/misc.schema';
+import { askConfirm } from '@/components/common/AppDialog';
 
 const P = PERMISSIONS.Application;
 
-function DraftForm({ participantId, onDrafted }) {
-  const form = useZodForm(draftApplicationSchema, { categoryApplied: '' });
+function DraftForm({ participantId, participantType, onDrafted, onCategoryChange }) {
+  // Only the categories of this participant type are offered (an individual never sees Corporate or Association).
+  const options = categoryOptionsFor(participantType);
+  const form = useZodForm(draftApplicationSchema, { categoryApplied: options.length === 1 ? options[0].value : '' });
   const [categoryData, setCategoryData] = useState({});
   const mutation = useDraftApplication({ onSuccess: onDrafted });
 
@@ -27,7 +31,9 @@ function DraftForm({ participantId, onDrafted }) {
 
   useEffect(() => {
     setCategoryData({});
-  }, [categoryApplied]);
+    // P8-0: the Fees-on-approval card follows the category as soon as it is selected.
+    if (onCategoryChange) onCategoryChange(categoryApplied || '');
+  }, [categoryApplied, onCategoryChange]);
 
   const handleSubmit = (v) => {
     mutation.mutate({
@@ -48,7 +54,7 @@ function DraftForm({ participantId, onDrafted }) {
           form={form}
           name="categoryApplied"
           label="Membership category"
-          options={CORE_MEMBER_CATEGORIES}
+          options={options}
           required
         />
       </div>
@@ -79,6 +85,7 @@ export default function StepApplication({
   applicationLoading,
   applicationError,
   onDrafted,
+  onCategoryChange,
   onNext,
   onBack,
 }) {
@@ -117,7 +124,7 @@ export default function StepApplication({
         description="Choose the membership category to draft the application."
       >
         {can(P.Create) ? (
-          <DraftForm participantId={participantId} onDrafted={onDrafted} />
+          <DraftForm participantId={participantId} participantType={participant?.type} onDrafted={onDrafted} onCategoryChange={onCategoryChange} />
         ) : (
           <p className="text-sm text-slate-400">You do not have permission to draft applications.</p>
         )}
@@ -134,14 +141,14 @@ export default function StepApplication({
     });
   };
 
-  const handleCancelDraft = () => {
-    if (window.confirm('Are you sure you want to change category? This will clear current draft criteria so you can choose anew.')) {
+  const handleCancelDraft = async () => {
+    if (await askConfirm('Are you sure you want to change category? This will clear current draft criteria so you can choose anew.')) {
       deleteMutation.mutate();
     }
   };
 
-  const handleDeleteDraft = () => {
-    if (window.confirm('Are you sure you want to permanently delete this draft application?')) {
+  const handleDeleteDraft = async () => {
+    if (await askConfirm('Are you sure you want to permanently delete this draft application?')) {
       deleteMutation.mutate();
     }
   };
@@ -272,14 +279,13 @@ export default function StepApplication({
         <div className="space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
             <FilePlus2 className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
-            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">Supporting Documents</h3>
+            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">Documents</h3>
           </div>
-          <DocumentChecklist
-            application={application}
-            participant={participant}
-            editable={isDraft && can(P.AttachDocument)}
-          />
+          <ParticipantDocumentsTab participant={participant} canManage={isDraft && can(P.AttachDocument)} />
         </div>
+
+        {/* Association and Corporate only: the filled official template (renders nothing for an individual) */}
+        <MemberSheetCard participant={participant} canManage={isDraft && can(P.AttachDocument)} />
 
         {/* Step Navigation */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/60">

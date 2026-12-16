@@ -11,3 +11,7 @@ export const changePassword = (payload) =>
 // GET /auth/me -> UserProfileDto
 export const getCurrentUser = () =>
   client.get('/auth/me').then((r) => r.data);
+
+// POST /auth/verify-password { currentPassword } -> { verified: true } (400 when wrong). Changes nothing.
+export const verifyPassword = (currentPassword) =>
+  client.post('/auth/verify-password', { currentPassword }).then((r) => r.data);

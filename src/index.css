@@ -2,52 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme tokens as HSL triplets: tailwind.config.js wraps them as hsl(var(--token)), which is also what
-   lets opacity modifiers like bg-primary/90 work. (shadcn's CLI generated oklch() values here, which
-   are invalid inside hsl() and made dialogs/popovers transparent.) */
+/* ═══════════════════════════════════════════════════════════════════
+   P7a-1 Theme tokens (light + dark). Shadcn tokens stay HSL triplets: tailwind.config.js wraps them as
+   hsl(var(--token)), which is what lets opacity modifiers like bg-primary/90 work.
+   Brand palette: Blue #1B3E9C (UI blue #2563EB), Cyan #1BA3C6, Green #2F9E44, Gold #D9A021, Danger #C2362F.
+   ═══════════════════════════════════════════════════════════════════ */
 @layer base {
   :root {
-    --background: 240 10% 4%;
-    --foreground: 0 0% 98%;
-    --card: 240 8% 6%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 8% 6%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 217 91% 60%;
+    --brand-blue: #1B3E9C;
+    --brand-ui: #2563EB;
+    --brand-cyan: #1BA3C6;
+    --brand-green: #2F9E44;
+    --brand-gold: #D9A021;
+    --brand-danger: #C2362F;
+    --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Dark (default) */
+    --app-bg: #0A0E19;
+    --text-strong: #F1F5FB;
+    --text-muted: #94A3B8;
+    --glass-bg: rgba(18, 24, 40, 0.78);
+    --glass-bg-strong: rgba(14, 19, 33, 0.94);
+    --glass-border: rgba(120, 140, 190, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.05);
+    --glass-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.5);
+    --glass-blur: 18px;
+    --tab-ink: #E2E8F0;
+
+    --background: 225 27% 8%;
+    --foreground: 214 45% 96%;
+    --card: 225 25% 11%;
+    --card-foreground: 214 45% 96%;
+    --popover: 225 25% 11%;
+    --popover-foreground: 214 45% 96%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 6% 12%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 6% 14%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 240 6% 14%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 6% 16%;
-    --input: 240 6% 16%;
-    --ring: 217 91% 60%;
-    --radius: 0.5rem;
+    --secondary: 224 20% 16%;
+    --secondary-foreground: 214 45% 96%;
+    --muted: 224 20% 15%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 224 20% 17%;
+    --accent-foreground: 214 45% 96%;
+    --destructive: 3 61% 47%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 224 18% 20%;
+    --input: 224 18% 20%;
+    --ring: 221 83% 53%;
+    --radius: 0.75rem;
   }
 
   html.light {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --app-bg: #EEF3FA;
+    --text-strong: #0F1B3D;
+    --text-muted: #5B6B86;
+    --glass-bg: rgba(255, 255, 255, 0.66);
+    --glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --glass-border: rgba(27, 62, 156, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.7);
+    --glass-shadow: 0 10px 30px -14px rgba(27, 62, 156, 0.22);
+    --tab-ink: #0F1B3D;
+
+    --background: 216 52% 96%;
+    --foreground: 225 60% 15%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 225 60% 15%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 225 60% 15%;
     --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222 47% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222 47% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 40% 94%;
+    --secondary-foreground: 225 60% 15%;
+    --muted: 216 40% 94%;
+    --muted-foreground: 218 19% 44%;
+    --accent: 216 40% 93%;
+    --accent-foreground: 225 60% 15%;
+    --destructive: 3 61% 47%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 30% 86%;
+    --input: 216 30% 84%;
     --ring: 221 83% 53%;
   }
 }
@@ -56,82 +89,133 @@
   * {
     @apply border-border;
   }
-  /* Eliminate white flash before React mounts — html + body both locked to dark canvas */
   html {
-    background-color: #090b10;
+    background-color: var(--app-bg);
   }
   body {
-    @apply bg-background text-foreground font-sans;
-    background-color: #090b10;
-    font-family: 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    @apply bg-background text-foreground;
+    background-color: var(--app-bg);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
   }
-  html.light body {
-    background-color: #f1f5f9;
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
   }
 }
 
+/* Headings keep the heading font even where a component adds `font-roboto` (now the body font). */
+:is(h1, h2, h3, h4).font-roboto,
+:is(h1, h2, h3, h4).font-sans {
+  font-family: var(--font-heading);
+}
+
 /* ═══════════════════════════════════════════════════════════════════
-   Glassmorphic Theme Engine — ambient dark canvas
+   Glassmorphic canvas (Login)
    ═══════════════════════════════════════════════════════════════════ */
 body.glass-canvas {
   background:
-    radial-gradient(circle at 15% 15%, rgba(58, 134, 255, 0.12), transparent 45%),
-    radial-gradient(circle at 85% 85%, rgba(0, 245, 212, 0.08), transparent 45%),
-    #070D1E;
+    radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.14), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(27, 163, 198, 0.10), transparent 45%),
+    #0F121B;
   background-attachment: fixed;
   min-height: 100vh;
   color: #ffffff;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   App Shell — persistent canvas for authenticated pages (Neutral Corporate Palette)
+   App shell canvas: soft mountain background (P7a-1). Layered ridges drawn as inline SVG over a gradient,
+   fixed to the viewport so glass panels blur over it.
    ═══════════════════════════════════════════════════════════════════ */
-/* ── Dark Mode Shell Canvas (Default: Deep Neutral Dark Slate / Near-Black) ── */
 body.shell-canvas {
-  background: #090b10;
-  background-attachment: fixed;
   min-height: 100vh;
-  color: #f1f5f9;
-
-  --background: 240 10% 4%;
-  --foreground: 0 0% 98%;
-  --card: 240 8% 6%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 8% 6%;
-  --popover-foreground: 0 0% 98%;
-  --border: 240 5% 15%;
-  --input: 240 5% 15%;
-  --muted: 240 6% 11%;
-  --muted-foreground: 240 5% 65%;
-  --accent: 240 5% 15%;
-  --accent-foreground: 0 0% 98%;
-  --ring: 215 20% 65%;
+  color: var(--text-strong);
+  background-color: var(--app-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 400' preserveAspectRatio='none'%3E%3Cpath d='M0 260 L120 190 L230 235 L360 140 L470 205 L600 120 L720 200 L850 150 L980 215 L1110 130 L1240 200 L1350 160 L1440 190 L1440 400 L0 400Z' fill='%231B3E9C' fill-opacity='0.22'/%3E%3Cpath d='M0 310 L150 250 L280 290 L420 220 L560 285 L700 230 L840 290 L980 240 L1120 295 L1260 235 L1440 280 L1440 400 L0 400Z' fill='%231BA3C6' fill-opacity='0.14'/%3E%3Cpath d='M0 350 L180 310 L340 345 L520 300 L700 350 L880 315 L1060 352 L1240 318 L1440 345 L1440 400 L0 400Z' fill='%232F9E44' fill-opacity='0.12'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 12% 0%, rgba(37, 99, 235, 0.20), transparent 55%),
+    radial-gradient(ellipse at 95% 10%, rgba(27, 163, 198, 0.12), transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(217, 160, 33, 0.06), transparent 60%);
+  background-repeat: no-repeat;
+  background-size: 100% 46vh, cover, cover, cover;
+  background-position: bottom center, center, center, center;
+  background-attachment: fixed;
 }
 
-/* ── Light Mode Shell Canvas (Clean Off-White / Gray) ── */
-html:not(.dark) body.shell-canvas,
 html.light body.shell-canvas {
-  background: #f1f5f9;
-  background-attachment: fixed;
-  min-height: 100vh;
-  color: #0f172a;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 400' preserveAspectRatio='none'%3E%3Cpath d='M0 260 L120 190 L230 235 L360 140 L470 205 L600 120 L720 200 L850 150 L980 215 L1110 130 L1240 200 L1350 160 L1440 190 L1440 400 L0 400Z' fill='%231B3E9C' fill-opacity='0.08'/%3E%3Cpath d='M0 310 L150 250 L280 290 L420 220 L560 285 L700 230 L840 290 L980 240 L1120 295 L1260 235 L1440 280 L1440 400 L0 400Z' fill='%231BA3C6' fill-opacity='0.09'/%3E%3Cpath d='M0 350 L180 310 L340 345 L520 300 L700 350 L880 315 L1060 352 L1240 318 L1440 345 L1440 400 L0 400Z' fill='%232F9E44' fill-opacity='0.08'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 10% 0%, rgba(37, 99, 235, 0.10), transparent 55%),
+    radial-gradient(ellipse at 95% 5%, rgba(27, 163, 198, 0.10), transparent 50%),
+    radial-gradient(ellipse at 15% 100%, rgba(217, 160, 33, 0.08), transparent 55%);
+}
 
-  --background: 210 28% 95%;
-  --foreground: 222 47% 11%;
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --border: 214 25% 86%;
-  --input: 214 25% 86%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222 47% 11%;
-  --ring: 215 20% 25%;
+/* ═══════════════════════════════════════════════════════════════════
+   Glass surfaces. Components still carry their old solid classes (bg-white / dark:bg-[#0f1423] …); these rules
+   turn the common card surfaces into glass panels without touching each component's markup or behaviour.
+   ═══════════════════════════════════════════════════════════════════ */
+html.dark body.shell-canvas :is(.dark\:bg-\[\#0f1423\], .dark\:bg-\[\#121520\], .dark\:bg-\[\#141724\], .dark\:bg-\[\#111422\], .dark\:bg-\[\#101422\], .dark\:bg-\[\#131622\], .dark\:bg-\[\#10131d\], .dark\:bg-\[\#12182b\]) {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: var(--glass-border);
+}
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900:not(button):not(input):not(select),
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/60,
+html.dark body.shell-canvas main :is(.rounded-2xl, .rounded-xl).dark\:bg-slate-900\/80 {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: var(--glass-border);
+}
+html.light body.shell-canvas main :is(.rounded-2xl, .rounded-xl).bg-white:not(button):not(input) {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: var(--glass-border);
 }
 
 @layer components {
+  /* Generic glass panel (P7a-1). Use .glass for any new surface. */
+  .glass,
+  .glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+    border-radius: 1rem;
+  }
+  .glass-strong {
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  }
+  .glass-panel {
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .glass-panel:hover {
+    border-color: rgba(37, 99, 235, 0.28);
+  }
+  /* Dark-mode gradient border box (logo frame, highlighted tiles). */
+  .gradient-border {
+    position: relative;
+    border-radius: 1rem;
+    background:
+      linear-gradient(var(--glass-bg-strong), var(--glass-bg-strong)) padding-box,
+      linear-gradient(135deg, #2563EB, #1BA3C6 45%, #2F9E44 75%, #D9A021) border-box;
+    border: 1.5px solid transparent;
+  }
+  .text-brand-gradient {
+    color: #2349C8;
+  }
+  .dark .text-brand-gradient,
+  html.dark .text-brand-gradient {
+    color: #5B86F5;
+  }
+
   /* ── Frosted glass card surface (Login) ── */
   .glass-card {
     background: rgba(255, 255, 255, 0.04);
@@ -162,46 +246,15 @@ html.light body.shell-canvas {
     box-shadow: 0 0 0 1px #60a5fa;
   }
 
-  /* ── Floating glass sidebar (Dark Default: Neutral Corporate Slate) ── */
+  /* ── Sidebar / header glass ── */
   .glass-sidebar {
-    background: #0c0e15;
-    border: 1px solid #1e2230;
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
-  }
-
-  /* ── Floating glass sidebar (Light Mode: Crisp Neutral White) ── */
-  html:not(.dark) .glass-sidebar,
-  html.light .glass-sidebar {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
-    color: #0f172a;
-  }
-
-  /* ── Glass panel (dashboard widgets - Dark Default) ── */
-  .glass-panel {
-    background: #0f1118;
-    border: 1px solid #1e2230;
-    border-radius: 0.75rem;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-  .glass-panel:hover {
-    border-color: #2e3448;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  }
-
-  /* ── Glass panel (dashboard widgets - Light Mode) ── */
-  html:not(.dark) .glass-panel,
-  html.light .glass-panel {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-  }
-  html:not(.dark) .glass-panel:hover,
-  html.light .glass-panel:hover {
-    border-color: #cbd5e1;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border: 0;
+    border-right: 1px solid var(--glass-border);
+    box-shadow: none;
+    color: var(--text-strong);
   }
 
   /* ── Sidebar nav active indicator (Dark) ── */
@@ -248,7 +301,7 @@ html.light body.shell-canvas {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 30% 30%, rgba(0, 245, 212, 0.06) 0%, transparent 60%);
+    background: radial-gradient(circle at 30% 30%, rgba(27, 163, 198, 0.06) 0%, transparent 60%);
     pointer-events: none;
   }
 
@@ -257,7 +310,7 @@ html.light body.shell-canvas {
     background: rgba(6, 12, 26, 0.88);
     backdrop-filter: blur(32px) saturate(180%);
     -webkit-backdrop-filter: blur(32px) saturate(180%);
-    border: 1px solid rgba(0, 245, 212, 0.18);
+    border: 1px solid rgba(27, 163, 198, 0.18);
     box-shadow:
       0 24px 80px rgba(0, 0, 0, 0.7),
       0 0 0 1px rgba(255, 255, 255, 0.04),
@@ -279,7 +332,7 @@ html.light body.shell-canvas {
 
   /* ── Glass header bar (Dark Default) ── */
   .glass-header {
-    background: rgba(6, 12, 26, 0.65);
+    background: rgba(15, 18, 27, 0.55);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -298,7 +351,7 @@ html.light body.shell-canvas {
   html.dark body.shell-canvas input:not([type="checkbox"]):not([type="radio"]),
   html.dark body.shell-canvas textarea,
   html.dark body.shell-canvas button[role="combobox"] {
-    background-color: rgba(7, 12, 24, 0.70) !important;
+    background-color: rgba(15, 18, 27, 0.6) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     color: #ffffff !important;
     border-radius: 0.75rem !important;
@@ -311,8 +364,8 @@ html.light body.shell-canvas {
   html.dark body.shell-canvas textarea:focus,
   html.dark body.shell-canvas button[role="combobox"]:focus,
   html.dark body.shell-canvas button[role="combobox"][data-state="open"] {
-    border-color: rgba(0, 245, 212, 0.85) !important;
-    box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.25), 0 0 12px rgba(0, 245, 212, 0.15) !important;
+    border-color: rgba(27, 163, 198, 0.85) !important;
+    box-shadow: 0 0 0 2px rgba(27, 163, 198, 0.25), 0 0 12px rgba(27, 163, 198, 0.15) !important;
     outline: none !important;
   }
 
@@ -358,11 +411,11 @@ html.light body.shell-canvas {
 
   /* ── Radix Select Content in Shell (Dark) ── */
   html.dark body.shell-canvas [data-radix-select-content] {
-    background-color: rgba(11, 19, 36, 0.95) !important;
+    background-color: rgba(20, 25, 38, 0.96) !important;
     backdrop-filter: blur(24px) !important;
     -webkit-backdrop-filter: blur(24px) !important;
-    border: 1px solid rgba(0, 245, 212, 0.25) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 245, 212, 0.1) !important;
+    border: 1px solid rgba(27, 163, 198, 0.25) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(27, 163, 198, 0.1) !important;
     color: #f1f5f9 !important;
     border-radius: 0.875rem !important;
     padding: 6px !important;
@@ -377,7 +430,7 @@ html.light body.shell-canvas {
   }
 
   html.dark body.shell-canvas [data-radix-select-item][data-highlighted] {
-    background-color: rgba(0, 245, 212, 0.15) !important;
+    background-color: rgba(27, 163, 198, 0.15) !important;
     color: #ffffff !important;
     outline: none !important;
   }
@@ -409,61 +462,36 @@ html.light body.shell-canvas {
     outline: none !important;
   }
 
-  /* ── Radix Tabs in Shell (Dark) ── */
-  html.dark body.shell-canvas [role="tablist"] {
-    background-color: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  /* ── Radix Tabs in Shell (P7b-2: glassy, brand blue active tab, light + dark) ── */
+  body.shell-canvas [role="tablist"] {
+    background-color: var(--glass-bg) !important;
+    border: 1px solid var(--glass-border) !important;
     padding: 4px !important;
-    border-radius: 0.875rem !important;
-    backdrop-filter: blur(12px) !important;
+    border-radius: 0.95rem !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    height: auto !important;
+    flex-wrap: wrap;
+    gap: 2px;
   }
-
-  html.dark body.shell-canvas [role="tab"] {
-    color: #94a3b8 !important;
-    border-radius: 0.625rem !important;
-    font-weight: 500 !important;
+  body.shell-canvas [role="tab"] {
+    color: var(--text-muted) !important;
+    border-radius: 0.7rem !important;
+    font-weight: 600 !important;
+    border: 1px solid transparent !important;
     transition: all 0.2s ease-in-out !important;
   }
-
-  html.dark body.shell-canvas [role="tab"]:hover {
-    color: #e2e8f0 !important;
+  body.shell-canvas [role="tab"]:hover {
+    color: var(--text-strong) !important;
+    background-color: rgba(37, 99, 235, 0.06) !important;
   }
-
-  html.dark body.shell-canvas [role="tab"][data-state="active"] {
-    background-color: rgba(0, 245, 212, 0.15) !important;
-    color: #00f5d4 !important;
-    border: 1px solid rgba(0, 245, 212, 0.35) !important;
-    box-shadow: 0 0 14px rgba(0, 245, 212, 0.25) !important;
+  body.shell-canvas [role="tab"][data-state="active"] {
+    background: linear-gradient(135deg, #2563EB, #1B3E9C) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.75) !important;
   }
-
-  /* ── Radix Tabs in Shell (Light) ── */
-  html:not(.dark) body.shell-canvas [role="tablist"],
-  html.light body.shell-canvas [role="tablist"] {
-    background-color: #f1f5f9 !important;
-    border: 1px solid #e2e8f0 !important;
-    padding: 4px !important;
-    border-radius: 0.875rem !important;
-  }
-
-  html:not(.dark) body.shell-canvas [role="tab"],
-  html.light body.shell-canvas [role="tab"] {
-    color: #64748b !important;
-    border-radius: 0.625rem !important;
-    font-weight: 500 !important;
-    transition: all 0.2s ease-in-out !important;
-  }
-
-  html:not(.dark) body.shell-canvas [role="tab"]:hover,
-  html.light body.shell-canvas [role="tab"]:hover {
-    color: #0f172a !important;
-  }
-
-  html:not(.dark) body.shell-canvas [role="tab"][data-state="active"],
-  html.light body.shell-canvas [role="tab"][data-state="active"] {
-    background-color: #ffffff !important;
-    color: #0284c7 !important;
-    border: 1px solid #cbd5e1 !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+  body.shell-canvas [role="tab"][data-state="active"] svg {
+    color: #ffffff !important;
   }
 
   /* ── Form Labels in Shell ── */
@@ -482,17 +510,17 @@ html.light body.shell-canvas {
   /* ── Action Buttons in Shell ── */
   body.shell-canvas button[class*="bg-primary"],
   body.shell-canvas .btn-primary {
-    background: linear-gradient(135deg, #0ea5e9 0%, #00f5d4 100%) !important;
-    color: #050811 !important;
+    background: linear-gradient(135deg, #2563EB 0%, #1B3E9C 100%) !important;
+    color: #ffffff !important;
     font-weight: 600 !important;
     border: none !important;
-    box-shadow: 0 0 20px rgba(0, 245, 212, 0.3) !important;
+    box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55) !important;
     transition: all 0.2s ease-in-out !important;
   }
 
   body.shell-canvas button[class*="bg-primary"]:hover {
     filter: brightness(1.08) !important;
-    box-shadow: 0 0 28px rgba(0, 245, 212, 0.45) !important;
+    box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.65) !important;
   }
 
   /* ── Outline Buttons in Shell (Dark) ── */
@@ -506,9 +534,9 @@ html.light body.shell-canvas {
 
   html.dark body.shell-canvas button[class*="border-input"]:hover,
   html.dark body.shell-canvas button[class*="border-border"]:hover {
-    background-color: rgba(0, 245, 212, 0.08) !important;
-    border-color: rgba(0, 245, 212, 0.35) !important;
-    color: #00f5d4 !important;
+    background-color: rgba(27, 163, 198, 0.08) !important;
+    border-color: rgba(27, 163, 198, 0.35) !important;
+    color: #1BA3C6 !important;
   }
 
   /* ── Outline Buttons in Shell (Light) ── */
@@ -534,10 +562,12 @@ html.light body.shell-canvas {
   /* ── Radix Dialog / Modal Content in Shell (Dark) ── */
   html.dark body.shell-canvas [data-radix-dialog-content],
   html.dark body.shell-canvas [role="dialog"] {
-    background-color: rgba(11, 19, 36, 0.96) !important;
-    border: 1px solid rgba(0, 245, 212, 0.25) !important;
+    /* P7b-5: brand glass dialog (dark) */
+    background: linear-gradient(160deg, rgba(27, 62, 156, 0.22), rgba(15, 18, 27, 0.96) 45%) , rgba(15, 18, 27, 0.96) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-top: 3px solid #2563EB !important;
     color: #f1f5f9 !important;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 245, 212, 0.15) !important;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     backdrop-filter: blur(28px) !important;
     -webkit-backdrop-filter: blur(28px) !important;
   }
@@ -547,23 +577,14 @@ html.light body.shell-canvas {
   html:not(.dark) body.shell-canvas [role="dialog"],
   html.light body.shell-canvas [data-radix-dialog-content],
   html.light body.shell-canvas [role="dialog"] {
-    background-color: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
+    /* P7b-5: brand glass dialog (light) */
+    background: linear-gradient(160deg, rgba(37, 99, 235, 0.07), rgba(255, 255, 255, 0.97) 45%), rgba(255, 255, 255, 0.97) !important;
+    border: 1px solid rgba(27, 62, 156, 0.14) !important;
+    border-top: 3px solid #2563EB !important;
     color: #0f172a !important;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.14) !important;
+    box-shadow: 0 25px 60px rgba(27, 62, 156, 0.18) !important;
     backdrop-filter: blur(28px) !important;
     -webkit-backdrop-filter: blur(28px) !important;
-  }
-
-  html.dark body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1) brightness(0.85) sepia(1) saturate(5) hue-rotate(130deg);
-    cursor: pointer;
-  }
-
-  html:not(.dark) body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator,
-  html.light body.shell-canvas input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: none;
-    cursor: pointer;
   }
 
   /* ── Universal Invisible Scrollbars (Full Smooth Scrolling Functionality with Hidden Scrollbar UI) ── */
@@ -645,6 +666,93 @@ html.light body.shell-canvas {
   }
 }
 
+
+/* ═══════════════════════════════════════════════════════════════════
+   P7a-3 Dashboard hero + glassy folder tabs
+   ═══════════════════════════════════════════════════════════════════ */
+.dash-hero {
+  position: relative;
+  border-radius: 1.5rem 1.5rem 0 0;
+  overflow: hidden;
+  background-color: var(--app-bg);
+  background-image:
+    linear-gradient(90deg, rgba(238, 243, 250, 0.92) 0%, rgba(238, 243, 250, 0.55) 38%, rgba(238, 243, 250, 0) 62%),
+    url('/brand/hero-light.jpg');
+  background-size: cover, cover;
+  background-position: center, right center;
+  background-repeat: no-repeat;
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+}
+html.dark .dash-hero {
+  background-image:
+    linear-gradient(90deg, rgba(15, 18, 27, 0.9) 0%, rgba(15, 18, 27, 0.5) 38%, rgba(15, 18, 27, 0) 62%),
+    url('/brand/hero-dark.jpg');
+}
+.folder-panel {
+  position: relative;
+  z-index: 1;
+  border-radius: 0 0 1.5rem 1.5rem;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.folder-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem 0.55rem 0.55rem;
+  border-radius: 0.9rem 0.9rem 0 0;
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, transform 0.2s;
+  flex-shrink: 0;
+}
+.folder-tab-idle {
+  background: color-mix(in srgb, var(--tab-color) 16%, #ffffff);
+  color: #1e2a4a;
+  transform: translateY(3px);
+}
+.folder-tab-idle:hover {
+  background: color-mix(in srgb, var(--tab-color) 26%, #ffffff);
+  transform: translateY(0);
+}
+html.dark .folder-tab-idle {
+  background: color-mix(in srgb, var(--tab-color) 24%, #151a28);
+  color: #e2e8f0;
+}
+html.dark .folder-tab-idle:hover {
+  background: color-mix(in srgb, var(--tab-color) 36%, #151a28);
+}
+.folder-tab-active {
+  z-index: 2;
+  margin-bottom: -1px;
+  padding-bottom: 0.8rem;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  color: var(--text-strong);
+  box-shadow: inset 0 3px 0 var(--tab-color);
+}
+.folder-tab-icon {
+  display: inline-flex;
+  height: 1.5rem;
+  width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.45rem;
+  background: var(--tab-color);
+  color: #fff;
+  box-shadow: 0 4px 10px -4px var(--tab-color);
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    Chamber-Wheel & Chamfered Wings Animation Engine
    ═══════════════════════════════════════════════════════════════════ */
@@ -687,11 +795,11 @@ html.light body.shell-canvas {
 @keyframes chamber-pulse-glow {
   0%, 100% {
     opacity: 0.7;
-    filter: drop-shadow(0 0 16px rgba(0, 245, 212, 0.45));
+    filter: drop-shadow(0 0 16px rgba(27, 163, 198, 0.45));
   }
   50% {
     opacity: 1;
-    filter: drop-shadow(0 0 32px rgba(0, 245, 212, 0.85)) drop-shadow(0 0 50px rgba(56, 189, 248, 0.5));
+    filter: drop-shadow(0 0 32px rgba(27, 163, 198, 0.85)) drop-shadow(0 0 50px rgba(56, 189, 248, 0.5));
   }
 }
 
@@ -724,10 +832,193 @@ input:-webkit-autofill:active {
   background-clip: text !important;
   -webkit-box-shadow: none !important;
   box-shadow: none !important;
-  -webkit-text-fill-color: #ffffff !important;
-  caret-color: #00f5d4 !important;
+  -webkit-text-fill-color: currentColor !important;
+  caret-color: #1BA3C6 !important;
   font-weight: 800 !important;
   font-size: 15px !important;
   letter-spacing: 0.025em !important;
   transition: background-color 5000000s ease-in-out 0s;
 }
+
+/* P7b-5: toasts in the brand glass style (react-hot-toast), light + dark */
+.scci-toast {
+  background: var(--glass-bg-strong) !important;
+  color: var(--text-strong) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-radius: 14px !important;
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.scci-toast-success { box-shadow: inset 4px 0 0 #2F9E44, var(--glass-shadow) !important; }
+.scci-toast-error { box-shadow: inset 4px 0 0 #C2362F, var(--glass-shadow) !important; }
+
+/* P7b-5: loading skeleton shimmer in brand tints */
+.scci-skeleton {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08), rgba(27, 163, 198, 0.16), rgba(37, 99, 235, 0.08)) !important;
+  background-size: 200% 100% !important;
+  animation: scci-shimmer 1.6s ease-in-out infinite !important;
+}
+@keyframes scci-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .scci-skeleton { animation: none !important; } }
+
+/* Login page: typed text and browser autofill stay bright white on the dark glass (autofill otherwise paints black text). */
+[data-theme-login] input:not([type="checkbox"]),
+[data-theme-login] input:-webkit-autofill,
+[data-theme-login] input:-webkit-autofill:hover,
+[data-theme-login] input:-webkit-autofill:focus {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  transition: background-color 99999s ease-in-out 0s;
+}
+[data-theme-login] input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px rgba(15, 18, 27, 0.55) inset !important;
+}
+
+/* R1-H: fallback print stylesheet for app screens (Ctrl+P). Reports use the report dialog; this only keeps a screen print
+   clean: no sidebar, top bar, buttons, search/filter boxes or floating widgets. Titles and tables stay. */
+@media print {
+  aside,
+  header.sticky,
+  nav[aria-label='Main'],
+  nav[aria-label='Settings'],
+  nav[aria-label='Breadcrumb'],
+  button,
+  input,
+  select,
+  textarea,
+  [data-print-hide],
+  [data-testid='floating-widget'],
+  .fixed {
+    display: none !important;
+  }
+  body,
+  main {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  main,
+  .md\:pl-64,
+  .md\:pl-20 {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+}
+
+/* ───────── Login page: entrance, sign-in sequence, 3D logo, 3D welcome words ───────── */
+@keyframes login-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes login-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes login-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes login-slide-in { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+.login-in-overlay { animation: login-fade 0.6s ease-out backwards; }
+.login-in-label { animation: login-rise 0.6s ease-out 0.2s backwards; }
+.login-in-h1 { animation: login-rise 0.6s ease-out 0.4s backwards; }
+.login-in-h2 { animation: login-rise 0.6s ease-out 0.55s backwards; }
+.login-in-h3 { animation: login-rise 0.6s ease-out 0.7s backwards; }
+.login-in-rule { transform-origin: left center; animation: login-draw 0.45s ease-out 0.9s backwards; }
+.login-in-tag { animation: login-fade 0.6s ease-out 1.35s backwards; }
+.login-in-card { animation: login-slide-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards; }
+@media (max-width: 1023px) {
+  .login-in-card { animation-name: login-rise; }
+}
+
+/* Sign-in sequence: card and headline fade out, the card scales to 0.97 (it does not shrink into the ring). */
+.login-leave { transition: opacity 0.45s ease, transform 0.45s ease; }
+.login-leave[data-leaving='true'] { opacity: 0; transform: scale(0.97); pointer-events: none; }
+.login-bg-blur { transition: filter 0.7s ease, transform 0.7s ease; }
+.login-bg-blur[data-blurred='true'] { filter: blur(18px) brightness(0.6); transform: scale(1.08); }
+
+/* Short 3D logo: light top-to-bottom shade over the artwork, soft top edge, drop shadow underneath. */
+.login-logo3d {
+  position: relative;
+  display: inline-block;
+  filter: drop-shadow(0 -1px 0 rgba(150, 195, 255, 0.4)) drop-shadow(0 6px 7px rgba(0, 0, 0, 0.38));
+}
+.login-logo3d > img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.login-logo3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 20, 0.16) 100%);
+  -webkit-mask: var(--logo-url) center / 100% 100% no-repeat;
+  mask: var(--logo-url) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Welcome */
+@keyframes login-logo-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+.login-welcome-logo { animation: login-logo-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.login-welcome-rule { transform-origin: center; animation: login-draw 0.5s ease-out 1.0s backwards; }
+
+/* 3D words: thickness from stacked shadows on the base text; the gradient letters (and the shine) sit on top. */
+.w3d { position: relative; display: inline-block; white-space: nowrap; line-height: 1.12; letter-spacing: -0.005em; }
+.w3d::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  background-repeat: no-repeat;
+  background-size: 520px 100%, 100% 100%;
+  background-position: calc(var(--sx) - var(--lx, 0px) - 520px) 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+}
+/* Same light band as on the logo (.login-logo-shine::before), shifted along its 15deg lean by --ly so it is one continuous sweep. */
+.w3d-white, .w3d-blue {
+  text-shadow: 0 -1px 0 rgba(255, 255, 255, 0.75), 1px 1px 0 #1b3a75, 2px 2px 0 #173368, 3px 3px 0 #142d5f, 4px 4px 0 #122a5f, 5px 5px 0 #0f2352, 3px 9px 9px rgba(2, 8, 28, 0.6);
+}
+.w3d-white { color: #e3ecf7; }
+.w3d-blue { color: #3f86ea; }
+.w3d::after { background-position: calc(var(--sx) - var(--lx, 0px) - var(--ly, 0px) - 520px) 0, 0 0; }
+.w3d-white::after { background-image: linear-gradient(105deg, transparent 12%, rgba(255, 255, 255, 0.4) 32%, #ffffff 50%, rgba(255, 255, 255, 0.4) 68%, transparent 88%), linear-gradient(to bottom, #ffffff 0%, #c8daee 50%, #b9d0ea 100%); }
+.w3d-blue::after { background-image: linear-gradient(105deg, transparent 12%, rgba(255, 255, 255, 0.4) 32%, #ffffff 50%, rgba(255, 255, 255, 0.4) 68%, transparent 88%), linear-gradient(to bottom, #6eafff 0%, #1e5fd7 100%); }
+.w3d-l1 { font-size: clamp(18px, 3.2vw, 30px); font-weight: 600; }
+.w3d-l2 { font-size: clamp(17px, 4.4vw, 54px); font-weight: 800; }
+.w3d-l3 { font-size: clamp(20px, 3.4vw, 40px); font-weight: 700; }
+.w3d:not(.w3d-settled) { animation: w3d-fly 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) backwards; }
+@keyframes w3d-fly { from { opacity: 0; transform: scale(1.25); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.w3d-settled::after { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-in-overlay, .login-in-label, .login-in-h1, .login-in-h2, .login-in-h3, .login-in-rule, .login-in-tag, .login-in-card,
+  .login-welcome-logo, .login-welcome-rule, .w3d:not(.w3d-settled) { animation: none; }
+  .w3d::after { animation: none; }
+  .login-leave, .login-bg-blur { transition: none; }
+}
+
+/* Shine across the welcome logo, in step with the words */
+@property --sx { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.login-logo-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 12%, rgba(255, 255, 255, 0.4) 32%, #ffffff 50%, rgba(255, 255, 255, 0.4) 68%, transparent 88%);
+  background-size: 520px 100%;
+  background-repeat: no-repeat;
+  background-position: calc(var(--sx) - var(--lx, 0px) - 520px) 0;
+  -webkit-mask: var(--logo-url) center / 100% 100% no-repeat;
+  mask: var(--logo-url) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.w3d-group { animation: w3d-sweep 1.3s cubic-bezier(0.4, 0, 0.3, 1) var(--shine-d, 1.4s) both; }
+@keyframes w3d-sweep { from { --sx: 0px; } to { --sx: var(--sweep-end, 1300px); } }
+@media (prefers-reduced-motion: reduce) { .w3d-group { animation: none; } }
+
+/* Welcome logo: brighter than on the card (it sits on the dimmed, blurred picture) */
+.login-welcome-logo .login-logo3d { filter: brightness(1.18) saturate(1.12) drop-shadow(0 -1px 0 rgba(150, 195, 255, 0.4)) drop-shadow(0 6px 7px rgba(0, 0, 0, 0.38)); }

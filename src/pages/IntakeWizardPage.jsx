@@ -1,19 +1,25 @@
+import { Chip } from '@/components/common/Chip';
 import { useEffect, useState } from 'react';
-import { ArrowRight, Trash2, User, UserPlus } from 'lucide-react';
+import { FileArchive, Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { DetailSkeleton, PageHeader } from '@/components/common/Common';
 import IntakeStepper from '@/components/intake/IntakeStepper';
+import IntakeSideRail from '@/components/intake/IntakeSideRail';
 import StepApplication from '@/components/intake/StepApplication';
 import StepBusiness from '@/components/intake/StepBusiness';
 import StepParticipant from '@/components/intake/StepParticipant';
 import StepParticipantReview from '@/components/intake/StepParticipantReview';
 import StepRepresentatives from '@/components/intake/StepRepresentatives';
 import StepSubmit from '@/components/intake/StepSubmit';
+import { EMPTY_EXISTING, StepExistingMembership, StepExistingSave } from '@/components/intake/StepExistingMember';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { cn } from '@/lib/utils';
 import { useApplication, useDeleteDraftApplication } from '@/hooks/useMembershipApplications';
 import { useParticipant, useDeleteParticipant } from '@/hooks/useParticipants';
 import { humanize } from '@/lib/formatters';
 import { rememberApplication } from '@/lib/recentApplications';
+import { askConfirm } from '@/components/common/AppDialog';
 
 // ONE route for taking a new applicant from registration to a submitted application. Nothing here navigates: each
 // step is a section of this page, and the ids the user produced (participant, application) live in this component's
@@ -22,14 +28,15 @@ import { rememberApplication } from '@/lib/recentApplications';
 // State is mirrored to sessionStorage so an accidental page refresh in the middle does not lose current progress.
 // Once an application is Approved / completed, the wizard automatically resets so returning to New Intake always starts fresh!
 const STORAGE_KEY = 'scci_intake_wizard';
-const EMPTY = { participant: null, applicationId: null, step: 0, maxReached: 0 };
+// mode: 'new' (the normal flow, default) or 'existing' (P6b-1: a member from a paper file, Admin only).
+const EMPTY = { participant: null, applicationId: null, step: 0, maxReached: 0, mode: 'new', existing: EMPTY_EXISTING };
 
 const loadState = () => {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw);
-    if (parsed.step >= 4) {
+    if (parsed.step >= 4 && parsed.mode !== 'existing') {
       sessionStorage.removeItem(STORAGE_KEY);
       sessionStorage.removeItem('intake_wizard_state');
       return EMPTY;
@@ -42,7 +49,10 @@ const loadState = () => {
 
 export default function IntakeWizardPage() {
   const [state, setStateRaw] = useState(loadState);
+  const [selectedCategory, setSelectedCategory] = useState(''); // P8-0: live fees follow the chosen category
   const { participant: summary, applicationId, step, maxReached } = state;
+  const { isAdmin } = useCurrentUser();
+  const existingMode = state.mode === 'existing' && isAdmin();
 
   const setState = (patch) =>
     setStateRaw((prev) => {
@@ -72,7 +82,24 @@ export default function IntakeWizardPage() {
 
   const startOver = () => {
     sessionStorage.removeItem(STORAGE_KEY);
+    setSelectedCategory('');
     setStateRaw(EMPTY);
+  };
+
+  // P6b-1b: "Save and add another" clears the form and keeps the mode.
+  const startNextExisting = () => {
+    const next = { ...EMPTY, mode: 'existing' };
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+    setStateRaw(next);
+  };
+
+  const setMode = (mode) => {
+    if (summary) return; // the mode is chosen before the participant is registered
+    setState({ mode });
   };
 
   const handleDiscardIntake = async () => {
@@ -81,21 +108,21 @@ export default function IntakeWizardPage() {
       confirmPrompt = 'Are you sure you want to discard this intake session? The draft application will be permanently deleted from the database.';
     }
 
-    if (!window.confirm(confirmPrompt)) return;
+    if (!await askConfirm(confirmPrompt)) return;
 
     try {
       if (applicationId) {
         await deleteDraftApp.mutateAsync();
       }
       if (summary?.id) {
-        const deletePart = window.confirm(
+        const deletePart = await askConfirm(
           `Do you also want to remove the applicant "${summary.displayName}" (${summary.identifier}) completely from the participant directory?`
         );
         if (deletePart) {
           try {
             await deleteParticipantMut.mutateAsync();
-          } catch (e) {
-            console.error('Participant deletion error:', e);
+          } catch {
+            /* the mutation already shows the error toast; the intake is still reset below */
           }
         }
       }
@@ -124,12 +151,14 @@ export default function IntakeWizardPage() {
     }
   }, [participantError, summary?.id]);
 
-  const onParticipantDone = (p) =>
-    setState({
+  // extra.memberSince: the joined date asked in Step 1 (existing-member mode) pre-fills "Member since" in Step 4.
+  const onParticipantDone = (p, extra) =>
+    setState((prev) => ({
       participant: { id: p.id, displayName: p.displayName, type: p.type, identifier: p.identifier, scciCode: p.scciCode },
       step: 1,
       maxReached: 1,
-    });
+      ...(extra?.memberSince ? { existing: { ...(prev.existing ?? EMPTY_EXISTING), memberSince: extra.memberSince } } : {}),
+    }));
 
   const onDrafted = (app) => {
     // app may be null when called from Change-Category / Reset (deleteMutation.onSuccess)
@@ -147,7 +176,8 @@ export default function IntakeWizardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="New intake"
+        title="New Intake"
+        section="Membership intake"
         description="Register an applicant and take them through to a submitted application, all on this page."
         actions={
           summary && (
@@ -169,7 +199,7 @@ export default function IntakeWizardPage() {
                 className="gap-1.5 text-xs border-slate-300 dark:border-slate-700 hover:border-blue-500"
                 title="Clear current progress and register a new applicant"
               >
-                <UserPlus className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
+                <UserPlus className="h-3.5 w-3.5 text-[#2563EB]" />
                 Register New Applicant
               </Button>
             </div>
@@ -177,14 +207,50 @@ export default function IntakeWizardPage() {
         }
       />
 
-      {/* Stepper with Glowing Active Pill */}
-      <IntakeStepper current={step} maxReached={maxReached} onGo={goTo} />
+      {/* P6b-1: mode switch (Admin only). Existing mode uses the same forms and steps. */}
+      {isAdmin() && (
+        <div className="glass rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3" data-testid="intake-mode">
+          <div role="radiogroup" aria-label="Intake mode" className="inline-flex rounded-xl border border-[color:var(--glass-border)] bg-white/60 p-1 dark:bg-white/[0.04]">
+            {[
+              ['new', 'New application', UserPlus],
+              ['existing', 'Existing member', FileArchive],
+            ].map(([value, label, Icon]) => {
+              const selected = (existingMode ? 'existing' : 'new') === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={Boolean(summary) && !selected}
+                  onClick={() => setMode(value)}
+                  data-testid={`intake-mode-${value}`}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    selected
+                      ? 'bg-[#2563EB] text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-white/[0.06]',
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" /> {label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {existingMode
+              ? 'Existing member from a paper file: saved directly as a member. No Committee, Board or fee bill.'
+              : 'New applicant: Submit, then Committee and Board approval.'}
+            {summary && ' The mode is fixed for this intake.'}
+          </p>
+        </div>
+      )}
 
       {/* Active Applicant Summary Glass Card */}
       {summary && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="glass flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-sky-400 font-bold text-sm shadow-xs">
+            <div className="h-10 w-10 rounded-xl bg-[#2563EB] flex items-center justify-center text-white font-bold text-sm shadow-sm">
               {summary.displayName?.charAt(0)?.toUpperCase()}
             </div>
             <p className="text-sm font-roboto" data-testid="intake-applicant">
@@ -196,14 +262,27 @@ export default function IntakeWizardPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-sky-300 border border-blue-200/80 dark:border-blue-900/50">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-sky-400 animate-pulse" />
-              Step {step + 1} of 5
-            </span>
+            {summary.scciCode && !existingMode && (
+              <span
+                data-testid="request-number"
+                title="Request number (the applicant's SCCI-A code). The member number is given only at Board approval."
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#1BA3C6]/12 text-[#0e7490] dark:text-[#7dd3e8] border border-[#1BA3C6]/30"
+              >
+                Request No. <span className="font-mono font-bold">{summary.scciCode}</span>
+              </span>
+            )}
+            <Chip tone="blue" size="md">Step {step + 1} of 5</Chip>
           </div>
         </div>
       )}
 
+      {/* P7a-6: steps on the left, Eligibility / Fees / Next on the right */}
+      <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] items-start">
+      <div className="space-y-5 lg:order-1 lg:sticky lg:top-16">
+        <IntakeStepper current={step} maxReached={maxReached} onGo={goTo} />
+        <IntakeSideRail step={step} application={application} existingMode={existingMode} selectedCategory={selectedCategory} participantType={participant?.type} />
+      </div>
+      <div className="min-w-0 space-y-6 lg:order-2">
       {/* Step 1: Participant */}
       {step === 0 &&
         (summary ? (
@@ -228,7 +307,7 @@ export default function IntakeWizardPage() {
             <DetailSkeleton />
           )
         ) : (
-          <StepParticipant onDone={onParticipantDone} />
+          <StepParticipant onDone={onParticipantDone} existingMember={existingMode} />
         ))}
 
       {step > 0 && !participant && <DetailSkeleton />}
@@ -248,7 +327,25 @@ export default function IntakeWizardPage() {
           onBack={() => goTo(1)}
         />
       )}
-      {step === 3 && participant && (
+      {step === 3 && participant && existingMode && (
+        <StepExistingMembership
+          participant={participant}
+          value={state.existing ?? EMPTY_EXISTING}
+          onChange={(existing) => setState({ existing })}
+          onNext={() => goTo(4)}
+          onBack={() => goTo(2)}
+        />
+      )}
+      {step === 4 && participant && existingMode && (
+        <StepExistingSave
+          participant={participant}
+          details={state.existing ?? EMPTY_EXISTING}
+          onAddAnother={startNextExisting}
+          onSaved={() => sessionStorage.removeItem(STORAGE_KEY)}
+          onBack={() => goTo(3)}
+        />
+      )}
+      {step === 3 && participant && !existingMode && (
         <StepApplication
           participantId={participant.id}
           participant={participant}
@@ -256,11 +353,12 @@ export default function IntakeWizardPage() {
           applicationLoading={Boolean(applicationId) && applicationLoading}
           applicationError={applicationError}
           onDrafted={onDrafted}
+          onCategoryChange={setSelectedCategory}
           onNext={() => goTo(4)}
           onBack={() => goTo(2)}
         />
       )}
-      {step === 4 && participant && (
+      {step === 4 && participant && !existingMode && (
         <StepSubmit
           application={application}
           participant={participant}
@@ -268,6 +366,8 @@ export default function IntakeWizardPage() {
           onBack={() => goTo(3)}
         />
       )}
+      </div>
+      </div>
     </div>
   );
 }

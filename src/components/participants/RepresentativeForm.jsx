@@ -9,6 +9,7 @@ import { omitEmpty } from '@/lib/formatters';
 import { representativeSchema } from '@/schemas/representative.schema';
 import { UserCheck, UserPlus, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Chip } from '@/components/common/Chip';
 
 export function getParticipantSelfData(participant) {
   if (!participant) return null;
@@ -140,7 +141,11 @@ export default function RepresentativeForm({
   };
 
   const submit = (values) => {
-    const payload = omitEmpty(values);
+    // New record: send only what was filled in. Edit: send every field, with cleared ones as null,
+    // so the API stores the cleared value instead of keeping the old one.
+    const payload = isEditing
+      ? Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v === '' || Number.isNaN(v) ? null : v]))
+      : omitEmpty(values);
     payload.isParticipant = mode === 'self';
     if (!isProposer) delete payload.membershipNo;
     if (isEditing) {
@@ -222,31 +227,31 @@ export default function RepresentativeForm({
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+            <Chip tone="green">
               Auto-Linked Identity
-            </span>
+            </Chip>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Full Name</span>
-              <span className="font-semibold text-slate-800 dark:text-slate-200">{form.watch('name') || participant?.displayName || '—'}</span>
+              <span className="font-semibold break-all text-slate-800 dark:text-slate-200">{form.watch('name') || participant?.displayName || '—'}</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">NIC / Identification</span>
-              <span className="font-mono text-slate-800 dark:text-slate-200">{form.watch('nic') || participant?.individualProfile?.nic || participant?.identifier || '—'}</span>
+              <span className="font-mono break-all text-slate-800 dark:text-slate-200">{form.watch('nic') || participant?.individualProfile?.nic || participant?.identifier || '—'}</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Contact Telephone</span>
-              <span className="text-slate-800 dark:text-slate-200">{form.watch('contactNo') || participant?.mobile || '—'}</span>
+              <span className="break-all text-slate-800 dark:text-slate-200">{form.watch('contactNo') || participant?.mobile || '—'}</span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Email Address</span>
-              <span className="text-slate-800 dark:text-slate-200">{form.watch('email') || participant?.email || '—'}</span>
+              <span className="break-all text-slate-800 dark:text-slate-200">{form.watch('email') || participant?.email || '—'}</span>
             </div>
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Address</span>
-              <span className="text-slate-800 dark:text-slate-200">{form.watch('address') || participant?.address || '—'}</span>
+              <span className="break-all text-slate-800 dark:text-slate-200">{form.watch('address') || participant?.address || '—'}</span>
             </div>
           </div>
         </div>
@@ -257,16 +262,16 @@ export default function RepresentativeForm({
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {mode === 'external' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField form={form} name="name" label="Representative Name" required placeholder="e.g. K. A. Suneth Perera" />
+          <TextField form={form} name="name" maxLength={150} label="Representative Name" required placeholder="e.g. K. A. Suneth Perera" />
           <SelectField form={form} name="role" label="Role" options={roles} required />
         </div>
       )}
 
       {/* When in self mode, show Governance Role, Designation, Ownership % */}
       {mode === 'self' && (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <SelectField form={form} name="role" label="Chamber Representation Role" options={roles} required />
-          <TextField form={form} name="designation" label="Designation / Title" placeholder="e.g. Owner / Principal Member" />
+          <TextField form={form} name="designation" maxLength={100} label="Designation / Title" placeholder="e.g. Owner / Principal Member" />
           <TextField
             form={form}
             name="ownershipPercentage"
@@ -284,13 +289,13 @@ export default function RepresentativeForm({
       {mode === 'external' && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField form={form} name="designation" label="Designation / Title" placeholder="e.g. Director Operations" />
+            <TextField form={form} name="designation" maxLength={100} label="Designation / Title" placeholder="e.g. Director Operations" />
             <TextField form={form} name="contactNo" label="Contact No." placeholder="+94 77 123 4567" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField form={form} name="nic" label="National Identity Card (NIC)" placeholder="e.g. 198512345678" />
-            <TextField form={form} name="email" label="Email Address" type="email" placeholder="name@example.com" />
+            <TextField form={form} name="email" maxLength={150} label="Email Address" type="email" placeholder="name@example.com" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -304,7 +309,7 @@ export default function RepresentativeForm({
               max="100"
               placeholder="e.g. 50"
             />
-            <TextField form={form} name="address" label="Residential / Official Address" />
+            <TextField form={form} name="address" maxLength={300} label="Residential / Official Address" />
           </div>
 
           {/* Membership no. only exists for proposers (BR-025) */}

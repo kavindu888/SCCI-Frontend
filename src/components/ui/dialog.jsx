@@ -26,7 +26,11 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
-const DialogContent = React.forwardRef(({ className, children, ...props }, ref) => (
+// A dialog focuses its first control when it opens. A date field opens its calendar on focus, which would then cover
+// the rest of the dialog, so in that case the dialog itself takes the focus.
+const FIRST_CONTROL = 'input:not([type=hidden]):not([disabled]), button:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled])'
+
+const DialogContent = React.forwardRef(({ className, children, onOpenAutoFocus, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -36,6 +40,12 @@ const DialogContent = React.forwardRef(({ className, children, ...props }, ref) 
         className
       )}
       {...props}
+      onOpenAutoFocus={(e) => {
+        onOpenAutoFocus?.(e)
+        if (e.defaultPrevented || !e.target.querySelector(FIRST_CONTROL)?.matches("[data-datepicker]")) return
+        e.preventDefault()
+        e.target.focus()
+      }}
     >
       {children}
       <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 opacity-70 transition-all hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-700 disabled:pointer-events-none">

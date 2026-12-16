@@ -1,34 +1,48 @@
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { badgeClass, humanize } from '@/lib/formatters';
+import { applicationStatusLabel, badgeTone, humanize } from '@/lib/formatters';
+import { Chip } from '@/components/common/Chip';
 import { cn } from '@/lib/utils';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberShortName } from '@/lib/chamber';
 
-export function StatusBadge({ status, className }) {
+export function StatusBadge({ status, className, label }) {
   if (!status) return null;
   return (
-    <Badge variant="outline" className={cn('font-medium', badgeClass(status), className)}>
-      {humanize(status)}
-    </Badge>
+    <Chip tone={badgeTone(status)} size="md" className={className}>
+      {label ?? humanize(status)}
+    </Chip>
   );
 }
 
-export function PageHeader({ title, description, actions }) {
+// Application status with the chamber's wording ("Under review", "Not approved", ...).
+export function ApplicationStatusBadge({ status, className }) {
+  return <StatusBadge status={status} label={applicationStatusLabel(status)} className={className} />;
+}
+
+export function PageHeader({ title, description, actions, section, actionsBelow }) {
+  // QA1: the chamber name over every page title comes from the Chamber settings (no hard-coded name).
+  const { chamber } = useChamber();
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-4 px-1 pt-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>}
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span data-testid="page-header-chamber">{chamberShortName(chamber)}</span>{section ? ` · ${section}` : ''}
+        </p>
+        <h1 className="mt-1.5 text-[34px] leading-tight font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+        {description && (typeof description === 'string'
+          ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>
+          : <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</div>)}
       </div>
-      {actions && <div className="flex gap-2">{actions}</div>}
+      {actions && <div className={actionsBelow ? 'mt-3 flex w-full flex-wrap gap-2' : 'flex flex-wrap gap-2'}>{actions}</div>}
     </div>
   );
 }
 
 export function EmptyState({ title, description, children, icon: Icon }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/60 dark:bg-[#10131d]/40 backdrop-blur-md p-8 text-center transition-all">
+    <div className="glass rounded-2xl border-dashed p-8 text-center transition-all">
       {Icon && (
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-[#141724] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 shadow-xs">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-sm">
           <Icon className="h-6 w-6" />
         </div>
       )}
@@ -43,7 +57,8 @@ export function ErrorState({ message = 'Something went wrong loading this page.'
   return (
     <div
       role="alert"
-      className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-300 shadow-xs"
+      className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 glass rounded-xl p-4 text-sm font-medium text-[#C2362F] dark:text-[#f08a84]"
+      style={{ boxShadow: 'inset 4px 0 0 #C2362F' }}
     >
       <div className="flex items-center gap-2">
         <span>{message}</span>
@@ -52,7 +67,7 @@ export function ErrorState({ message = 'Something went wrong loading this page.'
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 rounded-lg border border-red-500/40 bg-white/60 dark:bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-200 hover:bg-red-500/20 transition-colors cursor-pointer"
+          className="shrink-0 rounded-lg border border-[#C2362F]/40 bg-[#C2362F]/10 px-3 py-1.5 text-xs font-semibold text-[#C2362F] dark:text-[#f08a84] hover:bg-[#C2362F]/20 transition-colors cursor-pointer"
         >
           Retry Connection
         </button>

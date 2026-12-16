@@ -1,93 +1,52 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 import {
   Trash2,
-  AlertTriangle,
   Search,
   RefreshCw,
   Clock,
   User,
-  ShieldAlert,
   ShieldCheck,
   ChevronDown,
   ChevronUp,
-  Building2,
-  FileText,
-  AlertCircle,
-  X,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { LoadingButton } from '@/components/common/LoadingButton';
-import { getPurgedRecords, deletePurgedRecord } from '@/api/participants.api';
+import { usePurgedRecords } from '@/hooks/useDashboard';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useDebounce } from '@/hooks/useDebounce';
+import { usePaging } from '@/hooks/usePaging';
 import { formatDateTime, humanize } from '@/lib/formatters';
+import { DashboardError, DashboardLoading } from './DashboardStates';
+import { Chip } from '@/components/common/Chip';
+import Pager from '@/components/common/Pager';
 
+// P6-7: the protected deletion audit trail (PurgedParticipantRecords). READ-ONLY: filter and refresh only; these
+// records can never be deleted (no endpoint does it and the database refuses it). Administrators only (the API
+// returns 403 to the other roles, so the widget is not shown to them).
 export default function PurgedAccountsAuditWidget() {
-  const [records, setRecords] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { isAdmin } = useCurrentUser();
+  const admin = isAdmin();
   const [searchTerm, setSearchTerm] = useState('');
   const [isExpanded, setIsExpanded] = useState(true);
+  const search = useDebounce(searchTerm.trim(), 300);
+  const [matching, setMatching] = useState(undefined);
+  const paging = usePaging(matching);
+  // The API filters the whole trail first and returns this page of the matches.
+  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = usePurgedRecords(
+    search,
+    { page: paging.page, pageSize: paging.pageSize },
+    { enabled: admin },
+  );
+  if (data && data.filtered !== matching) setMatching(data.filtered);
 
-  // Modal to permanently delete an audit record
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [selectedRecord, setSelectedRecord] = useState(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const fetchRecords = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getPurgedRecords();
-      setRecords(data || []);
-    } catch (err) {
-      // Graceful fallback if table is empty or error
-      setRecords([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchRecords();
-  }, []);
-
-  const filteredRecords = useMemo(() => {
-    if (!searchTerm.trim()) return records;
-    const q = searchTerm.toLowerCase();
-    return records.filter(
-      (r) =>
-        (r.displayName || '').toLowerCase().includes(q) ||
-        (r.identifier || '').toLowerCase().includes(q) ||
-        (r.membershipNo || '').toLowerCase().includes(q) ||
-        (r.reason || '').toLowerCase().includes(q) ||
-        (r.deletedBy || '').toLowerCase().includes(q) ||
-        (r.category || '').toLowerCase().includes(q)
-    );
-  }, [records, searchTerm]);
-
-  const confirmDeleteAuditRecord = (record) => {
-    setSelectedRecord(record);
-    setDeleteModalOpen(true);
-  };
-
-  const handlePermanentDeleteAudit = async () => {
-    if (!selectedRecord) return;
-    setIsDeleting(true);
-    try {
-      await deletePurgedRecord(selectedRecord.id);
-      toast.success(`Audit log entry for "${selectedRecord.displayName}" permanently deleted.`);
-      setDeleteModalOpen(false);
-      setSelectedRecord(null);
-      fetchRecords();
-    } catch (err) {
-      toast.error(err?.response?.data?.error?.message || 'Failed to delete audit record');
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  if (!admin) return null;
+  const pageRecords = data?.items ?? [];
+  const totalRecords = data?.total ?? 0;
+  const filteredCount = data?.filtered ?? 0;
 
   return (
-    <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-      <CardHeader className="p-5 pb-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <Card data-testid="purged-records" className="glass bg-[color:var(--glass-bg)] dark:bg-[color:var(--glass-bg)] rounded-2xl overflow-hidden">
+      <CardHeader className="p-5 pb-4 border-b border-[color:var(--glass-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 shadow-xs">
             <Trash2 className="h-5 w-5" />
@@ -97,9 +56,9 @@ export default function PurgedAccountsAuditWidget() {
               <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
                 Purged Accounts &amp; Deletion Audit Trail
               </CardTitle>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                {records.length} Record{records.length === 1 ? '' : 's'}
-              </span>
+              <Chip tone="red" size="md">
+                {totalRecords} Record{totalRecords === 1 ? '' : 's'}
+              </Chip>
             </div>
             <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Governance ledger of permanently purged participant accounts &amp; administrative justifications
@@ -112,11 +71,11 @@ export default function PurgedAccountsAuditWidget() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={fetchRecords}
-            disabled={isLoading}
+            onClick={() => refetch()}
+            disabled={isFetching}
             className="h-8 px-2.5 rounded-xl text-xs font-medium cursor-pointer border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             <span className="ml-1 hidden sm:inline">Refresh</span>
           </Button>
 
@@ -134,7 +93,7 @@ export default function PurgedAccountsAuditWidget() {
 
       {isExpanded && (
         <CardContent className="p-5 space-y-4">
-          {records.length > 0 && (
+          {totalRecords > 0 && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
@@ -142,19 +101,26 @@ export default function PurgedAccountsAuditWidget() {
                   type="text"
                   placeholder="Filter by name, identifier, reason..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    paging.setPage(1);
+                  }}
                   className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                Showing <strong className="text-slate-800 dark:text-slate-200">{filteredRecords.length}</strong> of{' '}
-                {records.length} purged entries
+                Showing <strong className="text-slate-800 dark:text-slate-200">{pageRecords.length}</strong> of{' '}
+                {totalRecords} purged entries
               </div>
             </div>
           )}
 
-          {records.length === 0 ? (
+          {isLoading ? (
+            <DashboardLoading rows={2} />
+          ) : isError ? (
+            <DashboardError message="The deletion audit trail could not be loaded." onRetry={refetch} />
+          ) : totalRecords === 0 ? (
             <div className="text-center py-10 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-6 space-y-2">
               <ShieldCheck className="h-9 w-9 text-emerald-500 mx-auto opacity-80" />
               <h3 className="font-bold text-slate-800 dark:text-slate-200 text-xs">
@@ -164,12 +130,12 @@ export default function PurgedAccountsAuditWidget() {
                 All participant registry accounts are active and intact. When a participant is permanently deleted, their details and administrative justification will be logged here for audit compliance.
               </p>
             </div>
-          ) : filteredRecords.length === 0 ? (
+          ) : filteredCount === 0 ? (
             <div className="text-center py-8 text-xs text-slate-500 dark:text-slate-400">
               No purged records match "{searchTerm}"
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800" aria-busy={isPlaceholderData}>
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 font-semibold">
                   <tr>
@@ -177,11 +143,11 @@ export default function PurgedAccountsAuditWidget() {
                     <th className="py-2.5 px-3">Category &amp; Identifier</th>
                     <th className="py-2.5 px-3">Reason / Justification for Deletion</th>
                     <th className="py-2.5 px-3">Purged By &amp; Timestamp</th>
-                    <th className="py-2.5 px-3 text-right">Purge Audit Record</th>
+                    <th className="py-2.5 px-3 text-right">Last Status &amp; Dues</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                  {filteredRecords.map((r) => (
+                  {pageRecords.map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="py-3 px-3">
                         <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -201,6 +167,7 @@ export default function PurgedAccountsAuditWidget() {
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           {humanize(r.category || 'General')}
                           {r.membershipNo && ` • #${r.membershipNo}`}
+                          {r.lifeMemberNo && ` • Life Member No: ${r.lifeMemberNo}`}
                         </div>
                       </td>
                       <td className="py-3 px-3 max-w-xs">
@@ -218,17 +185,12 @@ export default function PurgedAccountsAuditWidget() {
                           <span>{formatDateTime(r.deletedAt)}</span>
                         </div>
                       </td>
+                      {/* P5-3: protected record (no one can delete it): last status, total paid, arrears at deletion. */}
                       <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => confirmDeleteAuditRecord(r)}
-                          className="h-7 px-2 text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
-                          title="Permanently remove this audit entry from the database"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete Record
-                        </Button>
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">{r.lastStatus ? humanize(r.lastStatus) : '—'}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Paid LKR {Number(r.totalPaid ?? 0).toLocaleString('en-US')} • Arrears LKR {Number(r.arrearsAmount ?? 0).toLocaleString('en-US')}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -236,57 +198,20 @@ export default function PurgedAccountsAuditWidget() {
               </table>
             </div>
           )}
+
+          {!isLoading && !isError && (
+            <Pager
+              label="Purged records"
+              page={paging.page}
+              pageSize={paging.pageSize}
+              total={filteredCount}
+              onPageChange={paging.setPage}
+              onPageSizeChange={paging.setPageSize}
+            />
+          )}
         </CardContent>
       )}
 
-      {/* ========================================================================= */}
-      {/* CONFIRM PERMANENT DELETE OF AUDIT RECORD MODAL */}
-      {/* ========================================================================= */}
-      {deleteModalOpen && selectedRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Permanently Delete Audit Record?
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Confirm permanent removal of audit log entry
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-              You are about to completely remove the deletion audit log entry for{' '}
-              <strong>{selectedRecord.displayName}</strong> ({selectedRecord.identifier}). This will permanently erase any historical trace of this deletion from the database.
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDeleteModalOpen(false)}
-                className="rounded-xl text-xs cursor-pointer"
-              >
-                Cancel
-              </Button>
-              <LoadingButton
-                type="button"
-                loading={isDeleting}
-                onClick={handlePermanentDeleteAudit}
-                size="sm"
-                className="rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5 mr-1" /> Permanently Delete
-              </LoadingButton>
-            </div>
-          </div>
-        </div>
-      )}
     </Card>
   );
 }

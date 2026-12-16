@@ -1,26 +1,28 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { todayIso } from '@/lib/dates';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Award,
-  Building2,
   User,
-  Check,
-  AlertCircle,
   X,
   ShieldCheck,
-  Calendar,
   Briefcase,
   Layers,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { upgradeToMember } from '@/api/participants.api';
-import { SRI_LANKA_DISTRICTS } from '@/lib/enums';
-import { getDsDivisions, getGnDivisions } from '@/lib/geographyData';
+import { GeoFields } from '@/components/common/GeoFields';
 import { humanize } from '@/lib/formatters';
+import { Chip } from '@/components/common/Chip';
+import ScaleBadge from '@/components/common/ScaleBadge';
+import { useCalculatedScale } from '@/hooks/useCalculatedScale';
+import { useSectorOptions } from '@/hooks/useSectors';
 
 export default function UpgradeAffiliateModal({ isOpen, onClose, participant, onSuccess }) {
+  const navigate = useNavigate();
   const ind = participant?.individualProfile;
   const primaryBusiness = participant?.businessProfiles?.find((b) => b.isPrimary) || participant?.businessProfiles?.[0];
   const enrolledClub = participant?.wingEnrollments?.[0]?.wingType || 'YouthBusinessClub';
@@ -28,7 +30,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
   const [formData, setFormData] = useState({
     // Membership Category selection
     category: 'IndividualNormal',
-    joinDate: new Date().toISOString().split('T')[0],
+    joinDate: todayIso(),
     validityPeriodYears: 1,
 
     // Personal details (Auto-filled from existing profile)
@@ -46,10 +48,9 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
     businessName: primaryBusiness?.businessName || `${participant?.displayName || ''} Enterprises`,
     tradingName: primaryBusiness?.tradingName || participant?.displayName || '',
     businessRegistrationNo: primaryBusiness?.businessRegistrationNo || '',
-    sector: primaryBusiness?.sector || 'Services & Hospitality',
-    sectorGroup: primaryBusiness?.sectorGroup || 'Trade & Services',
-    employeeCount: primaryBusiness?.employeeCount || 3,
-    annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions || 2.0,
+    sector: primaryBusiness?.sector || '',
+    employeeCount: primaryBusiness?.employeeCount ?? '',
+    annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions ?? '',
 
     // Reference & Notes
     proposerDetails: `Accredited transition from ${humanize(enrolledClub)} Affiliate Roster`,
@@ -58,14 +59,11 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const dsOptions = useMemo(() => getDsDivisions(formData.district), [formData.district]);
-  const gnOptions = useMemo(() => getGnDivisions(formData.dsDivision), [formData.dsDivision]);
-
   useEffect(() => {
     if (participant && isOpen) {
       setFormData({
         category: 'IndividualNormal',
-        joinDate: new Date().toISOString().split('T')[0],
+        joinDate: todayIso(),
         validityPeriodYears: 1,
         displayName: participant.displayName || '',
         nic: ind?.nic || '',
@@ -79,28 +77,22 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
         businessName: primaryBusiness?.businessName || `${participant.displayName} Enterprises`,
         tradingName: primaryBusiness?.tradingName || participant.displayName || '',
         businessRegistrationNo: primaryBusiness?.businessRegistrationNo || '',
-        sector: primaryBusiness?.sector || 'Services & Hospitality',
-        sectorGroup: primaryBusiness?.sectorGroup || 'Trade & Services',
-        employeeCount: primaryBusiness?.employeeCount || 3,
-        annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions || 2.0,
+        sector: primaryBusiness?.sector || '',
+        employeeCount: primaryBusiness?.employeeCount ?? '',
+        annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions ?? '',
         proposerDetails: `Accredited transition from ${humanize(enrolledClub)} Affiliate Roster`,
         councilReference: `COUNCIL-UPG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
       });
     }
   }, [participant, isOpen, ind, primaryBusiness, enrolledClub]);
 
+  const sectorOptions = useSectorOptions(formData.sector);
+  const scale = useCalculatedScale(isOpen ? formData.annualTurnoverMillions : '', isOpen ? formData.employeeCount : '');
+
   if (!isOpen || !participant) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'district') {
-      setFormData((prev) => ({ ...prev, district: value, dsDivision: '', gnDivision: '' }));
-      return;
-    }
-    if (name === 'dsDivision') {
-      setFormData((prev) => ({ ...prev, dsDivision: value, gnDivision: '' }));
-      return;
-    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -111,7 +103,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
       return;
     }
     if (!formData.businessName.trim()) {
-      toast.error('Business / Enterprise Name is required for Full Chamber Member registration.');
+      toast.error('Business / Enterprise Name is required for a Chamber membership application.');
       return;
     }
 
@@ -119,16 +111,16 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
     try {
       const res = await upgradeToMember(participant.id, {
         ...formData,
-        employeeCount: parseInt(formData.employeeCount, 10) || 1,
-        annualTurnoverMillions: parseFloat(formData.annualTurnoverMillions) || 1.0,
-        validityPeriodYears: parseInt(formData.validityPeriodYears, 10) || 1,
+        // No invented numbers: a blank field is not sent and the size shows "Not classified".
+        employeeCount: formData.employeeCount === '' ? null : parseInt(formData.employeeCount, 10),
+        annualTurnoverMillions: formData.annualTurnoverMillions === '' ? null : parseFloat(formData.annualTurnoverMillions),
       });
 
-      toast.success(
-        res.message || `Successfully upgraded to Full Chamber Member #${res.membershipNo}!`
-      );
+      // P6: no member is created here. The application opens; the member number comes at Board approval.
+      toast.success(res.message || `Membership application started (request ${res.requestNo}).`);
       if (onSuccess) onSuccess(res);
       onClose();
+      if (res.applicationId) navigate(`/applications/${res.applicationId}`);
     } catch (err) {
       toast.error(err?.response?.data?.error?.message || 'Failed to upgrade participant to Chamber Member');
     } finally {
@@ -148,14 +140,14 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
-                  Upgrade Club Affiliate to Full Chamber Member
+                  Apply for Chamber Membership
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                <Chip tone="cyan">
                   {humanize(enrolledClub)}
-                </span>
+                </Chip>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Auto-fill saved club records and complete missing Chamber Membership criteria
+                Starts a membership application from the club record. It goes to Committee and Board; the member number is generated only at Board approval.
               </p>
             </div>
           </div>
@@ -196,42 +188,10 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                   onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white"
                 >
-                  <option value="IndividualNormal">Individual (General Membership)</option>
-                  <option value="Corporate">Corporate Enterprise</option>
-                  <option value="Association">Trade Association &amp; Guild</option>
+                  <option value="IndividualNormal">Individual</option>
                 </select>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Effective Join Date *
-                </label>
-                <input
-                  type="date"
-                  name="joinDate"
-                  required
-                  value={formData.joinDate}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Validity Tenure *
-                </label>
-                <select
-                  name="validityPeriodYears"
-                  value={formData.validityPeriodYears}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value={1}>1 Year (Standard)</option>
-                  <option value={2}>2 Years</option>
-                  <option value={3}>3 Years</option>
-                  <option value={5}>5 Years (Council Exemption)</option>
-                </select>
-              </div>
             </div>
           </div>
 
@@ -298,42 +258,13 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Administrative District *
-                </label>
-                <select
-                  name="district"
-                  value={formData.district}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  {SRI_LANKA_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  DS Division
-                </label>
-                <select
-                  name="dsDivision"
-                  value={formData.dsDivision}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value="">Select Divisional Secretariat</option>
-                  {dsOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <GeoFields
+                district={formData.district}
+                dsDivision={formData.dsDivision}
+                gnDivision={formData.gnDivision}
+                onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+                testPrefix="upgrade-geo"
+              />
             </div>
           </div>
 
@@ -376,34 +307,19 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Industry Sector *
+                  Industry Sector
                 </label>
-                <input
-                  type="text"
+                <select
+                  aria-label="Industry Sector"
                   name="sector"
                   value={formData.sector}
                   onChange={handleChange}
-                  placeholder="e.g. Gems & Jewellery, Agriculture, Tea, Tourism"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Sector Group
-                </label>
-                <select
-                  name="sectorGroup"
-                  value={formData.sectorGroup}
-                  onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
-                  <option value="Manufacturing & Industrial">Manufacturing &amp; Industrial</option>
-                  <option value="Trade & Services">Trade &amp; Services</option>
-                  <option value="Agriculture & Plantation">Agriculture &amp; Plantation</option>
-                  <option value="Mining & Gemmology">Mining &amp; Gemmology</option>
-                  <option value="Tourism & Hospitality">Tourism &amp; Hospitality</option>
-                  <option value="Information Technology">Information Technology</option>
+                  <option value="">Select sector...</option>
+                  {sectorOptions.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -414,7 +330,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 <input
                   type="number"
                   name="employeeCount"
-                  min={1}
+                  min={0}
                   value={formData.employeeCount}
                   onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white font-mono"
@@ -427,14 +343,16 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
                 </label>
                 <input
                   type="number"
-                  step="0.1"
-                  min={0.1}
+                  step="0.01"
+                  min={0}
                   name="annualTurnoverMillions"
                   value={formData.annualTurnoverMillions}
                   onChange={handleChange}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white font-mono"
                 />
               </div>
+
+              <ScaleBadge className="sm:col-span-2" tier={scale.tier} explanation={scale.explanation} />
             </div>
           </div>
 
@@ -493,7 +411,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
               className="rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md cursor-pointer flex items-center gap-1.5"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Confirm &amp; Accredit as Full Member</span>
+              <span>Start membership application</span>
             </LoadingButton>
           </div>
         </form>

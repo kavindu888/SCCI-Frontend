@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { chamberContactLine, chamberHeading, chamberLegalLine } from '@/lib/chamber';
 import autoTable from 'jspdf-autotable';
 import * as participantsApi from '@/api/participants.api';
 import { SCCI_LOGO_DATA_URL } from './chamberLogo';
@@ -34,7 +35,7 @@ export async function downloadCorporateExcelTemplate() {
 /**
  * 2. Download Printable Blank Association Member Registration Form (PDF)
  */
-export function downloadAssociationBlankPdf(parentEntity = null) {
+export function downloadAssociationBlankPdf(parentEntity = null, chamber = null) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // SCCI Official Header Banner
@@ -44,19 +45,19 @@ export function downloadAssociationBlankPdf(parentEntity = null) {
   // Official SCCI Emblem Logo
   try {
     doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 26, 26);
-  } catch (e) {
+  } catch {
     // fallback
   }
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 12, { align: 'center' });
+  doc.text(chamberHeading(chamber), 115, 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text(
-    'SCCI Secretariat, Chamber Building, Ratnapura, Sri Lanka | Email: info@scci.lk | Web: www.scci.lk',
+    chamberContactLine(chamber),
     115,
     18,
     { align: 'center' }
@@ -185,7 +186,8 @@ export function downloadAssociationBlankPdf(parentEntity = null) {
 /**
  * 3. Download Printable General Membership Application Form (PDF)
  */
-export function downloadGeneralMemberBlankPdf() {
+// QA1: `policy` = { youthMaxAge, lifeMemberMinYears } from the Youth Club / Membership settings (no hard-coded 40 / 3).
+export function downloadGeneralMemberBlankPdf(chamber = null, policy = {}) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // Banner
@@ -196,18 +198,18 @@ export function downloadGeneralMemberBlankPdf() {
   // Official SCCI Emblem Logo
   try {
     doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 26, 26);
-  } catch (e) {
+  } catch {
     // fallback
   }
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 12, { align: 'center' });
+  doc.text(chamberHeading(chamber), 115, 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Incorporated under the Companies Act No. 07 of 2007 | Secretariat: Ratnapura, Sri Lanka', 115, 18, { align: 'center' });
+  doc.text(chamberLegalLine(chamber), 115, 18, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
@@ -250,7 +252,7 @@ export function downloadGeneralMemberBlankPdf() {
   y += 5;
   const businessFields = [
     ['Business / Trading Name:', '', 'Business Reg. No (BR):', ''],
-    ['Sector / Category:', '[  ] Manufacturing   [  ] Service   [  ] Trading', 'Enterprise Scale:', '[  ] Small  [  ] Medium  [  ] Large'],
+    ['Sector:', '', 'Enterprise Scale:', '[  ] Micro  [  ] Small  [  ] Medium  [  ] Large  [  ] Extra Large'],
     ['Registered Business Address:', '', 'Annual Turnover (LKR):', ''],
     ['Number of Employees:', '', 'Website / Social Link:', ''],
   ];
@@ -276,10 +278,10 @@ export function downloadGeneralMemberBlankPdf() {
   y += 4;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text('[  ] Youth Business Club (Under 40 years / 2nd Generation Entrepreneur)', 18, y);
-  doc.text('[  ] Women Entrepreneur Wing (Female-owned or managed enterprise)', 18, y + 5);
-  doc.text('[  ] Differently-Abled Entrepreneurs Wing (Inclusion initiative)', 18, y + 10);
-  doc.text('[  ] Life Membership (Restricted to members with 3+ years active tenure)', 18, y + 15);
+  doc.text(`[  ] Youth Business Club (${policy.youthMaxAge != null ? `up to age ${policy.youthMaxAge}` : 'within the Youth Club age limit'} / 2nd Generation Entrepreneur)`, 18, y);
+  doc.text('[  ] Women Entrepreneurs\' Wing (Female-owned or managed enterprise)', 18, y + 5);
+  doc.text('[  ] Differently-Abled Business Network (Inclusion initiative)', 18, y + 10);
+  doc.text(`[  ] Life Members Wing (requested by the member; needs ${policy.lifeMemberMinYears != null ? `${policy.lifeMemberMinYears}+ years` : 'the minimum years of'} of membership; no yearly fee)`, 18, y + 15);
 
   y += 24;
   doc.setFont('helvetica', 'bold');
@@ -305,7 +307,7 @@ export function downloadGeneralMemberBlankPdf() {
 /**
  * 4. Download Printable Corporate / Association Intake Questionnaire (PDF)
  */
-export function downloadCorporateQuestionnairePdf() {
+export function downloadCorporateQuestionnairePdf(chamber = null) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   // SCCI Official Header Banner
@@ -315,18 +317,18 @@ export function downloadCorporateQuestionnairePdf() {
   // Official SCCI Emblem Logo
   try {
     doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 10, 3, 26, 26);
-  } catch (e) {
+  } catch {
     // fallback
   }
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 115, 12, { align: 'center' });
+  doc.text(chamberHeading(chamber), 115, 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.text('Incorporated under the Companies Act No. 07 of 2007 | Secretariat: Ratnapura, Sri Lanka', 115, 18, { align: 'center' });
+  doc.text(chamberLegalLine(chamber), 115, 18, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
@@ -393,7 +395,7 @@ export function downloadCorporateQuestionnairePdf() {
 
   y += 5;
   const finFields = [
-    ['Sector Category:', '[  ] Manufacturing   [  ] Service   [  ] Trading', 'Annual Turnover (LKR):', ''],
+    ['Sector:', '', 'Annual Turnover (LKR):', ''],
     ['Direct Headcount:', '', 'Affiliated Members Count:', '(For Trade Associations)'],
   ];
 

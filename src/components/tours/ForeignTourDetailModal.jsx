@@ -1,27 +1,24 @@
 import { useState } from 'react';
 import {
-  Calendar,
-  CheckCircle2,
-  DollarSign,
-  FileText,
-  Globe,
-  MapPin,
-  TrendingUp,
-  Users,
   X,
   Target,
   ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateTourApproval } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';
+import { Chip, chipTone } from '@/components/common/Chip';
+import { useChamber } from '@/hooks/useChamber';
 
 export default function ForeignTourDetailModal({ tour, onClose }) {
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [approvalStage, setApprovalStage] = useState('ApprovedBy');
-  const [approverName, setApproverName] = useState('CEO / General Manager SCCI');
+  // R1B (D12): the default approver title uses the chamber's short name from the Chamber settings (no hard-coded "SCCI").
+  const { chamber } = useChamber();
+  const [typedApprover, setApproverName] = useState(null);
+  const approverName = typedApprover ?? ['CEO / General Manager', chamber?.shortName || chamber?.name].filter(Boolean).join(' ');
   const [approvalComments, setApprovalComments] = useState('');
 
   const updateApprovalMutation = useUpdateTourApproval(tour.id, {
@@ -50,24 +47,24 @@ export default function ForeignTourDetailModal({ tour, onClose }) {
         <div className="flex items-start justify-between border-b border-slate-200 dark:border-white/10 pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
+              <Chip tone="blue" size="md" className="font-mono">
                 {tour.tourCode}
-              </span>
+              </Chip>
               <span className="rounded-full border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/5 px-2.5 py-0.5 text-xs text-slate-600 dark:text-slate-300">
                 {tour.tourType}
               </span>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   tour.approvalStatus === 'Approved'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                    ? chipTone('green')
+                    : chipTone('amber')
                 }`}
               >
                 {tour.approvalStatus}
               </span>
-              <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-xs text-blue-600 dark:text-blue-400">
+              <Chip tone="blue" size="md">
                 {tour.countryVisited}
-              </span>
+              </Chip>
             </div>
             <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               {tour.title}
@@ -181,9 +178,9 @@ export default function ForeignTourDetailModal({ tour, onClose }) {
                   <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/5 px-2 py-0.5 rounded border border-slate-200 dark:border-white/5">
                     Passport: {p.passportNo || 'On file'}
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                  <Chip tone="green">
                     {p.paymentStatus || 'Paid'}
-                  </span>
+                  </Chip>
                 </div>
               </div>
             ))}
@@ -208,8 +205,8 @@ export default function ForeignTourDetailModal({ tour, onClose }) {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                       f.status === 'Completed'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                        ? chipTone('green')
+                        : chipTone('amber')
                     }`}
                   >
                     {f.status}

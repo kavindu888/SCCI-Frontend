@@ -15,36 +15,34 @@ export const addReason = (id, reason) =>
 export const removeReason = (id, reason) =>
   client.delete(`/membership-applications/${id}/reasons/${encodeURIComponent(reason)}`).then((r) => r.data);
 
-export const attachDocument = (id, payload) =>
-  client.post(`/membership-applications/${id}/documents`, payload).then((r) => r.data);
-
-export const deleteDocument = (id, documentId) =>
-  client.delete(`/membership-applications/${id}/documents/${documentId}`).then((r) => r.data);
-
 export const nominateProposer = (id, payload) => {
   const body = typeof payload === 'object' ? payload : { representativeId: payload };
   return client.post(`/membership-applications/${id}/proposer`, body).then((r) => r.data);
 };
 
-export const submit = (id) => client.post(`/membership-applications/${id}/submit`).then((r) => r.data);
+// Draft or "Pending further information" -> Under review. { overrideReason } lets an admin pass failing rules.
+export const submit = (id, payload = {}) =>
+  client.post(`/membership-applications/${id}/submit`, payload).then((r) => r.data);
 
-export const recordEligibility = (id, payload) =>
-  client.post(`/membership-applications/${id}/eligibility`, payload).then((r) => r.data);
+export const eligibilityCheck = (id) =>
+  client.get(`/membership-applications/${id}/eligibility-check`).then((r) => r.data);
 
-export const recordApproval = (id, payload) =>
-  client.post(`/membership-applications/${id}/approval-steps`, payload).then((r) => r.data);
-
-// Not in the brief's endpoint list, but this is what actually creates the Member (BR-027).
-// Returns the new Member (its `id` is the memberId).
-export const approve = (id, membershipNo) =>
-  client.post(`/membership-applications/${id}/approve`, { membershipNo }).then((r) => r.data);
-
-// Admin Override: Immediately bypass governance and activate participant as active member
-export const adminOverrideActivate = (id, payload = {}) =>
-  client.post(`/membership-applications/${id}/admin-override-activate`, payload).then((r) => r.data);
+// Committee or Board decision: { stage, decision, reason, overrideReason, meetingNo, meetingDate }.
+// Board approval returns { memberId, membershipNo }. It creates no bill.
+export const recordDecision = (id, payload) =>
+  client.post(`/membership-applications/${id}/decision`, payload).then((r) => r.data);
 
 export const updateDraft = (id, payload) =>
   client.put(`/membership-applications/${id}`, payload).then((r) => r.data);
 
 export const deleteDraft = (id) =>
   client.delete(`/membership-applications/${id}`).then((r) => r.data);
+
+// P4c-4: old "BoardApproved" rows without a member, and the explicit administrator action that finalizes them.
+export const legacyBoardApproved = () =>
+  client.get('/membership-applications/legacy-board-approved').then((r) => r.data);
+
+export const finalizeLegacyBoardApproved = () =>
+  client.post('/membership-applications/legacy-board-approved/finalize', {}).then((r) => r.data);
+
+// P4c-1: replaces the file of one document (e.g. one of the three bank statements).

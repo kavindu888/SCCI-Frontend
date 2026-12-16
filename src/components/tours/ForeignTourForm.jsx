@@ -5,6 +5,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateForeignTour, useUpdateForeignTour } from '@/hooks/useForeignTours';
 import { todayDateOnly } from '@/lib/formatters';
 import { Plus, Trash2, CheckCircle2, Globe } from 'lucide-react';
+import DatePicker from '@/components/common/DatePicker';
 
 const TOUR_TYPES = [
   { value: 'BusinessTradeDelegation', label: 'B2B Trade & Buyer-Seller Delegation' },
@@ -388,8 +389,7 @@ export default function ForeignTourForm({ initialData = null, onSuccess }) {
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Departure Date *
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={formData.departureDate}
                 onChange={(e) => handleChange('departureDate', e.target.value)}
@@ -401,8 +401,7 @@ export default function ForeignTourForm({ initialData = null, onSuccess }) {
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Return Date *
               </label>
-              <input
-                type="date"
+              <DatePicker
                 required
                 value={formData.returnDate}
                 onChange={(e) => handleChange('returnDate', e.target.value)}
@@ -984,8 +983,7 @@ export default function ForeignTourForm({ initialData = null, onSuccess }) {
                   onChange={(e) => handleChange('preparedByName', e.target.value)}
                   className="mt-2 w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.preparedByDate}
                   onChange={(e) => handleChange('preparedByDate', e.target.value)}
                   className="mt-1.5 w-full px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -1001,8 +999,7 @@ export default function ForeignTourForm({ initialData = null, onSuccess }) {
                   onChange={(e) => handleChange('reviewedByName', e.target.value)}
                   className="mt-2 w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.reviewedByDate}
                   onChange={(e) => handleChange('reviewedByDate', e.target.value)}
                   className="mt-1.5 w-full px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
@@ -1018,8 +1015,7 @@ export default function ForeignTourForm({ initialData = null, onSuccess }) {
                   onChange={(e) => handleChange('approvedByName', e.target.value)}
                   className="mt-2 w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
-                <input
-                  type="date"
+                <DatePicker
                   value={formData.approvedByDate}
                   onChange={(e) => handleChange('approvedByDate', e.target.value)}
                   className="mt-1.5 w-full px-2.5 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"

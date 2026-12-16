@@ -1,7 +1,9 @@
+import LifeMemberNo from '@/components/common/LifeMemberNo';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { InfoItem, StatusBadge } from '@/components/common/Common';
 import { formatCurrency, formatDate, humanize } from '@/lib/formatters';
+import { Chip } from '@/components/common/Chip';
 
 export default function MemberProfileCard({ member }) {
   const isExpired = member.validUntil && new Date(member.validUntil) < new Date();
@@ -13,13 +15,18 @@ export default function MemberProfileCard({ member }) {
           <InfoItem label="Membership no.">
             <span className="text-base font-semibold">{member.membershipNo}</span>
           </InfoItem>
+          {member.lifeMemberNo && (
+            <div className="sm:col-span-2 lg:col-span-4 text-base font-semibold">
+              <LifeMemberNo number={member.lifeMemberNo} memberNo={member.membershipNo} />
+            </div>
+          )}
           <InfoItem label="Status">
             <div className="flex items-center gap-1.5 flex-wrap">
               <StatusBadge status={member.status} />
               {isExpired && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                <Chip tone="red">
                   Expired Subscription
-                </span>
+                </Chip>
               )}
             </div>
           </InfoItem>

@@ -1,11 +1,8 @@
 import { useState, useMemo } from 'react';
 import {
-  Calendar,
-  CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   Globe,
   Pencil,
   Plus,
@@ -15,13 +12,15 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import ForeignTourForm from '@/components/tours/ForeignTourForm';
 import ForeignTourDetailModal from '@/components/tours/ForeignTourDetailModal';
 import { useForeignTours, useDeleteForeignTour } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 export default function ForeignToursPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -71,8 +70,8 @@ export default function ForeignToursPage() {
     return Array.from(new Set(tours.map((t) => t.countryVisited).filter(Boolean)));
   }, [tours]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to remove this foreign tour record? All delegate passport entries will also be permanently deleted.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to remove this foreign tour record? All delegate passport entries will also be permanently deleted.')) {
       deleteMutation.mutate(id);
     }
   };
@@ -330,8 +329,8 @@ export default function ForeignToursPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           t.approvalStatus === 'Approved'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? chipTone('green')
+                            : chipTone('amber')
                         }`}
                       >
                         {t.approvalStatus}

@@ -1,3 +1,5 @@
+import { useSettings } from '@/hooks/useSettings';
+import { askDialog } from '@/components/common/AppDialog';
 import { useState } from 'react';
 import {
   AlertDialog,
@@ -11,7 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, Calendar, CheckCircle2 } from 'lucide-react';
+import { RefreshCw, Calendar } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCloseMember, useReopenMember, useRenewMember } from '@/hooks/useMembers';
 import { PERMISSIONS } from '@/lib/permissions';
@@ -38,7 +40,11 @@ function Confirm({ trigger, title, description, confirmLabel, onConfirm, pending
 
 function RenewDialog({ member }) {
   const [open, setOpen] = useState(false);
-  const [years, setYears] = useState(member.validityPeriodYears || 1);
+  // The default is the validity in Admin Settings > Membership; the administrator can choose another for this renewal.
+  const { value: membership } = useSettings('Membership');
+  const [chosenYears, setYears] = useState(null);
+  const years = chosenYears ?? membership?.defaultValidityYears ?? member.validityPeriodYears ?? 1;
+  const [reason, setReason] = useState('');
   const renew = useRenewMember(member.id, {
     onSuccess: () => setOpen(false),
   });
@@ -80,15 +86,26 @@ function RenewDialog({ member }) {
           <p className="text-[11px] text-slate-500">
             Current validity: {member.validUntil ? member.validUntil : 'Expired / Continuous'}
           </p>
+          {/* P5-3: renewing without a payment is an admin waiver; the reason goes into the status history. */}
+          <label htmlFor="renew-reason" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block pt-2">
+            Reason (admin waiver, renewing without a payment)
+          </label>
+          <textarea
+            id="renew-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={2}
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white"
+          />
         </div>
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            disabled={renew.isPending}
+            disabled={renew.isPending || !reason.trim()}
             onClick={(e) => {
               e.preventDefault();
-              renew.mutate(years);
+              renew.mutate({ validityYears: years, reason: reason.trim() });
             }}
             className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
           >
@@ -117,7 +134,17 @@ export default function CloseReopenControls({ member }) {
           description="The member will become Active again and the closed date will be cleared."
           confirmLabel="Reopen membership"
           pending={reopen.isPending}
-          onConfirm={() => reopen.mutate()}
+          onConfirm={async () => {
+            // P5-3: reopening without a payment is an admin waiver and needs a reason.
+            const res = await askDialog({
+              title: 'Reopen without a payment',
+              message: 'Reopening without a payment is an admin waiver.',
+              reason: 'required',
+              reasonError: 'Enter the reason for the waiver.',
+              confirmLabel: 'Reopen',
+            });
+            if (res) reopen.mutate(res.reason);
+          }}
         />
       )}
 

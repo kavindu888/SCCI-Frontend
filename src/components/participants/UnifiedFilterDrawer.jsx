@@ -3,7 +3,6 @@ import {
   X,
   RotateCcw,
   Check,
-  Filter,
   Layers,
   UserCheck,
   Building2,
@@ -13,20 +12,26 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { GEOGRAPHY_DATA } from '@/lib/geographyData';
+import { useGeoTree } from '@/hooks/useGeo';
+import { useSectors } from '@/hooks/useSectors';
 import { cn } from '@/lib/utils';
+import { CATEGORY_LABELS } from '@/lib/enums';
+import DatePicker from '@/components/common/DatePicker';
 
 export const INITIAL_FILTERS = {
   type: 'All', // 'All' | 'Individual' | 'Organisation' | 'Association'
   gender: 'All', // 'All' | 'Male' | 'Female'
   wing: 'All', // 'All' | 'WomensWing' | 'YouthBusinessClub' | 'DifferentlyAbledNetwork' | 'LifeMember' | 'multi'
-  businessCategory: 'All', // 'All' | 'Manufacturing' | 'Service' | 'Trading'
-  businessScale: 'All', // 'All' | 'Small' | 'Medium' | 'Large' | 'Extra Large'
-  district: 'All', // 'All' | 'Ratnapura' | 'Kegalle'
+  businessCategory: 'All', // 'All' or a sector name
+  businessScale: 'All', // 'All' | 'Micro' | 'Small' | 'Medium' | 'Large' | 'Extra Large' | 'Not classified'
+  district: 'All', // 'All' | any of the 25 districts
   dsDivision: 'All',
   gnDivision: 'All',
   status: 'active', // 'active' | 'inactive' | 'All'
   memberStatus: 'All', // 'All' | 'Member' | 'NonMember'
+  category: 'All', // P8-2: membership category value
+  registeredFrom: '', // P8-2: registration date range
+  registeredTo: '',
 };
 
 export function countActiveFilters(filters) {
@@ -40,6 +45,9 @@ export function countActiveFilters(filters) {
   if (filters.dsDivision && filters.dsDivision !== 'All') count++;
   if (filters.gnDivision && filters.gnDivision !== 'All') count++;
   if (filters.memberStatus && filters.memberStatus !== 'All') count++;
+  if (filters.category && filters.category !== 'All') count++;
+  if (filters.registeredFrom) count++;
+  if (filters.registeredTo) count++;
   return count;
 }
 
@@ -58,31 +66,19 @@ export default function UnifiedFilterDrawer({
     }
   }, [isOpen, appliedFilters]);
 
-  // Derived DS Divisions based on selected District
-  const availableDsDivisions =
-    draft.district && draft.district !== 'All' && GEOGRAPHY_DATA[draft.district]
-      ? Object.keys(GEOGRAPHY_DATA[draft.district].dsDivisions || {})
-      : [
-          ...Object.keys(GEOGRAPHY_DATA.Ratnapura?.dsDivisions || {}),
-          ...Object.keys(GEOGRAPHY_DATA.Kegalle?.dsDivisions || {}),
-        ];
-
-  // Derived GN Divisions based on selected DS Division
-  const availableGnDivisions = (() => {
-    if (!draft.dsDivision || draft.dsDivision === 'All') return [];
-    if (
-      draft.district &&
-      draft.district !== 'All' &&
-      GEOGRAPHY_DATA[draft.district]?.dsDivisions[draft.dsDivision]
-    ) {
-      return GEOGRAPHY_DATA[draft.district].dsDivisions[draft.dsDivision];
-    }
-    return (
-      GEOGRAPHY_DATA.Ratnapura?.dsDivisions[draft.dsDivision] ||
-      GEOGRAPHY_DATA.Kegalle?.dsDivisions[draft.dsDivision] ||
-      []
-    );
-  })();
+  // P9b: all 25 districts; DS and GN lists come from the master lists.
+  const geo = useGeoTree();
+  const { data: sectors = [] } = useSectors(); // hidden ones too: existing businesses still have them
+  const districtChosen = draft.district && draft.district !== 'All';
+  const availableDsDivisions = districtChosen
+    ? geo.dsNames(draft.district)
+    : [...new Set(geo.districts.flatMap((d) => d.dsDivisions.map((x) => x.name)))].sort();
+  const availableGnDivisions =
+    !draft.dsDivision || draft.dsDivision === 'All'
+      ? []
+      : districtChosen
+        ? geo.gnNames(draft.district, draft.dsDivision)
+        : [...new Set(geo.districts.flatMap((d) => geo.gnNames(d.name, draft.dsDivision)))].sort();
 
   const handleChange = (field, value) => {
     setDraft((prev) => {
@@ -120,11 +116,11 @@ export default function UnifiedFilterDrawer({
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-lg bg-white dark:bg-slate-900 shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 animate-in slide-in-from-right duration-300">
+        <div className="w-screen max-w-lg glass-strong rounded-l-2xl flex flex-col animate-in slide-in-from-right duration-300">
           {/* Header */}
-          <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="p-5 border-b border-[color:var(--glass-border)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-sky-400 border border-blue-200 dark:border-blue-800/80">
+              <div className="p-2 rounded-xl bg-[#2563EB] text-white">
                 <SlidersHorizontal className="h-5 w-5" />
               </div>
               <div>
@@ -197,6 +193,7 @@ export default function UnifiedFilterDrawer({
                   { id: 'All', label: 'All Statuses' },
                   { id: 'Member', label: 'Active Members' },
                   { id: 'RenewalOverdue', label: 'Renewal Overdue' },
+                  { id: 'ToVerify', label: 'Unknown / To verify' },
                   { id: 'Affiliate', label: 'Club Affiliates' },
                   { id: 'Pending', label: 'Applications In Review' },
                   { id: 'Directory', label: 'Directory Contacts' },
@@ -254,7 +251,7 @@ export default function UnifiedFilterDrawer({
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: 'All', label: 'All Chamber Wings' },
-                  { id: 'WomensWing', label: "Women's Wing" },
+                  { id: 'WomensWing', label: "Women Entrepreneurs' Wing" },
                   { id: 'YouthBusinessClub', label: 'Youth Business Club' },
                   { id: 'DifferentlyAbledNetwork', label: 'Differently-Abled Network' },
                   { id: 'LifeMember', label: 'Life Member Wing' },
@@ -286,26 +283,20 @@ export default function UnifiedFilterDrawer({
                 <Briefcase className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 Business Sector &amp; Enterprise Scale
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {['All', 'Manufacturing', 'Service', 'Trading'].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => handleChange('businessCategory', cat)}
-                    className={cn(
-                      'py-2 px-2 text-center rounded-xl border text-xs font-semibold transition-all cursor-pointer',
-                      draft.businessCategory === cat
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-500 shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                    )}
-                  >
-                    {cat === 'All' ? 'All Sectors' : cat}
-                  </button>
+              <select
+                aria-label="Business sector"
+                value={draft.businessCategory}
+                onChange={(e) => handleChange('businessCategory', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
+              >
+                <option value="All">All Sectors</option>
+                {sectors.map((s) => (
+                  <option key={s.id} value={s.name}>{s.name}</option>
                 ))}
-              </div>
+              </select>
 
               <div className="grid grid-cols-2 gap-2 pt-1">
-                {['All', 'Small', 'Medium', 'Large', 'Extra Large'].map((scale) => (
+                {['All', 'Micro', 'Small', 'Medium', 'Large', 'Extra Large', 'Not classified'].map((scale) => (
                   <button
                     key={scale}
                     type="button"
@@ -317,7 +308,7 @@ export default function UnifiedFilterDrawer({
                         : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     )}
                   >
-                    <span>{scale === 'All' ? 'All Scales' : `${scale} Scale`}</span>
+                    <span>{scale === 'All' ? 'All Scales' : scale === 'Not classified' ? scale : `${scale} Scale`}</span>
                     {draft.businessScale === scale && <Check className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />}
                   </button>
                 ))}
@@ -353,6 +344,48 @@ export default function UnifiedFilterDrawer({
               </div>
             </div>
 
+            {/* P8-2: membership category and registration date range */}
+            <div className="space-y-2.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+                Category &amp; Registration Date
+              </label>
+              <select
+                aria-label="Membership category"
+                data-testid="filter-category"
+                value={draft.category}
+                onChange={(e) => handleChange('category', e.target.value)}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              >
+                <option value="All">All categories</option>
+                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-medium text-slate-500">
+                  From
+                  <DatePicker
+                    aria-label="Registered from"
+                    data-testid="filter-date-from"
+                    value={draft.registeredFrom}
+                    onChange={(e) => handleChange('registeredFrom', e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200"
+                  />
+                </label>
+                <label className="text-[11px] font-medium text-slate-500">
+                  To
+                  <DatePicker
+                    aria-label="Registered to"
+                    data-testid="filter-date-to"
+                    value={draft.registeredTo}
+                    onChange={(e) => handleChange('registeredTo', e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200"
+                  />
+                </label>
+              </div>
+            </div>
+
             {/* 6. Geographic Cascading Filters */}
             <div className="space-y-2.5">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -366,11 +399,15 @@ export default function UnifiedFilterDrawer({
                   <select
                     value={draft.district}
                     onChange={(e) => handleChange('district', e.target.value)}
+                    aria-label="District"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                   >
                     <option value="All">All Districts</option>
-                    <option value="Ratnapura">Ratnapura District</option>
-                    <option value="Kegalle">Kegalle District</option>
+                    {geo.districtNames.map((d) => (
+                      <option key={d} value={d}>
+                        {d} District
+                      </option>
+                    ))}
                   </select>
                 </div>
 

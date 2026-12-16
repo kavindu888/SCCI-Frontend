@@ -1,23 +1,24 @@
 // Mirrors the backend's src/models/enums.js. Values are PascalCase strings, exactly as the API sends them.
-export const MEMBER_CATEGORIES = [
-  'IndividualNormal',
-  'IndividualWomen',
-  'Corporate',
-  'Association',
-  'ApprovedAssociation',
-  'LifeMember',
-  'YouthBusinessClub',
-  'DifferentlyAbled',
-];
+export const MEMBER_CATEGORIES = ['IndividualNormal', 'Corporate', 'Association'];
 
-// Phase 3: Core categories for Application Category Selection (Special Wings are handled via Step 3 Wings)
-export const CORE_MEMBER_CATEGORIES = [
-  'IndividualNormal',
-  'IndividualWomen',
-  'Corporate',
-  'Association',
-  'ApprovedAssociation',
-];
+// The 3 main categories (clubs are joined through the wing screens).
+export const CORE_MEMBER_CATEGORIES = MEMBER_CATEGORIES;
+
+// P4b-8 (client rule, also enforced by the API): the membership categories each participant type may apply for.
+export const CATEGORY_LABELS = {
+  IndividualNormal: 'Individual',
+  Corporate: 'Corporate',
+  Association: 'Association',
+};
+const CATEGORIES_BY_PARTICIPANT_TYPE = {
+  Individual: ['IndividualNormal'],
+  Organisation: ['Corporate'],
+  Organization: ['Corporate'],
+  Association: ['Association'],
+};
+/** { value, label } options valid for a participant type; none while the type is unknown. */
+export const categoryOptionsFor = (participantType) =>
+  (CATEGORIES_BY_PARTICIPANT_TYPE[participantType] ?? []).map((value) => ({ value, label: CATEGORY_LABELS[value] }));
 
 export const MEMBER_ROLES = ['Normal', 'Lifetime', 'CommitteeMember', 'Director'];
 export const LEGAL_STATUSES = [
@@ -29,20 +30,6 @@ export const LEGAL_STATUSES = [
   'Society',
   'GuaranteeLimited',
   'Other',
-];
-export const BASE_SECTOR_GROUPS = ['Manufacturing', 'Service'];
-export const SECTOR_GROUPS = [
-  'Manufacturing',
-  'Service',
-  'Agriculture & Agribusiness',
-  'Gems & Jewellery',
-  'Tourism & Hospitality',
-  'Trade & Commerce',
-  'ICT & Digital Services',
-  'Construction & Mining',
-  'Healthcare & Pharmaceuticals',
-  'Transport & Logistics',
-  'Other / Custom',
 ];
 export const RESPONSIBILITY_TYPES = ['AccountsAudited', 'CorporateTax', 'EPF', 'ETF', 'VAT', 'NBT', 'Other'];
 export const REPRESENTATIVE_ROLES = [
@@ -120,6 +107,7 @@ export const DOCUMENT_TYPES = [
   'EpfEtfForm',
   'VatPaymentForm',
   'NbtPaymentForm',
+  'BankStatement',
   'Other',
 ];
 export const APPROVAL_STEP_TYPES = ['MembershipDevelopmentCommittee', 'BoardOfDirectors'];

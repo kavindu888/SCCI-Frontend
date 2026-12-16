@@ -1,20 +1,20 @@
+import { todayIso } from '@/lib/dates';
 import { useState } from 'react';
 import {
   Award,
   Download,
   Printer,
   X,
-  ShieldCheck,
-  Calendar,
-  Building,
-  CheckCircle,
-  QrCode,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { Button } from '@/components/ui/button';
 import { useCertificateData } from '@/hooks/useParticipants';
-import { useSignatorySettings } from '@/hooks/useAdminSettings';
+import { useSettings } from '@/hooks/useSettings';
 import { SCCI_LOGO_DATA_URL } from '@/lib/chamberLogo';
+import { useChamber } from '@/hooks/useChamber';
+import { chamberHeading, chamberLegalLine, chamberShortName } from '@/lib/chamber';
+import ChamberNotConfiguredNotice from '@/components/common/ChamberNotConfiguredNotice';
+import { notify } from '@/components/common/AppDialog';
 
 export default function MembershipCertificateModal({
   isOpen,
@@ -22,18 +22,23 @@ export default function MembershipCertificateModal({
   participant,
 }) {
   const [isExporting, setIsExporting] = useState(false);
-  const { data: certData, isLoading } = useCertificateData(participant?.id);
-  const { data: signatorySettings } = useSignatorySettings();
+  const { data: certData } = useCertificateData(participant?.id);
+  // P5-1: signatories from the Signatories settings (empty until an administrator enters them).
+  const { value: signatorySettings } = useSettings('Signatories');
+  // P5-6: chamber name and address from the Chamber settings.
+  const { chamber, name: chamberDisplayName } = useChamber();
+  const sealLabel = chamberShortName(chamber);
+  const sig = (i) => signatorySettings?.signatories?.[i] || {};
 
-  const sig1Name = signatorySettings?.signatory1Name || 'K. H. Senanayake';
-  const sig1Title = signatorySettings?.signatory1Title || 'President / Chairman of the Board';
-  const sig1Image = signatorySettings?.signatory1Signature || '';
+  const sig1Name = sig(0).name || '';
+  const sig1Title = sig(0).title || '';
+  const sig1Image = sig(0).signature || '';
 
-  const sig2Name = signatorySettings?.signatory2Name || 'M. R. Wickramasinghe';
-  const sig2Title = signatorySettings?.signatory2Title || 'Honorary Secretary General';
-  const sig2Image = signatorySettings?.signatory2Signature || '';
+  const sig2Name = sig(1).name || '';
+  const sig2Title = sig(1).title || '';
+  const sig2Image = sig(1).signature || '';
 
-  const officialSeal = signatorySettings?.chamberSeal || '';
+  const officialSeal = signatorySettings?.seal || '';
 
   if (!isOpen || !participant) return null;
 
@@ -54,12 +59,12 @@ export default function MembershipCertificateModal({
   const joinDate =
     certData?.memberDetails?.joinDate ||
     participant.member?.joinDate ||
-    new Date().toISOString().split('T')[0];
+    todayIso();
   const category =
     certData?.memberDetails?.category ||
     participant.member?.category ||
     participant.type;
-  const district = certData?.district || participant.district || 'Ratnapura';
+  const district = certData?.district || participant.district || '—';
 
   const handlePrint = () => {
     window.print();
@@ -93,7 +98,7 @@ export default function MembershipCertificateModal({
       // Official SCCI Emblem Logo
       try {
         doc.addImage(SCCI_LOGO_DATA_URL, 'JPEG', 137.5, 17, 22, 22);
-      } catch (e) {
+      } catch {
         doc.setFillColor(30, 58, 138);
         doc.circle(148.5, 28, 11, 'F');
         doc.setTextColor(255, 255, 255);
@@ -106,7 +111,7 @@ export default function MembershipCertificateModal({
       doc.setTextColor(30, 58, 138);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(22);
-      doc.text('SABARAGAMUWA CHAMBER OF COMMERCE & INDUSTRY', 148.5, 48, {
+      doc.text(chamberHeading(chamber), 148.5, 48, {
         align: 'center',
       });
 
@@ -114,7 +119,7 @@ export default function MembershipCertificateModal({
       doc.setFontSize(9.5);
       doc.setTextColor(100, 116, 139);
       doc.text(
-        'Incorporated under the Companies Act No. 07 of 2007 | Secretariat: Chamber Building, Ratnapura, Sri Lanka',
+        chamberLegalLine(chamber),
         148.5,
         54,
         { align: 'center' }
@@ -158,7 +163,7 @@ export default function MembershipCertificateModal({
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10.5);
       doc.text(
-        `is a duly enrolled and accredited Member of the Sabaragamuwa Chamber of Commerce & Industry,`,
+        `is a duly enrolled and accredited Member of the ${chamberDisplayName},`,
         148.5,
         114,
         { align: 'center' }
@@ -194,7 +199,7 @@ export default function MembershipCertificateModal({
       if (sig1Image) {
         try {
           doc.addImage(sig1Image, 'PNG', 45, sigY - 13, 30, 12);
-        } catch (_) {}
+        } catch {}
       }
       doc.setDrawColor(148, 163, 184);
       doc.line(35, sigY, 85, sigY);
@@ -211,7 +216,7 @@ export default function MembershipCertificateModal({
       if (officialSeal) {
         try {
           doc.addImage(officialSeal, 'PNG', 136.5, sigY - 14, 24, 24);
-        } catch (_) {}
+        } catch {}
       } else {
         doc.setDrawColor(202, 138, 4);
         doc.circle(148.5, sigY - 2, 12);
@@ -219,14 +224,14 @@ export default function MembershipCertificateModal({
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7);
         doc.text('OFFICIAL SEAL', 148.5, sigY - 3, { align: 'center' });
-        doc.text('★ SCCI ★', 148.5, sigY + 2, { align: 'center' });
+        doc.text(`★ ${sealLabel} ★`, 148.5, sigY + 2, { align: 'center' });
       }
 
       // Sig 2 (Right): Honorary Secretary General
       if (sig2Image) {
         try {
           doc.addImage(sig2Image, 'PNG', 222, sigY - 13, 30, 12);
-        } catch (_) {}
+        } catch {}
       }
       doc.setDrawColor(148, 163, 184);
       doc.line(212, sigY, 262, sigY);
@@ -241,7 +246,7 @@ export default function MembershipCertificateModal({
 
       doc.save(`SCCI_Membership_Certificate_${membershipNo}.pdf`);
     } catch (err) {
-      alert('Failed to generate PDF: ' + (err.message || 'Error'));
+      notify('Failed to generate PDF: ' + (err.message || 'Error'));
     } finally {
       setIsExporting(false);
     }
@@ -304,6 +309,8 @@ export default function MembershipCertificateModal({
             </div>
           </div>
 
+          <ChamberNotConfiguredNotice needSignatories className="mx-4 mt-3 print:hidden" />
+
           {/* Certificate Body Container */}
           <div className="p-6 md:p-8 bg-slate-100 dark:bg-slate-950 flex justify-center">
             <div
@@ -325,11 +332,11 @@ export default function MembershipCertificateModal({
                     alt="SCCI Official Emblem"
                     className="mx-auto h-16 w-auto object-contain mb-2 drop-shadow-sm"
                   />
-                  <h1 className="text-xl md:text-2xl font-black tracking-wide text-blue-950">
-                    SABARAGAMUWA CHAMBER OF COMMERCE &amp; INDUSTRY
+                  <h1 data-testid="certificate-chamber-name" className="text-xl md:text-2xl font-black tracking-wide text-blue-950">
+                    {chamberHeading(chamber)}
                   </h1>
                   <p className="text-[10px] text-slate-500 uppercase tracking-widest">
-                    Incorporated under the Companies Act No. 07 of 2007 &bull; Ratnapura, Sri Lanka
+                    {chamberLegalLine(chamber)}
                   </p>
 
                   <div className="pt-2 flex items-center justify-center gap-2">
@@ -353,8 +360,7 @@ export default function MembershipCertificateModal({
                     </p>
                   )}
                   <p className="text-xs text-slate-600 max-w-lg mx-auto pt-2">
-                    is an accredited and registered Member in good standing of the Sabaragamuwa Chamber of
-                    Commerce &amp; Industry under the <span className="font-bold text-blue-900">{district} District</span> regional jurisdiction.
+                    is an accredited and registered Member in good standing of the {chamberDisplayName} under the <span className="font-bold text-blue-900">{district} District</span> regional jurisdiction.
                   </p>
                 </div>
 
@@ -399,7 +405,7 @@ export default function MembershipCertificateModal({
                         <img src={officialSeal} alt="Official Seal" className="h-full w-full object-contain" />
                       ) : (
                         <div className="text-[8px] font-bold text-amber-700 text-center uppercase leading-tight">
-                          ★ SCCI ★<br />Official Seal
+                          ★ {sealLabel} ★<br />Official Seal
                         </div>
                       )}
                     </div>

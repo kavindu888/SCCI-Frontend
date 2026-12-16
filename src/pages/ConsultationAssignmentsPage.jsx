@@ -1,29 +1,26 @@
 import { useState, useMemo } from 'react';
 import {
-  Activity,
-  Calendar,
   CheckCircle2,
   DollarSign,
   Eye,
   FileSpreadsheet,
-  Filter,
   Pencil,
   Plus,
   Search,
   Star,
   Stethoscope,
   Trash2,
-  TrendingUp,
-  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
-import { PageHeader, EmptyState, DetailSkeleton } from '@/components/common/Common';
+import { EmptyState, DetailSkeleton } from '@/components/common/Common';
 import ConsultationAssignmentForm from '@/components/consultation/ConsultationAssignmentForm';
 import ConsultationAssignmentDetailModal from '@/components/consultation/ConsultationAssignmentDetailModal';
 import { useConsultationAssignments, useDeleteConsultationAssignment } from '@/hooks/useConsultationAssignments';
 import { formatDate } from '@/lib/formatters';
+import { askConfirm } from '@/components/common/AppDialog';
+import { chipTone } from '@/components/common/Chip';
 
 export default function ConsultationAssignmentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -72,8 +69,8 @@ export default function ConsultationAssignmentsPage() {
     return { ...totals, avgRating };
   }, [assignments]);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this consultation assignment? All diagnostic logs and follow-up matrix records will be deleted.')) {
+  const handleDelete = async (id) => {
+    if (await askConfirm('Are you sure you want to delete this consultation assignment? All diagnostic logs and follow-up matrix records will be deleted.')) {
       deleteMutation.mutate(id);
     }
   };
@@ -339,10 +336,10 @@ export default function ConsultationAssignmentsPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           a.status === 'Completed'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            ? chipTone('green')
                             : a.status === 'InProgress'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? chipTone('blue')
+                            : chipTone('amber')
                         }`}
                       >
                         {a.status}

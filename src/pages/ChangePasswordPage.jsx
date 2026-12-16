@@ -1,3 +1,4 @@
+import LoginBackground from '@/components/common/LoginBackground';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -61,19 +62,7 @@ export default function ChangePasswordPage() {
   return (
     <main className="relative min-h-screen flex items-center justify-center p-4 bg-[#050811] overflow-hidden">
       {/* Same background video as the sign-in page: this screen is what /login shows while a password change is due. */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
-        <video
-          src="/bg-video.mp4?v=c9bc4565"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{ filter: 'brightness(0.68) contrast(1.06)' }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/25" />
-      </div>
+      <LoginBackground />
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-5">
         <div className="space-y-1">
           <h1 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">

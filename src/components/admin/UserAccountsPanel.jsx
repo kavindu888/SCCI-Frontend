@@ -24,7 +24,7 @@ const ROLE_HELP = {
 };
 
 const input =
-  'w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none';
+  'w-full rounded-xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none';
 
 const EMPTY = { username: '', displayName: '', email: '', role: 'Viewer', temporaryPassword: '' };
 
@@ -64,10 +64,10 @@ export function UserAccountsPanel() {
   };
 
   return (
-    <Card className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+    <Card className="rounded-2xl border border-[color:var(--glass-border)] bg-white dark:bg-slate-900 shadow-xs">
       <CardHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
         <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-          <Users className="h-5 w-5 text-blue-600 dark:text-sky-400" />
+          <Users className="h-5 w-5 text-[#2563EB] dark:text-[#1BA3C6]" />
           User Accounts & Roles
         </CardTitle>
         <CardDescription className="text-xs text-slate-500 dark:text-slate-400">
@@ -79,9 +79,9 @@ export function UserAccountsPanel() {
         {isError && <p className="text-xs text-rose-600">{apiErrorMessage(error) || 'Accounts could not be loaded.'}</p>}
 
         {data && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded-xl border border-[color:var(--glass-border)]">
             <table className="w-full text-xs" aria-label="User accounts">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-left text-slate-500 dark:text-slate-400">
+              <thead className="bg-white/50 dark:bg-white/[0.04] text-left text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Username</th>
                   <th className="px-3 py-2 font-semibold">Name</th>
@@ -135,7 +135,7 @@ export function UserAccountsPanel() {
           </div>
         )}
 
-        <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+        <form onSubmit={submit} className="space-y-3 rounded-xl border border-[color:var(--glass-border)] p-4">
           <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
             <UserPlus className="h-4 w-4" /> New account
           </h3>

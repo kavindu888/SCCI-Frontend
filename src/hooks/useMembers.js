@@ -19,14 +19,6 @@ export const useArrears = ({ enabled = true } = {}) =>
 
 const refreshMember = (memberId) => () => [['member', memberId], ['members', 'arrears']];
 
-export const useScheduleFee = (memberId, { onSuccess } = {}) =>
-  useApiMutation({
-    mutationFn: (payload) => membersApi.scheduleFee(memberId, payload),
-    invalidate: refreshMember(memberId),
-    success: 'Fee scheduled',
-    onSuccess,
-  });
-
 export const useRecordPayment = (memberId, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: ({ paymentId, ...payload }) => membersApi.recordPayment(memberId, paymentId, payload),
@@ -45,7 +37,7 @@ export const useCloseMember = (memberId, { onSuccess } = {}) =>
 
 export const useReopenMember = (memberId, { onSuccess } = {}) =>
   useApiMutation({
-    mutationFn: () => membersApi.reopen(memberId),
+    mutationFn: (reason) => membersApi.reopen(memberId, reason),
     invalidate: refreshMember(memberId),
     success: 'Membership reopened',
     onSuccess,
@@ -61,9 +53,19 @@ export const useChangeRole = (memberId, { onSuccess } = {}) =>
 
 export const useRenewMember = (memberId, { onSuccess } = {}) =>
   useApiMutation({
-    mutationFn: (validityYears) => membersApi.renewMember(memberId, validityYears),
+    // P5-3: { validityYears, reason }: renewing without a payment is an admin waiver.
+    mutationFn: ({ validityYears, reason }) => membersApi.renewMember(memberId, validityYears, reason),
     invalidate: refreshMember(memberId),
     success: 'Membership renewed successfully',
     onSuccess,
   });
 
+
+// P6b-3: a past payment from a paper file (no invoice, no status change).
+export const useAddHistoricalPayment = (memberId, participantId, { onSuccess } = {}) =>
+  useApiMutation({
+    mutationFn: (payload) => membersApi.addHistoricalPayment(memberId, payload),
+    invalidate: () => [['member', memberId], ['participant', participantId], ['change-history', participantId], ['members']],
+    success: 'Historical payment added',
+    onSuccess,
+  });
