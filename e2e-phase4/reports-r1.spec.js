@@ -191,7 +191,7 @@ test('R1-6: Applications Excel: structure (Summary + Details), logo on every she
     expect(ws.getImages().length, `${ws.name}: logo`).toBeGreaterThanOrEqual(1);
     expect(ws.pageSetup.orientation).toBe('landscape');
     expect(ws.pageSetup.fitToWidth).toBe(1);
-    expect(ws.headerFooter.oddFooter).toBe('&LSCCI | Applications Report&CPage &P of &N&RConfidential');
+    expect(ws.headerFooter.oddFooter).toBe('&LSCCI | Applications Report&CPage &P of &N&RPowered by Ceybase IT (Pvt) Ltd | Confidential');
     expect(ws.views[0].showGridLines).toBe(false);
   }
   const d = wb.getWorksheet('Details');
