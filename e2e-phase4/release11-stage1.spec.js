@@ -150,7 +150,7 @@ test.describe('2 and 3. Mandatory documents and the checklist', () => {
     const list = page.getByTestId('missing-details-list');
     await expect(list).toContainText(`Missing details (${data.total})`);
     await expect(list.getByTestId('missing-details-row')).toHaveCount(5);
-    await list.getByTestId('missing-details-row').first().getByRole('link').click();
+    await list.getByTestId('missing-details-row').first().getByRole('link').first().click();
     await expect(page).toHaveURL(new RegExp(`/participants/${data.rows[0].participantId}`));
     expectNoConsoleErrors(errors);
   });

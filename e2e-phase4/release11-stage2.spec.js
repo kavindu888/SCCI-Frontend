@@ -316,8 +316,7 @@ test.describe('3. Member tabs', () => {
     dialog = page.getByRole('dialog');
     await dialog.getByLabel(/^Type/).selectOption('Donation');
     await dialog.getByLabel(/^Value in LKR/).fill('25000');
-    await dialog.getByRole('button', { name: 'Save changes' }).click();
-    await expect(dialog.getByTestId('service-form-error')).toContainText('reason');
+    // Stage 3: the reason on a contribution is optional now (the history is kept either way).
     await dialog.getByLabel(/^Reason for the change/).fill('It was a donation');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await expect(row).toContainText('LKR 25,000.00');
