@@ -45,7 +45,10 @@ export const missingDetailsReport = makeListReport({
   pdfWidths: [0.7, 3.4, 2.2, 1.6, 2.4, 1.6, 2.2, 5],
   types: ['int', 'text', 'text', 'text', 'text', 'date', 'text', 'text'],
   empty: 'Nothing is missing for this selection.',
-  fetchPage: (q, page, pageSize) => listMissingDetails({ ...q, page, pageSize }),
+  fetchPage: async (q, page, pageSize) => {
+    const r = await listMissingDetails({ ...q, page, pageSize });
+    return { items: r.rows, total: r.total };
+  },
   rowsOf: (items, date) => items.map((r, i) => [
     i + 1, r.name, r.number || '', r.type, r.stage, date(r.addedOn), r.blocked ? 'Blocked: missing documents' : '', r.missing.join(', '),
   ]),
