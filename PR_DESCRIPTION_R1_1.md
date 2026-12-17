@@ -48,3 +48,10 @@ Both repositories, branch `DEV_SD`.
 3. Admin Settings, Youth Club: set the age limit to **18 to 40**.
 4. The old Chamber Services tables (`ChamberServiceRecords`, `ServiceParticipants`) are no longer used and can be dropped later.
 5. Keep `Database__MigrateOnStartup` at its default (`true`).
+
+## Ceybase logo (Release 1.1 final touch, frontend only)
+- New reusable `PoweredByCeybase` component (variants: topbar, login, mobile-login). Hides itself if the image fails to load; logo loads eagerly with width/height attributes (no layout shift); not clickable.
+- App top bar: "POWERED BY" + logo + divider at the left on every authenticated page, light and dark; label and divider hidden under 768px (logo 28px).
+- Login page: bottom-left row aligned with the headline (centered under the card below 1024px). The old "Powered by Ceybase IT (Pvt) Ltd" line in the sign-in card is removed; the sign-in animation is unchanged and the row fades out with the card.
+- PDF exports: logo (~24px) in the footer beside "Powered by Ceybase IT (Pvt) Ltd". Excel exports: text line only.
+- Asset: transparent PNG/WebP made from the supplied image (`src/assets/brand/`). No backend change.
