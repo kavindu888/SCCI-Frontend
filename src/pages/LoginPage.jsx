@@ -1,4 +1,4 @@
-import PoweredBy from '@/components/common/PoweredBy';
+import PoweredByCeybase from '@/components/common/PoweredByCeybase';
 import React, { useState, useEffect, useRef, useContext } from 'react';
 import LoginBackground from '@/components/common/LoginBackground';
 import { ThemeContext } from '@/context/ThemeContext';
@@ -542,12 +542,20 @@ export default function LoginPage({ onLogin, setToken }) {
               {publicChamber?.loginText?.trim() && (
                 <div data-testid="login-text" className="mt-1 font-normal">{publicChamber.loginText}</div>
               )}
-              <PoweredBy className="mt-2" />
             </div>
           </motion.div>
               </div>
             </motion.div>
           </div>
+        </div>
+
+        {/* 4. POWERED BY <Ceybase logo>: desktop = bottom-left under the headline (same left edge); narrow = centred below the card.
+            It fades out with the card and headline when the sign-in sequence starts. */}
+        <div className="login-leave order-last mt-2 w-full lg:hidden" data-leaving={leaving} data-testid="login-powered-mobile">
+          <PoweredByCeybase variant="mobile-login" />
+        </div>
+        <div className="login-leave hidden lg:absolute lg:bottom-[60px] lg:left-[7%] lg:block" data-leaving={leaving} data-testid="login-powered-desktop">
+          <PoweredByCeybase variant="login" />
         </div>
       </div>
 

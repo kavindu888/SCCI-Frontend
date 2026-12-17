@@ -1,4 +1,5 @@
 import PoweredBy from '@/components/common/PoweredBy';
+import PoweredByCeybase from '@/components/common/PoweredByCeybase';
 import { useEffect, useState } from 'react';
 import { useChamber } from '@/hooks/useChamber';
 import { chamberName, chamberShortName } from '@/lib/chamber';
@@ -543,6 +544,7 @@ function TopHeaderBar({ onOpenSidebar, setPaletteOpen }) {
           <Menu className="h-5 w-5" />
         </button>
         <img src={`/brand/scci-icon-${isDark ? 'dark' : 'light'}.png`} alt="" className="h-7 w-auto md:hidden" />
+        <PoweredByCeybase variant="topbar" dark={isDark} className="md:-ml-2" />
       </div>
 
       <div className="flex items-center gap-2">
