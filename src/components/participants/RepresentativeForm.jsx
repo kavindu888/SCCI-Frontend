@@ -10,6 +10,7 @@ import { representativeSchema } from '@/schemas/representative.schema';
 import { UserCheck, UserPlus, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Chip } from '@/components/common/Chip';
+import { BlacklistWarnings, useBlacklistCheck } from '@/components/ratings/RatingParts';
 
 export function getParticipantSelfData(participant) {
   if (!participant) return null;
@@ -98,6 +99,7 @@ export default function RepresentativeForm({
     : EMPTY;
 
   const form = useZodForm(representativeSchema, initialValues);
+  const nicMatches = useBlacklistCheck(form.watch('nic'));
   const addMutation = useAddRepresentative(participant.id, { onSuccess });
   const updateMutation = useUpdateRepresentative(participant.id, { onSuccess });
   const mutation = isEditing ? updateMutation : addMutation;
@@ -297,6 +299,7 @@ export default function RepresentativeForm({
             <TextField form={form} name="nic" label="National Identity Card (NIC)" placeholder="e.g. 198512345678" />
             <TextField form={form} name="email" maxLength={150} label="Email Address" type="email" placeholder="name@example.com" />
           </div>
+          <BlacklistWarnings matches={nicMatches} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField

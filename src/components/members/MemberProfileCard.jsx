@@ -4,9 +4,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { InfoItem, StatusBadge } from '@/components/common/Common';
 import { formatCurrency, formatDate, humanize } from '@/lib/formatters';
 import { Chip } from '@/components/common/Chip';
+import { isPastIso } from '@/lib/dates';
 
 export default function MemberProfileCard({ member }) {
-  const isExpired = member.validUntil && new Date(member.validUntil) < new Date();
+  const isExpired = member.validUntil && isPastIso(member.validUntil);
 
   return (
     <Card>

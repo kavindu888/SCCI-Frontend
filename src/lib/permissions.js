@@ -38,9 +38,12 @@ export const PERMISSIONS = Object.freeze({
     Reopen: 'Permission:Membership.Member.Reopen',
     ChangeRole: 'Permission:Membership.Member.ChangeRole',
   },
-  ChamberService: {
-    View: 'Permission:Membership.ChamberService.View',
-    Manage: 'Permission:Membership.ChamberService.Manage',
+  Rating: {
+    Manage: 'Permission:Membership.Rating.Manage',
+  },
+  ChamberRole: {
+    View: 'Permission:Membership.ChamberRole.View',
+    Manage: 'Permission:Membership.ChamberRole.Manage',
   },
   TrainingProgramme: {
     View: 'Permission:Membership.TrainingProgramme.View',

@@ -3,6 +3,7 @@ import { askedByStage } from '@/lib/approvalStages';
 import { cn } from '@/lib/utils';
 import { StatusPill } from '@/components/common/Chip';
 import { humanize } from '@/lib/formatters';
+import { isPastIso } from '@/lib/dates';
 
 /**
  * Resolves the precise membership standing of a participant.
@@ -87,9 +88,7 @@ function resolveBaseStanding(p) {
   const isMemberRole = Boolean(member && (member.role === 'Member' || (!member.role && p.isMember)));
 
   if (isMemberRole) {
-    const now = new Date();
-    const validUntil = member.validUntil ? new Date(member.validUntil) : null;
-    const isExpired = validUntil && validUntil < now;
+    const isExpired = isPastIso(member.validUntil);
     const isOverdue = p.isOverdue || isExpired || member.status === 'Lapsed' || member.status === 'Suspended' || member.status === 'Overdue';
 
     if (isOverdue) {

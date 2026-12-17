@@ -1,3 +1,4 @@
+import { announceBlacklist } from '@/lib/blacklistToast';
 import axios from 'axios';
 import { getToken, logout } from '@/lib/auth';
 
@@ -29,7 +30,10 @@ export const setPasswordChangeRequiredHandler = (fn) => {
 };
 
 client.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config?.method && response.config.method !== 'get') announceBlacklist(response.data);
+    return response;
+  },
   (error) => {
     // A 401 from the sign-in call itself just means wrong credentials: the login form shows it; nothing to log out of.
     const isLoginCall = String(error.config?.url ?? '').endsWith('/auth/login');

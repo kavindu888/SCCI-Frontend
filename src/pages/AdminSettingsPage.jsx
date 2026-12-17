@@ -7,6 +7,7 @@ import ScaleSettingsPanel from '@/components/settings/ScaleSettingsPanel';
 import LifecycleRunPanel from '@/components/settings/LifecycleRunPanel';
 import MasterListsPanel from '@/components/settings/MasterListsPanel';
 import ServiceCatalogManager from '@/components/settings/ServiceCatalogManager';
+import ChamberRoleOptionsManager from '@/components/settings/ChamberRoleOptionsManager';
 import {
   ALERT_FIELDS, CHAMBER_FIELDS, LIFECYCLE_FIELDS, MEMBERSHIP_FIELDS, SIGNATORY_FIELDS, YOUTH_COUNT_LABELS, LIFECYCLE_COUNT_LABELS, YOUTH_FIELDS,
   chamberWarning, signatoriesWarning,
@@ -273,6 +274,7 @@ export default function AdminSettingsPage() {
     { id: 'policy', label: 'Policies & DB Maintenance', icon: Sliders, badge: 'Engine' },
     { id: 'users', label: 'User Accounts & Roles', icon: Users, badge: 'Access' },
     { id: 'services', label: 'Services', icon: Handshake, badge: 'Catalog' },
+    { id: 'chamber-roles', label: 'Chamber Roles', icon: Award, badge: 'Lists' },
   ];
 
   return (
@@ -688,6 +690,7 @@ export default function AdminSettingsPage() {
 
           {activeTab === 'fees' && <FeesPanel />}
           {activeTab === 'services' && <ServiceCatalogManager />}
+          {activeTab === 'chamber-roles' && <ChamberRoleOptionsManager />}
 
           {/* ========================================================================= */}
           {/* TAB 5: ENTERPRISE SCALE THRESHOLDS */}

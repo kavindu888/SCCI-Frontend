@@ -35,6 +35,10 @@ import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
 import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
 import LifeMembershipCard from '@/components/fees/LifeMembershipCard';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
+import RatingTab from '@/components/ratings/RatingTab';
+import { RatingBanner } from '@/components/ratings/RatingParts';
+import ChamberRolesTab from '@/components/roles/ChamberRolesTab';
+import { getRating } from '@/api/stage3.api';
 import { MemberContributionsTab, MemberOtherIncomeTab, MemberServicesTab } from '@/components/services/MemberServiceTabs';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
@@ -75,12 +79,14 @@ import { formatDate, formatDateTime, humanize } from '@/lib/formatters';
 import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { cn } from '@/lib/utils';
 import { PERMISSIONS } from '@/lib/permissions';
+import { useQuery } from '@tanstack/react-query';
 import { isApprovalActionable } from '@/lib/quickActions';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import { STAGES, askedByLabel, askedByStage, stageState, stageStep } from '@/lib/approvalStages';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 import { Chip } from '@/components/common/Chip';
 import { askConfirm, notify } from '@/components/common/AppDialog';
+import { isPastIso } from '@/lib/dates';
 
 
 /** P4c-3: label of a stored option value. */
@@ -477,7 +483,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
             <InfoItem label="Member since">{formatDate(member.joinDate)}</InfoItem>
             <InfoItem label="Status">{resolveAccountState(participant).text}</InfoItem>
             <InfoItem label="Valid Until">
-              <span className={cn('font-semibold', member.validUntil && new Date(member.validUntil) < new Date() ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
+              <span className={cn('font-semibold', member.validUntil && isPastIso(member.validUntil) ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
                 {member.validUntil ? formatDate(member.validUntil) : member.status === 'ToVerify' ? 'Unknown' : 'Continuous / Not Set'}
               </span>
             </InfoItem>
@@ -523,6 +529,8 @@ export default function ParticipantDetailPage() {
   const requestedTab = tabParams.get('tab');
   const { data: participant, isLoading, isError, refetch } = useParticipant(id);
   const { can } = useCurrentUser();
+  const canRate = can(PERMISSIONS.Rating.Manage);
+  const { data: rating } = useQuery({ queryKey: ['rating', id], queryFn: () => getRating(id), enabled: canRate });
   const [approvalTarget, setApprovalTarget] = useState(null); // application whose quick approval dialog is open
   const [expandedAppId, setExpandedAppId] = useState(null);
   const [isAssociationBulkImportOpen, setIsAssociationBulkImportOpen] = useState(false);
@@ -786,6 +794,8 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
+      {canRate && rating && <div className="mb-4 empty:hidden"><RatingBanner colour={rating.colour} /></div>}
+
       <div className="mb-6 space-y-4 empty:hidden">
         <MissingDetailsCard
           participantId={participant.id}
@@ -823,6 +833,8 @@ export default function ParticipantDetailPage() {
           <TabsTrigger value="services">Services</TabsTrigger>
           <TabsTrigger value="contributions">Contributions</TabsTrigger>
           <TabsTrigger value="other-income">Other income</TabsTrigger>
+          <TabsTrigger value="chamber-roles">Chamber roles</TabsTrigger>
+          {canRate && <TabsTrigger value="rating" data-testid="rating-tab-trigger">Rating</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="services">
@@ -831,6 +843,14 @@ export default function ParticipantDetailPage() {
         <TabsContent value="contributions">
           <MemberContributionsTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
         </TabsContent>
+        <TabsContent value="chamber-roles">
+          <ChamberRolesTab participant={participant} canManage={can(PERMISSIONS.ChamberRole.Manage)} />
+        </TabsContent>
+        {canRate && (
+          <TabsContent value="rating">
+            <RatingTab participant={participant} />
+          </TabsContent>
+        )}
         <TabsContent value="other-income" className="space-y-2">
           <MemberOtherIncomeTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
         </TabsContent>

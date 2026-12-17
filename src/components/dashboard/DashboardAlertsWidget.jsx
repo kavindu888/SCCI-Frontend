@@ -127,6 +127,11 @@ export default function DashboardAlertsWidget({ analytics }) {
         <DashboardEmpty title="All dashboard alerts are switched off" hint="Turn them on in Admin Settings, Policies, Dashboard alerts." />
       )}
 
+      <p className="text-xs">
+        <Link to="/missing-details" data-testid="alerts-missing-link" className="font-bold text-[#2563EB] dark:text-[#1BA3C6] inline-flex items-center gap-1">
+          See every application and member with missing details <ArrowRight className="h-3 w-3" />
+        </Link>
+      </p>
       <MissingDetailsList />
 
       <RenewalsOverdue rows={a.renewalsOverdue ?? []} />

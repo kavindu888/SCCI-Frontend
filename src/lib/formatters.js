@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { todayIso } from '@/lib/dates';
 
 // "IndividualNormal" -> "Individual" (old values stay readable)
 export const humanize = (value) => {
@@ -57,7 +58,7 @@ export function formatDateTime(isoString) {
 }
 
 // Local calendar date as YYYY-MM-DD, for default values in date inputs.
-export const todayDateOnly = () => format(new Date(), 'yyyy-MM-dd');
+export const todayDateOnly = () => todayIso();
 
 // Formats the duration between two dates (e.g. "1 Year, 3 Months" or "Joined recently")
 export function formatDuration(startDateStr, endDateStr = null) {

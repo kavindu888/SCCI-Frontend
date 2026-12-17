@@ -73,6 +73,12 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
           <p className="font-bold text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-heading)' }}>
             {p.displayName}
           </p>
+          {(p.ratingWarning === 'Red' || p.ratingWarning === 'Orange') && (
+            <span data-testid="list-rating-warning" data-colour={p.ratingWarning}
+              className={cn('inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold', p.ratingWarning === 'Red' ? 'border-rose-600/70 bg-rose-600/15 text-rose-800 dark:text-rose-200' : 'border-amber-500/70 bg-amber-400/15 text-amber-900 dark:text-amber-200')}>
+              Rated {p.ratingWarning}
+            </span>
+          )}
           {wingCount > 1 ? (
             <Chip tone="blue" icon="lifeMember">Multi-Wing ({wingCount})</Chip>
           ) : wingCount === 1 ? (

@@ -15,12 +15,14 @@ import DatePicker from '@/components/common/DatePicker';
 import { NomineeFields, RecordNoteFields } from '@/components/participants/NomineeFields';
 import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
 import { emptyNominee, nomineeError } from '@/lib/nominee';
+import { RoleFields, emptyRole, roleBody } from '@/components/roles/RoleParts';
+import { Plus, Trash2 } from 'lucide-react';
 
 // P6b-1: steps 4 and 5 of New Intake in "Existing member" mode. A member from a paper file is saved directly as a
 // member: no Committee, no Board, no fee invoice. The member number SCCI-M-YYYY-NNNN (year = member since) is
 // generated at save; the paper number is kept only as "Old number".
 
-export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '', ...emptyNominee(), additionalDetails: '', numberHistory: '' };
+export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '', ...emptyNominee(), additionalDetails: '', numberHistory: '', chamberRoles: [] };
 
 /** Null when the details can be saved, else the message. */
 export function existingDetailsError(d, participant) {
@@ -40,6 +42,30 @@ const field = (id, label, input, hint) => (
     {hint && <p className="text-[11px] text-slate-500 dark:text-slate-400">{hint}</p>}
   </div>
 );
+
+// Release 1.1 Stage 3: optional Chamber roles of the person (a NEW registration has no such section).
+function ExistingRoles({ value, onChange }) {
+  const update = (i, role) => onChange(value.map((r, at) => (at === i ? role : r)));
+  return (
+    <section className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-roles" aria-label="Chamber roles (optional)">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Chamber roles (optional)</h4>
+        <Button type="button" size="sm" variant="outline" className="gap-1.5" data-testid="existing-role-add" onClick={() => onChange([...value, { ...emptyRole }])}>
+          <Plus className="h-3.5 w-3.5" /> Add a role
+        </Button>
+      </div>
+      {!value.length && <p className="text-[11px] text-slate-500">Positions this person held in the chamber. Everything is optional, including the dates.</p>}
+      {value.map((role, i) => (
+        <div key={i} data-testid="existing-role" className="space-y-2 rounded-xl border border-[color:var(--glass-border)] p-3">
+          <RoleFields value={role} onChange={(r) => update(i, r)} idPrefix={`existing-role-${i}`} />
+          <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => onChange(value.filter((_, at) => at !== i))}>
+            <Trash2 className="h-3.5 w-3.5" /> Remove this role
+          </Button>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 // Step 4: only the membership details from the paper file.
 export function StepExistingMembership({ participant, value, onChange, onNext, onBack }) {
@@ -85,6 +111,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
         </div>
         {participant?.type === 'Individual' && <NomineeFields idPrefix="existing" value={value} onChange={(v) => { setError(''); onChange(v); }} required />}
         <RecordNoteFields idPrefix="existing" value={value} onChange={onChange} />
+        <ExistingRoles value={value.chamberRoles ?? []} onChange={(chamberRoles) => onChange({ ...value, chamberRoles })} />
         <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-documents" onToggle={(e) => setDocumentsOpen(e.currentTarget.open)}>
           <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Documents (optional): photo, NIC copy, BR certificate, up to 3 others</summary>
           <div className="pt-3">
@@ -131,6 +158,8 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
 
   const submit = (another) => {
     const payload = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v === '' ? null : v]));
+    // A role row with nothing in it is ignored; the others are sent with empty text as null.
+    payload.chamberRoles = (details.chamberRoles ?? []).map(roleBody).filter((r) => Object.values(r).some(Boolean));
     save.mutate(payload, {
       onSuccess: (result) => {
         toast.success(`Saved ${participant.displayName} ${result.membershipNo}`, { id: `saved-${result.memberId}` });

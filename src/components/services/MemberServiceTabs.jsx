@@ -97,12 +97,12 @@ export function MemberContributionsTab({ participant, canManage }) {
         head={['Date', 'Type', 'Description', 'Value', '']}>
         {items.map((c) => (
           <tr key={c.id} data-testid="contribution-row" className={row}>
-            <td className={`${td} whitespace-nowrap`}>{isoToDisplay(c.date)}</td>
-            <td className={td}>{c.type}</td>
+            <td className={`${td} whitespace-nowrap`}>{c.date ? isoToDisplay(c.date) : 'Date not recorded'}</td>
+            <td className={td}>{c.type}{c.incomplete && <span className="ml-1.5"><Chip tone="grey">Incomplete</Chip></span>}</td>
             <td className={`${td} max-w-[20rem] break-words`}>{c.description}</td>
             <td className={`${td} whitespace-nowrap`}>{lkr(c.value)}</td>
             <td className={`${td} whitespace-nowrap text-right`}>
-              <RowTools base={`/participants/${participant.id}/contributions/${c.id}`} label={`${c.type} ${isoToDisplay(c.date)}`} canManage={canManage} onEdit={() => setDialog({ entry: c })} />
+              <RowTools base={`/participants/${participant.id}/contributions/${c.id}`} label={`${c.type || 'Contribution'} ${c.date ? isoToDisplay(c.date) : ''}`.trim()} canManage={canManage} onEdit={() => setDialog({ entry: c })} />
             </td>
           </tr>
         ))}
@@ -124,8 +124,8 @@ export function MemberOtherIncomeTab({ participant, canManage }) {
         head={['Date', 'Source', 'Amount', 'Method', 'Receipt no.', 'Note', '']}>
         {items.map((e) => (
           <tr key={e.id} data-testid="other-income-row" className={row}>
-            <td className={`${td} whitespace-nowrap`}>{isoToDisplay(e.date)}</td>
-            <td className={td}>{e.source}</td>
+            <td className={`${td} whitespace-nowrap`}>{e.date ? isoToDisplay(e.date) : 'Date not recorded'}</td>
+            <td className={td}>{e.source}{e.incomplete && <span className="ml-1.5"><Chip tone="grey">Incomplete</Chip></span>}</td>
             <td className={`${td} whitespace-nowrap`}>{lkr(e.amount)}</td>
             <td className={td}>{e.method}</td>
             <td className={td}>{e.receiptNo}</td>
@@ -133,7 +133,7 @@ export function MemberOtherIncomeTab({ participant, canManage }) {
             <td className={`${td} whitespace-nowrap text-right`}>
               {e.serviceRecordId
                 ? <Chip tone="blue">From a service</Chip>
-                : <RowTools base={`/participants/${participant.id}/other-income/${e.id}`} label={`${e.source} ${isoToDisplay(e.date)}`} canManage={canManage} onEdit={() => setDialog({ entry: e })} />}
+                : <RowTools base={`/participants/${participant.id}/other-income/${e.id}`} label={`${e.source || 'Income'} ${e.date ? isoToDisplay(e.date) : ''}`.trim()} canManage={canManage} onEdit={() => setDialog({ entry: e })} />}
             </td>
           </tr>
         ))}

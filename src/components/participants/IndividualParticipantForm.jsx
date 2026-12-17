@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 import { Chip } from '@/components/common/Chip';
+import { BlacklistWarnings, useBlacklistCheck } from '@/components/ratings/RatingParts';
 import { NomineeFields } from './NomineeFields';
 import { emptyNominee } from '@/lib/nominee';
 
@@ -62,6 +63,7 @@ const PRESET_CHAMBER_ROLES = [
 export default function IndividualParticipantForm({ onSuccess, existingMember = false, hideRoles = false }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
   const [joinedDate, setJoinedDate] = useState('');
+  const nicMatches = useBlacklistCheck(form.watch('nic'));
   const mutation = useRegisterIndividual({ onSuccess: (p) => onSuccess?.(p, existingMember ? { memberSince: joinedDate } : undefined) });
   // P4c-3: multi-select answers, sent as profileDetails.
   const [details, setDetails] = useState({});
@@ -226,6 +228,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="email" maxLength={200} label="Email address" type="email" />
         <GeoFormFields form={form} />
       </div>
+      <BlacklistWarnings matches={nicMatches} />
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 1st-Gen Parent / Sponsor Linkage (Son/Daughter of existing member)        */}

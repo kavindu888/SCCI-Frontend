@@ -36,6 +36,7 @@ import { CLUB_CODES, FEE_LINE_NAMES, findFee } from '@/lib/fees';
 import { askDialog } from '@/components/common/AppDialog';
 import { Chip } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
+import { currentYear } from '@/lib/dates';
 
 export default function ParticipantBillingLedgerTab({ participant, onUpdated }) {
   const member = participant?.member;
@@ -180,7 +181,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const [paymentForm, setPaymentForm] = useState({
     paymentType: 'AnnualFee',
     amount: '',
-    year: new Date().getFullYear(),
+    year: currentYear(),
     paidDate: todayIso(),
     receiptNo: '',
     paymentMethod: 'Bank Transfer',
@@ -248,11 +249,11 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const openBillFor = (type, year) => rawPayments.find((p) => p.type === type && ['Due', 'Overdue'].includes(p.status)
     && (!isYearly(type) || Number(p.year) === Number(year)));
   const suggestedAmount = (type, year) => openBillFor(type, year)?.amount
-    ?? (Number(year) === new Date().getFullYear() ? resolveFeeAmount(type) : null) ?? '';
+    ?? (Number(year) === currentYear() ? resolveFeeAmount(type) : null) ?? '';
 
   const openUnifiedPaymentModal = () => {
     refetchFees();
-    const year = new Date().getFullYear();
+    const year = currentYear();
     const open = rawPayments.find((p) => ['Due', 'Overdue'].includes(p.status));
     const type = open?.type ?? 'AnnualFee';
     const billYear = open?.year ?? year;
@@ -300,7 +301,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
           year,
           dueDate: paymentForm.paidDate,
           status: 'Paid',
-          isLegacy: !pendingBill && year < new Date().getFullYear(),
+          isLegacy: !pendingBill && year < currentYear(),
           ...receipt,
         });
       }
@@ -318,7 +319,7 @@ export default function ParticipantBillingLedgerTab({ participant, onUpdated }) 
   const openMarkPaid = (p) => {
     setSelectedPayment(p);
     setMarkPaidForm({
-      receiptNo: p.receiptNo || `REC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      receiptNo: p.receiptNo || `REC-${currentYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       paidDate: todayIso(),
       paymentMethod: p.paymentMethod || 'Bank Transfer',
       notes: p.notes || '',

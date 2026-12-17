@@ -152,6 +152,7 @@ const STEP_TITLES = {
   MembershipDevelopmentCommittee: (s) => `Committee: ${decisionLabel(s.decision)}`,
   BoardOfDirectors: (s) => `Board: ${decisionLabel(s.decision)}`,
   EligibilityOverride: () => 'Eligibility override',
+  BlacklistWarning: () => 'Blacklist warning (for review, nothing was blocked)',
   AdminOverride: () => 'Activated by administrator (Committee and Board skipped)',
   Billing: (s) => ({ MemberCreated: 'Member created', FeeNotConfigured: 'Member created: fee not configured' }[s.decision] ?? 'Member created and billed'),
   EligibilityScreening: (s) => `Eligibility: ${ELIGIBILITY_LABELS[s.decision] ?? decisionLabel(s.decision)}`,

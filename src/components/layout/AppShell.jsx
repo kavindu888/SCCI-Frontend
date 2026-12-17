@@ -11,6 +11,8 @@ import {
   ChevronLeft,
   FolderKanban,
   Handshake,
+  Landmark,
+  Star,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -120,6 +122,8 @@ const TOP_NAV_ITEMS = [
 
 const BOTTOM_NAV_ITEMS = [
   { to: '/services', label: 'Services', icon: Handshake, permission: PERMISSIONS.Participant.View },
+  { to: '/chamber-roles', label: 'Chamber Roles', icon: Landmark, permission: PERMISSIONS.ChamberRole.View },
+  { to: '/ratings', label: 'Ratings', icon: Star, permission: PERMISSIONS.Rating.Manage },
   { to: '/scale-businesses', label: 'Businesses by scale', icon: ChartColumn, permission: PERMISSIONS.Admin.Settings },
   { to: '/admin/settings', label: 'Admin Settings', icon: Settings, permission: PERMISSIONS.Admin.Settings },
 ];

@@ -1,3 +1,4 @@
+import { todayIso as slToday } from './dates';
 // The text of each club / wing (name, rule, fee line): the Wing Directory page and the club reports read the same words.
 export const WING_ORDER = ['YouthBusinessClub', 'WomensWing', 'LifeMember', 'DifferentlyAbledNetwork'];
 
@@ -44,7 +45,7 @@ export function wingText(wingType, youthSettings) {
 }
 
 /** The standing of one enrolment: the same rule as the Dashboard (a "current" enrolment is active, not alumni, no past exit). */
-export function wingStanding(enrollment, todayIso = new Date().toISOString().slice(0, 10)) {
+export function wingStanding(enrollment, todayIso = slToday()) {
   if (!enrollment) return 'current';
   if (enrollment.isAlumni) return 'alumni';
   if (enrollment.isActive === false || (enrollment.exitDate && enrollment.exitDate <= todayIso)) return 'exited';

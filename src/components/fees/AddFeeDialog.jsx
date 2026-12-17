@@ -9,6 +9,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import DatePicker from '@/components/common/DatePicker';
 import { addFee, getFeeOptions } from '@/api/members.api';
 import { formatCurrency, formatDate } from '@/lib/formatters';
+import { currentYear } from '@/lib/dates';
 
 const label = 'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1';
 const control = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white';
@@ -93,7 +94,7 @@ function AddFeeForm({ memberId, onAdded, onShowRecord, onClose }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className={label} htmlFor="add-fee-year">Year *</label>
-          <Input id="add-fee-year" type="number" required min={1900} max={new Date().getFullYear() + 5} value={shownYear}
+          <Input id="add-fee-year" type="number" required min={1900} max={currentYear() + 5} value={shownYear}
             onChange={(e) => { setYear(e.target.value); setRefused(null); }} className={control} />
         </div>
         <div>

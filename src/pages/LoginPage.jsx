@@ -17,6 +17,7 @@ import { startHandoff } from '@/lib/loginHandoff';
 import { getPublicChamber } from '@/api/settings.api';
 import { chamberName } from '@/lib/chamber';
 import { notify } from '@/components/common/AppDialog';
+import { currentYear } from '@/lib/dates';
 
 // Only show the developer token section when explicitly enabled via VITE_ENABLE_TOKEN_LOGIN=true.
 // Never shown in normal dev or production unless the env var is set.
@@ -537,7 +538,7 @@ export default function LoginPage({ onLogin, setToken }) {
 
             <div className={`relative z-40 mt-6 pt-4 border-t border-[color:var(--glass-border)] text-center text-xs font-semibold tracking-wide ${isDark ? 'text-slate-200' : 'text-slate-600'}`}
               style={softShadow}>
-              <span data-testid="login-chamber-name">{chamberName(publicChamber)}</span> &copy; {new Date().getFullYear()}
+              <span data-testid="login-chamber-name">{chamberName(publicChamber)}</span> &copy; {currentYear()}
               {publicChamber?.loginText?.trim() && (
                 <div data-testid="login-text" className="mt-1 font-normal">{publicChamber.loginText}</div>
               )}

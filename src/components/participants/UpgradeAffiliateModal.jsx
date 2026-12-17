@@ -20,6 +20,7 @@ import { Chip } from '@/components/common/Chip';
 import ScaleBadge from '@/components/common/ScaleBadge';
 import { useCalculatedScale } from '@/hooks/useCalculatedScale';
 import { useSectorOptions } from '@/hooks/useSectors';
+import { currentYear } from '@/lib/dates';
 
 export default function UpgradeAffiliateModal({ isOpen, onClose, participant, onSuccess }) {
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
 
     // Reference & Notes
     proposerDetails: `Accredited transition from ${humanize(enrolledClub)} Affiliate Roster`,
-    councilReference: `COUNCIL-UPG-${new Date().getFullYear()}-0101`,
+    councilReference: `COUNCIL-UPG-${currentYear()}-0101`,
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,7 +82,7 @@ export default function UpgradeAffiliateModal({ isOpen, onClose, participant, on
         employeeCount: primaryBusiness?.employeeCount ?? '',
         annualTurnoverMillions: primaryBusiness?.annualTurnoverMillions ?? '',
         proposerDetails: `Accredited transition from ${humanize(enrolledClub)} Affiliate Roster`,
-        councilReference: `COUNCIL-UPG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
+        councilReference: `COUNCIL-UPG-${currentYear()}-${Math.floor(100 + Math.random() * 900)}`,
       });
     }
   }, [participant, isOpen, ind, primaryBusiness, enrolledClub]);

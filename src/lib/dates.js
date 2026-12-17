@@ -72,3 +72,15 @@ export function weekday(iso) {
 
 /** Today in Sri Lanka, whatever the computer's time zone is. */
 export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** The year in Sri Lanka today. */
+export const currentYear = () => Number(todayIso().slice(0, 4));
+
+/** Today in Sri Lanka as a Date at local midnight (for code that needs a Date object, such as age maths). */
+export const todayDate = () => {
+  const { y, m, d } = parseIso(todayIso());
+  return new Date(y, m - 1, d);
+};
+
+/** True when the YYYY-MM-DD date is before today in Sri Lanka. */
+export const isPastIso = (iso) => Boolean(iso) && String(iso).slice(0, 10) < todayIso();

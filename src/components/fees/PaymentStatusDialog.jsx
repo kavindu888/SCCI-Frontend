@@ -13,13 +13,14 @@ import { useDebounce } from '@/hooks/useDebounce';
 import ReportButton from '@/reports/ReportButton';
 import { paymentStatusReport } from '@/reports/definitions/paymentStatusReport';
 import { PAYMENT_STATUS_LABELS, PAYMENT_STATUS_TONES } from './statusLabels';
+import { currentYear } from '@/lib/dates';
 
 const PAGE_SIZE = 25;
 const select = 'h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs';
 
 function PaymentStatusBody({ initial }) {
   const [line, setLine] = useState(initial.line ?? 'All');
-  const [year, setYear] = useState(initial.year ?? String(new Date().getFullYear()));
+  const [year, setYear] = useState(initial.year ?? String(currentYear()));
   const [status, setStatus] = useState(initial.status ?? 'All');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -61,7 +62,7 @@ function PaymentStatusBody({ initial }) {
         </select>
         <select aria-label="Year" className={select} value={year} onChange={change(setYear)} disabled={noRenewal}>
           <option value="All">All years</option>
-          {(data?.years ?? [new Date().getFullYear()]).map((y) => <option key={y} value={String(y)}>{y}</option>)}
+          {(data?.years ?? [currentYear()]).map((y) => <option key={y} value={String(y)}>{y}</option>)}
         </select>
         <select aria-label="Status" className={select} value={status} onChange={change(setStatus)}>
           <option value="All">Every status</option>

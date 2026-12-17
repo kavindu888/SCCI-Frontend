@@ -23,7 +23,6 @@ import ApplicationDetailPage from '@/pages/ApplicationDetailPage';
 import MemberDetailPage from '@/pages/MemberDetailPage';
 import ArrearsReportPage from '@/pages/ArrearsReportPage';
 import IntakeWizardPage from '@/pages/IntakeWizardPage';
-import ChamberServicesPage from '@/pages/ChamberServicesPage';
 import TrainingProgrammesPage from '@/pages/TrainingProgrammesPage';
 import LobbyingActivitiesPage from '@/pages/LobbyingActivitiesPage';
 import ProjectsAndEventsPage from '@/pages/ProjectsAndEventsPage';
@@ -34,6 +33,9 @@ import AdminSettingsPage from '@/pages/AdminSettingsPage';
 import ScaleBusinessesPage from '@/pages/ScaleBusinessesPage';
 import WingDirectoryPage from '@/pages/WingDirectoryPage';
 import ServicesPage from '@/pages/ServicesPage';
+import RatingsPage from '@/pages/RatingsPage';
+import ChamberRolesPage from '@/pages/ChamberRolesPage';
+import MissingDetailsPage from '@/pages/MissingDetailsPage';
 
 const guard = (permission, element) => <RequirePermission permission={permission}>{element}</RequirePermission>;
 
@@ -92,13 +94,15 @@ export default function App() {
                 {/* Direct navigation is guarded too, not just the hidden sidebar link */}
                 <Route path="arrears" element={guard(P.Member.ViewArrears, <ArrearsReportPage />)} />
                 {/* ── Sections B through H: only when switched on (Features:Modules:*) ── */}
-                <Route path="chamber-services" element={<RequireModule module="ChamberServices">{guard(P.ChamberService.View, <ChamberServicesPage />)}</RequireModule>} />
                 <Route path="training-programmes" element={<RequireModule module="Academy">{guard(P.TrainingProgramme.View, <TrainingProgrammesPage />)}</RequireModule>} />
                 <Route path="lobbying-activities" element={<RequireModule module="Lobbying">{guard(P.LobbyingActivity.View, <LobbyingActivitiesPage />)}</RequireModule>} />
                 <Route path="projects-and-events" element={<RequireModule module="Projects">{guard(P.ProjectAndEvent.View, <ProjectsAndEventsPage />)}</RequireModule>} />
                 <Route path="foreign-tours" element={<RequireModule module="Tours">{guard(P.ForeignTour.View, <ForeignToursPage />)}</RequireModule>} />
                 <Route path="consultation-assignments" element={<RequireModule module="Consultations">{guard(P.ConsultationAssignment.View, <ConsultationAssignmentsPage />)}</RequireModule>} />
                 <Route path="job-bank" element={<RequireModule module="JobBank">{guard(P.JobBank.View, <JobBankPage />)}</RequireModule>} />
+                <Route path="ratings" element={guard(P.Rating.Manage, <RatingsPage />)} />
+                <Route path="chamber-roles" element={guard(P.ChamberRole.View, <ChamberRolesPage />)} />
+                <Route path="missing-details" element={guard(P.Participant.View, <MissingDetailsPage />)} />
                 <Route path="services" element={guard(P.Participant.View, <ServicesPage />)} />
                 <Route path="wings/:wingType" element={<WingDirectoryPage />} />
                 <Route path="scale-businesses" element={guard(P.Admin.Settings, <ScaleBusinessesPage />)} />

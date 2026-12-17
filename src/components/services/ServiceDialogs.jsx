@@ -31,11 +31,11 @@ export function Field({ label, required, children }) {
 }
 
 // DatePicker has its own input, so it takes its label directly instead of being wrapped in one.
-function DateField({ label, value, onChange }) {
+function DateField({ label, value, onChange, required = true }) {
   return (
     <div className="space-y-1">
       <span aria-hidden="true" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-        {label}<span className="text-rose-600"> *</span>
+        {label}{required && <span className="text-rose-600"> *</span>}
       </span>
       <DatePicker aria-label={label} value={value} max={todayIso()} onChange={(e) => onChange(e.target.value)} />
     </div>
@@ -79,9 +79,10 @@ function Footer({ error, busy, close, label }) {
   );
 }
 
-function ReasonField({ value, onChange }) {
+// Service records still need a reason; contributions and other income are record-only, so theirs is optional.
+function ReasonField({ value, onChange, required = false }) {
   return (
-    <Field label="Reason for the change" required>
+    <Field label={required ? 'Reason for the change' : 'Reason for the change (optional)'} required={required}>
       <input className={inputClass} maxLength={500} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Kept in the history" />
     </Field>
   );
@@ -280,7 +281,7 @@ function ServiceRecordForm({ record, account, close }) {
           <p className="text-[11px] text-slate-500 sm:col-span-2">A paid service is also listed under Other income. It does not change the Billing &amp; Ledger.</p>
         </div>
       )}
-      {record && <ReasonField value={reason} onChange={setReason} />}
+      {record && <ReasonField required value={reason} onChange={setReason} />}
       <Footer error={error} busy={busy} close={close} label={record ? 'Save changes' : 'Add service record'} />
     </form>
   );
@@ -310,13 +311,14 @@ function ContributionForm({ participantId, entry, close }) {
   };
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <Field label="Type" required>
+      <p className="text-[11px] text-slate-500">Nothing here is mandatory, but enter at least one thing.</p>
+      <Field label="Type">
         <select className={inputClass} value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">Choose…</option>
           {CONTRIBUTION_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </Field>
-      <DateField label="Date" value={date} onChange={setDate} />
+      <DateField label="Date" required={false} value={date} onChange={setDate} />
       <Field label="Description">
         <textarea className={areaClass} rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
@@ -352,18 +354,19 @@ function IncomeForm({ participantId, entry, close }) {
   };
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <Field label="Source" required>
+      <p className="text-[11px] text-slate-500">Nothing here is mandatory, but enter at least one thing.</p>
+      <Field label="Source">
         <input className={inputClass} maxLength={200} list="other-income-sources" placeholder="Event, Sponsorship, Other…" value={form.source} onChange={set('source')} />
         <datalist id="other-income-sources">
           <option value="Event" /><option value="Sponsorship" /><option value="Other" />
         </datalist>
       </Field>
-      <DateField label="Date" value={form.date} onChange={(date) => setForm({ ...form, date })} />
+      <DateField label="Date" required={false} value={form.date} onChange={(date) => setForm({ ...form, date })} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Amount (LKR)" required>
+        <Field label="Amount (LKR)">
           <input className={inputClass} type="number" min="0" step="0.01" value={form.amount} onChange={set('amount')} />
         </Field>
-        <Field label="Payment method" required>
+        <Field label="Payment method">
           <select className={inputClass} value={form.method} onChange={set('method')}>
             <option value="">Choose…</option>
             {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -390,12 +393,12 @@ export function IncomeDialog({ open, onOpenChange, participantId, entry }) {
   );
 }
 
-function RemoveForm({ base, close }) {
+function RemoveForm({ base, close, required = false }) {
   const { error, busy, run } = useSave(close);
   const [reason, setReason] = useState('');
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(() => removeEntry(base, reason), 'Removed.'); }} className="space-y-3" noValidate>
-      <Field label="Reason for removing" required>
+      <Field label={required ? 'Reason for removing' : 'Reason for removing (optional)'} required={required}>
         <input className={inputClass} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       <Footer error={error} busy={busy} close={close} label="Remove" />
@@ -444,7 +447,7 @@ export function RowTools({ base, label, canManage, onEdit }) {
       )}
       {dialog === 'remove' && (
         <FormDialog open onOpenChange={() => setDialog(null)} title="Remove" description={`${label} will no longer be listed. The reason is kept in the history.`}>
-          {(close) => <RemoveForm base={base} close={close} />}
+          {(close) => <RemoveForm base={base} close={close} required={base.startsWith('/service-records')} />}
         </FormDialog>
       )}
     </span>

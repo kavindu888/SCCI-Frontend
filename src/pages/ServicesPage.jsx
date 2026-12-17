@@ -11,6 +11,7 @@ import DatePicker from '@/components/common/DatePicker';
 import Pager from '@/components/common/Pager';
 import { apiErrorMessage } from '@/api/client';
 import { listRecipients, listServiceRecords, whoTookService } from '@/api/services.api';
+import { listKeptRecords } from '@/api/stage3.api';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePaging } from '@/hooks/usePaging';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -290,6 +291,49 @@ function RecipientsTab() {
   );
 }
 
+function KeptTab() {
+  const { data, isError, error } = useQuery({ queryKey: ['kept-records'], queryFn: listKeptRecords });
+  const sections = [
+    ['Contributions', data?.contributions ?? [], (c) => [c.type, c.description, c.value != null ? lkr(c.value) : '']],
+    ['Other income', data?.otherIncome ?? [], (e) => [e.source, e.note, e.amount != null ? lkr(e.amount) : '']],
+  ];
+  return (
+    <div className="space-y-3" data-testid="kept-records">
+      <p className="text-xs text-slate-600 dark:text-slate-300">Contributions and other income of accounts that were deleted. They are kept, with the name and number saved at the time.</p>
+      {isError && <p role="alert" className="text-xs text-rose-600">{apiErrorMessage(error)}</p>}
+      {sections.map(([title, rows, cells]) => (
+        <Card key={title}>
+          <CardContent className="space-y-2 p-4">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
+            {data && !rows.length && <p className="text-xs text-slate-500">None.</p>}
+            {rows.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px]" data-testid={`kept-${title === 'Contributions' ? 'contributions' : 'income'}`}>
+                  <thead><tr>{['Date', 'Person', 'Details', 'Description / note', 'Value'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {rows.map((r) => {
+                      const [what, text, value] = cells(r);
+                      return (
+                        <tr key={r.id} data-testid="kept-row" className="border-t border-slate-100 dark:border-slate-800/70">
+                          <td className={`${td} whitespace-nowrap`}>{r.date ? isoToDisplay(r.date) : 'Date not recorded'}</td>
+                          <td className={td}><span className="font-semibold">{r.person}</span> <Chip tone="grey">Deleted account</Chip>{r.number && <span className="block text-[11px] text-slate-500">{r.number}</span>}</td>
+                          <td className={td}>{what}</td>
+                          <td className={`${td} max-w-[18rem] break-words`}>{text}</td>
+                          <td className={`${td} whitespace-nowrap`}>{value}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export default function ServicesPage() {
   const { can } = useCurrentUser();
   const canManage = can(PERMISSIONS.Participant.Register);
@@ -300,9 +344,11 @@ export default function ServicesPage() {
         <TabsList>
           <TabsTrigger value="records">Service records</TabsTrigger>
           <TabsTrigger value="recipients">Recipients (non-members)</TabsTrigger>
+          <TabsTrigger value="kept">Deleted accounts</TabsTrigger>
         </TabsList>
         <TabsContent value="records"><RecordsTab canManage={canManage} /></TabsContent>
         <TabsContent value="recipients"><RecipientsTab /></TabsContent>
+        <TabsContent value="kept"><KeptTab /></TabsContent>
       </Tabs>
     </div>
   );
