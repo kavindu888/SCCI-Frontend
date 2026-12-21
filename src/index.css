@@ -124,12 +124,13 @@
 }
 
 /* Star rating (components/ratings/RatingStars.jsx). No animation. */
+/* Outside @layer on purpose: the class names are built at run time (rating-l4), so Tailwind would drop them from a layer. */
+.rating-l5 { --rating: var(--rating-5); }
+.rating-l4 { --rating: var(--rating-4); }
+.rating-l3 { --rating: var(--rating-3); }
+.rating-l2 { --rating: var(--rating-2); }
+.rating-l1 { --rating: var(--rating-1); }
 @layer components {
-  .rating-l5 { --rating: var(--rating-5); }
-  .rating-l4 { --rating: var(--rating-4); }
-  .rating-l3 { --rating: var(--rating-3); }
-  .rating-l2 { --rating: var(--rating-2); }
-  .rating-l1 { --rating: var(--rating-1); }
   .rating-star { fill: var(--rating-empty-fill); stroke: var(--rating-empty-line); }
   .rating-star-on { fill: var(--rating); stroke: var(--rating); }
   .rating-pill {

@@ -170,7 +170,7 @@ function AccountsGroup({ label, open, onToggle, onNavigate, isCollapsed }) {
         </button>
         {flyout && (
           <div style={flyout} className="fixed z-50 pl-3">
-            <div className="glass-strong w-60 rounded-xl p-2 space-y-1">
+            <div className="w-60 space-y-1 rounded-xl border border-[color:var(--glass-border)] bg-card p-2 shadow-xl">
               <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
               {links}
             </div>

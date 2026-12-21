@@ -13,6 +13,11 @@ const LEVELS = [
   ['Orange', 2, 'Poor'],
   ['Red', 1, 'Very poor'],
 ];
+// The colours of the specification, as the browser reports them.
+const COLOURS = {
+  light: { 5: 'rgb(21, 128, 61)', 4: 'rgb(77, 154, 10)', 3: 'rgb(185, 128, 0)', 2: 'rgb(217, 119, 6)', 1: 'rgb(220, 38, 38)' },
+  dark: { 5: 'rgb(74, 222, 128)', 4: 'rgb(163, 230, 53)', 3: 'rgb(250, 204, 21)', 2: 'rgb(251, 146, 60)', 1: 'rgb(248, 113, 113)' },
+};
 const chipName = (n, name) => `${n} ${n === 1 ? 'star' : 'stars'}, ${name}`;
 
 let token;
@@ -199,6 +204,21 @@ for (const mode of ['light', 'dark']) {
     await expect(rows(page)).toHaveCount(1);
     await filter(page).getByRole('button', { name: chipName(4, 'Good') }).click();
     await expect(rows(page)).toHaveCount(7);
+    // What is really painted: filled stars, the chip star and the pill text are in the level colour, the pill is tinted.
+    for (const [, stars, name] of LEVELS) {
+      const badge = rows(page).getByRole('img', { name: `${stars} out of 5 stars, ${name}` }).first();
+      await expect(badge.locator('svg[data-filled="true"]').first()).toHaveCSS('fill', COLOURS[mode][stars]);
+      await expect(badge.getByText(name)).toHaveCSS('color', COLOURS[mode][stars]);
+      await expect(badge.getByText(name)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(filter(page).getByRole('button', { name: chipName(stars, name) }).locator('svg')).toHaveCSS('fill', COLOURS[mode][stars]);
+    }
+    const four = filter(page).getByRole('button', { name: chipName(4, 'Good') });
+    await four.click();
+    await expect(four).toHaveCSS('border-top-color', COLOURS[mode][4]);
+    await page.screenshot({ path: `${SHOTS}/ratings-${mode}-selected.png` });
+    await four.click();
+    await expect(rows(page)).toHaveCount(7);
+    await page.mouse.move(0, 0);
     await page.screenshot({ path: `${SHOTS}/ratings-${mode}.png`, fullPage: true });
 
     const sidebar = page.getByRole('complementary', { name: 'Sidebar navigation' });
