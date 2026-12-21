@@ -39,7 +39,7 @@ test.beforeAll(async ({ playwright }) => {
 const theme = (page, value) =>
   page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), value);
 const popup = (page) => page.getByTestId('blacklist-popup');
-const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, animations: 'disabled' });
 // The refused save is expected: only other console errors fail a test.
 const unexpected = (errors) => errors.filter((e) => !/409|Conflict/.test(e));
 
@@ -117,6 +117,7 @@ test('New Intake with that NIC shows the popup and blocks; staff have no overrid
   // Saving is refused by the server too: with the typing check silenced (as if blacklisted a moment later), the popup
   // comes from the save itself.
   await page.route('**/api/ratings/blacklist/check**', (route) => route.fulfill({ json: { matches: [] } }));
+  await page.goto('/intake/new');
   await fillIntake(page, `${tag} Again`, newNic);
   await fillRest(page);
   await page.getByRole('button', { name: 'Register General Member' }).click();

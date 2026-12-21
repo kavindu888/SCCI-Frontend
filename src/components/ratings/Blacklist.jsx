@@ -50,7 +50,7 @@ function PopupBody({ request, done }) {
         {overriding && (
           <div className="space-y-2" data-testid="blacklist-override">
             <ReasonField what="Override reason" value={reason} onChange={setReason} />
-            <Button type="button" size="sm" className="bg-[#DC2626] text-white hover:bg-[#B91C1C]" disabled={reason.trim().length < MIN_REASON} onClick={() => done(reason.trim())}>
+            <Button type="button" size="sm" className="bg-[#DC2626] text-white hover:bg-[#B91C1C] dark:bg-[#DC2626] dark:hover:bg-[#B91C1C]" disabled={reason.trim().length < MIN_REASON} onClick={() => done(reason.trim())}>
               Override once and continue
             </Button>
           </div>
@@ -239,7 +239,7 @@ export function BlacklistForm({ participantId, mode, blacklist, currentStar, clo
       <div className="flex flex-wrap justify-end gap-2 pt-1">
         <Button type="button" variant="outline" size="sm" onClick={onBack ?? close}>{onBack ? 'Back' : 'Cancel'}</Button>
         <Button type="submit" size="sm" disabled={!ready} data-testid="blacklist-confirm"
-          className={removing ? 'bg-[#F59E0B] text-[#111827] hover:bg-[#D97706]' : 'bg-[#DC2626] text-white hover:bg-[#B91C1C]'}>
+          className={removing ? 'bg-[#F59E0B] text-[#111827] hover:bg-[#D97706] dark:bg-[#F59E0B] dark:hover:bg-[#D97706]' : 'bg-[#DC2626] text-white hover:bg-[#B91C1C] dark:bg-[#DC2626] dark:hover:bg-[#B91C1C]'}>
           {busy ? 'Saving…' : removing ? 'Remove blacklist' : 'Blacklist this person'}
         </Button>
       </div>

@@ -190,7 +190,8 @@ export default function RatingTab({ participant }) {
         )}
         {dialog && data && (
           <FormDialog open onOpenChange={() => setDialog(null)} title={dialog.entry ? 'Edit rating entry' : data.colour === BLACKLISTED ? 'Blacklisted person' : 'Change rating / add note'}
-            description="Nothing is mandatory except that there is a rating, a note or a future leader change to record.">
+            description={!dialog.entry && data.colour === BLACKLISTED ? 'Changing a blacklist needs a reason and a typed confirmation.'
+              : 'For a rating or a note, nothing is mandatory except that there is something to record.'}>
             {(close) => <RatingDialogBody participantId={participant.id} rating={data} entry={dialog.entry} close={close} />}
           </FormDialog>
         )}
