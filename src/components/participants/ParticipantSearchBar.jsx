@@ -38,6 +38,7 @@ import UnifiedFilterDrawer, {
 import { registrationValue } from '@/lib/codes';
 import { HistoricalEntryChip } from '@/components/participants/ExistingMemberPanel';
 import { LifeMemberChip } from '@/components/common/LifeMemberNo';
+import { RatingBadge } from '@/components/ratings/RatingStars';
 
 const PAGE_SIZE = 10;
 
@@ -74,9 +75,8 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
             {p.displayName}
           </p>
           {(p.ratingWarning === 'Red' || p.ratingWarning === 'Orange') && (
-            <span data-testid="list-rating-warning" data-colour={p.ratingWarning}
-              className={cn('inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold', p.ratingWarning === 'Red' ? 'border-rose-600/70 bg-rose-600/15 text-rose-800 dark:text-rose-200' : 'border-amber-500/70 bg-amber-400/15 text-amber-900 dark:text-amber-200')}>
-              Rated {p.ratingWarning}
+            <span data-testid="list-rating-warning" data-colour={p.ratingWarning} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              Rated <RatingBadge value={p.ratingWarning} />
             </span>
           )}
           {wingCount > 1 ? (

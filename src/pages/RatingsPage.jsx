@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/common/Common';
 import { Chip } from '@/components/common/Chip';
 import Pager from '@/components/common/Pager';
-import { MultiToggle, linkClass, tdClass, thClass } from '@/components/common/FilterBits';
+import { linkClass, tdClass, thClass } from '@/components/common/FilterBits';
 import { Field, inputClass } from '@/components/services/ServiceDialogs';
-import { RatingBadge } from '@/components/ratings/RatingParts';
+import { RatingBadge, RatingFilter } from '@/components/ratings/RatingStars';
 import { apiErrorMessage } from '@/api/client';
 import { listDeletedRatings, listRatings } from '@/api/stage3.api';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -39,11 +39,11 @@ export default function RatingsPage() {
 
   return (
     <div className="space-y-4" data-testid="ratings-page">
-      <PageHeader title="Ratings" description="Member rating colours. Only administrators and staff see this page." />
+      <PageHeader title="Ratings" description="Member star ratings. Only administrators and staff see this page." />
       <Card>
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
-            <MultiToggle label="Colour" testId="ratings-colour-filter" options={['Green', 'Yellow', 'Orange', 'Red', 'Unrated']} value={filters.colour} onChange={(colour) => set({ colour })} />
+            <RatingFilter testId="ratings-rating-filter" value={filters.colour} onChange={(colour) => set({ colour })} />
           </div>
           <Field label="Status">
             <select aria-label="Status" className={inputClass} value={filters.status} onChange={(e) => set({ status: e.target.value })}>
@@ -92,7 +92,7 @@ export default function RatingsPage() {
                   {items.map((r) => (
                     <tr key={r.participantId} data-testid="ratings-row" className="border-b border-slate-100 dark:border-slate-800/70">
                       <td className={tdClass}>
-                        <RatingBadge colour={r.colour} />
+                        <RatingBadge value={r.colour} />
                         {r.futureLeader && <span className="ml-1.5"><Chip tone="blue">Future leader</Chip></span>}
                       </td>
                       <td className={tdClass}>{r.number}</td>
@@ -116,7 +116,7 @@ export default function RatingsPage() {
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Deleted accounts (rating kept)</h3>
             <ul className="space-y-1 text-xs">
               {deleted.items.map((d, i) => (
-                <li key={i} className="flex flex-wrap items-center gap-2"><RatingBadge colour={d.colour} /> <span className="font-semibold">{d.name}</span> <span className="text-slate-500">{d.number}</span> <Chip tone="grey">Deleted account</Chip></li>
+                <li key={i} className="flex flex-wrap items-center gap-2"><RatingBadge value={d.colour} /> <span className="font-semibold">{d.name}</span> <span className="text-slate-500">{d.number}</span> <Chip tone="grey">Deleted account</Chip></li>
               ))}
             </ul>
           </CardContent>

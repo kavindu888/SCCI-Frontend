@@ -11,8 +11,7 @@ import { Field, RowTools, inputClass } from '@/components/services/ServiceDialog
 import { apiErrorMessage } from '@/api/client';
 import { addRatingEntry, getRating, updateRatingEntry } from '@/api/stage3.api';
 import { isoToDisplay, todayIso } from '@/lib/dates';
-import { RATING_COLOURS } from '@/lib/stage3';
-import { RatingBadge } from './RatingParts';
+import { RatingBadge, StarPicker } from './RatingStars';
 
 const th = 'px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500';
 const td = 'px-3 py-2 align-top text-xs text-slate-700 dark:text-slate-200';
@@ -61,12 +60,10 @@ function EntryForm({ participantId, rating, entry, close }) {
     <form onSubmit={submit} className="space-y-3" noValidate data-testid="rating-form">
       {!entry && (
         <>
-          <Field label="New colour (leave as it is to only add a note)">
-            <select aria-label="New colour" className={inputClass} value={colour} onChange={(e) => setColour(e.target.value)}>
-              <option value="">No change ({rating.colour})</option>
-              {RATING_COLOURS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </Field>
+          <div className="space-y-1">
+            <span aria-hidden="true" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Rating (leave as it is to only add a note)</span>
+            <StarPicker value={colour} onChange={setColour} current={rating.colour} />
+          </div>
         </>
       )}
       <Field label="Note">
@@ -121,7 +118,7 @@ export default function RatingTab({ participant }) {
         {data && (
           <>
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="font-semibold">Current rating:</span> <RatingBadge colour={data.colour} className="text-xs" />
+              <span className="font-semibold">Current rating:</span> <RatingBadge value={data.colour} />
               {data.futureLeader && <Chip tone="blue">Future leader</Chip>}
               {data.futureLeaderNote && <span className="text-slate-600 dark:text-slate-300">{data.futureLeaderNote}</span>}
               {data.updatedAt && <span className="text-slate-500">Updated {isoToDisplay(String(data.updatedAt).slice(0, 10))}{data.updatedBy ? ` by ${data.updatedBy}` : ''}</span>}
@@ -132,15 +129,15 @@ export default function RatingTab({ participant }) {
               <div className="overflow-x-auto">
                 <table data-testid="rating-log" className="w-full min-w-[720px]">
                   <thead className="border-b border-slate-200 dark:border-slate-800">
-                    <tr>{['Date', 'Admin', 'Old colour', 'New colour', 'Note', 'Reason', ''].map((h, i) => <th key={i} className={th}>{h}</th>)}</tr>
+                    <tr>{['Date', 'Admin', 'Old rating', 'New rating', 'Note', 'Reason', ''].map((h, i) => <th key={i} className={th}>{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {data.log.map((e) => (
                       <tr key={e.id} data-testid="rating-log-row" className="border-b border-slate-100 dark:border-slate-800/70">
                         <td className={`${td} whitespace-nowrap`}>{e.date ? isoToDisplay(e.date) : 'Date not recorded'}</td>
                         <td className={td}>{e.adminUser}</td>
-                        <td className={td}>{e.oldColour && <RatingBadge colour={e.oldColour} />}</td>
-                        <td className={td}>{e.newColour && <RatingBadge colour={e.newColour} />}{e.incomplete && <span className="ml-1.5"><Chip tone="grey">Incomplete</Chip></span>}</td>
+                        <td className={td}>{e.oldColour && <RatingBadge value={e.oldColour} />}</td>
+                        <td className={td}>{e.newColour && <RatingBadge value={e.newColour} />}{e.incomplete && <span className="ml-1.5"><Chip tone="grey">Incomplete</Chip></span>}</td>
                         <td className={`${td} max-w-[18rem] break-words`}>{e.note}</td>
                         <td className={`${td} max-w-[12rem] break-words`}>{e.reason}</td>
                         <td className={`${td} whitespace-nowrap text-right`}>
@@ -156,7 +153,7 @@ export default function RatingTab({ participant }) {
         )}
         {dialog && data && (
           <FormDialog open onOpenChange={() => setDialog(null)} title={dialog.entry ? 'Edit rating entry' : 'Change rating / add note'}
-            description="Nothing is mandatory except that there is a colour, a note or a future leader change to record.">
+            description="Nothing is mandatory except that there is a rating, a note or a future leader change to record.">
             {(close) => <EntryForm participantId={participant.id} rating={data} entry={dialog.entry} close={close} />}
           </FormDialog>
         )}

@@ -30,6 +30,16 @@
     --glass-blur: 18px;
     --tab-ink: #E2E8F0;
 
+    /* Star rating levels (dark). Pill background = the level colour at --rating-tint over the card colour. */
+    --rating-5: #4ADE80;
+    --rating-4: #A3E635;
+    --rating-3: #FACC15;
+    --rating-2: #FB923C;
+    --rating-1: #F87171;
+    --rating-empty-fill: #1A2640;
+    --rating-empty-line: #475569;
+    --rating-tint: 16%;
+
     --background: 225 27% 8%;
     --foreground: 214 45% 96%;
     --card: 225 25% 11%;
@@ -62,6 +72,15 @@
     --glass-highlight: rgba(255, 255, 255, 0.7);
     --glass-shadow: 0 10px 30px -14px rgba(27, 62, 156, 0.22);
     --tab-ink: #0F1B3D;
+
+    --rating-5: #15803D;
+    --rating-4: #4D9A0A;
+    --rating-3: #B98000;
+    --rating-2: #D97706;
+    --rating-1: #DC2626;
+    --rating-empty-fill: #F1F5F9;
+    --rating-empty-line: #CBD5E1;
+    --rating-tint: 12%;
 
     --background: 216 52% 96%;
     --foreground: 225 60% 15%;
@@ -102,6 +121,26 @@
     font-family: var(--font-heading);
     letter-spacing: -0.01em;
   }
+}
+
+/* Star rating (components/ratings/RatingStars.jsx). No animation. */
+@layer components {
+  .rating-l5 { --rating: var(--rating-5); }
+  .rating-l4 { --rating: var(--rating-4); }
+  .rating-l3 { --rating: var(--rating-3); }
+  .rating-l2 { --rating: var(--rating-2); }
+  .rating-l1 { --rating: var(--rating-1); }
+  .rating-star { fill: var(--rating-empty-fill); stroke: var(--rating-empty-line); }
+  .rating-star-on { fill: var(--rating); stroke: var(--rating); }
+  .rating-pill {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold;
+    color: var(--rating);
+    background-color: color-mix(in srgb, var(--rating) var(--rating-tint), hsl(var(--card)));
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rating-pill-none { @apply border border-slate-400/60 bg-slate-500/10 text-slate-600 dark:text-slate-300; }
+  .rating-chip-on { border-color: var(--rating); background-color: color-mix(in srgb, var(--rating) var(--rating-tint), hsl(var(--card))); }
 }
 
 /* Headings keep the heading font even where a component adds `font-roboto` (now the body font). */

@@ -1,5 +1,6 @@
 import { listChamberRoles, listMissingDetails, listRatings } from '@/api/stage3.api';
 import { isoToDisplay } from '@/lib/dates';
+import { ratingText } from '@/lib/rating';
 import { makeListReport } from '../listReport';
 
 const sel = (parts) => `Selection: ${parts.length ? parts.join(', ') : 'everything'}`;
@@ -7,16 +8,16 @@ const sel = (parts) => `Selection: ${parts.length ? parts.join(', ') : 'everythi
 export const ratingsReport = makeListReport({
   id: 'ratings', title: 'Member ratings', fileName: 'Member_Ratings', kicker: 'Ratings (admin only)',
   head: ['#', 'Rating', 'Member no.', 'Name', 'NIC / passport', 'Type', 'Status', 'Future leader', 'Last updated'],
-  widths: [5, 11, 18, 30, 18, 12, 13, 12, 14],
-  pdfWidths: [0.7, 1.4, 2.6, 4, 2.4, 1.6, 1.8, 1.6, 2],
+  widths: [5, 16, 18, 30, 18, 12, 13, 12, 14],
+  pdfWidths: [0.7, 1.8, 2.4, 3.8, 2.4, 1.6, 1.8, 1.6, 2],
   types: ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'date'],
   empty: 'No member matches this selection.',
   fetchPage: (q, page, pageSize) => listRatings({ ...q, page, pageSize }),
   rowsOf: (items, date) => items.map((r, i) => [
-    i + 1, r.colour, r.number || '', r.name, r.nic || '', r.type, r.accountDeleted ? 'Deleted account' : r.isActive ? 'Active' : 'Deactivated',
+    i + 1, ratingText(r.colour), r.number || '', r.name, r.nic || '', r.type, r.accountDeleted ? 'Deleted account' : r.isActive ? 'Active' : 'Deactivated',
     r.futureLeader ? 'Yes' : 'No', date(r.updatedAt ? String(r.updatedAt).slice(0, 10) : ''),
   ]),
-  notes: ({ query }) => sel([query.colour && `colour ${query.colour}`, query.status && `status ${query.status}`, query.type && `type ${query.type}`,
+  notes: ({ query }) => sel([query.colour && `rating ${query.colour.split(',').map(ratingText).join(', ')}`, query.status && `status ${query.status}`, query.type && `type ${query.type}`,
     query.futureLeader && `future leader ${query.futureLeader}`, query.search && `search "${query.search}"`].filter(Boolean)),
 });
 
