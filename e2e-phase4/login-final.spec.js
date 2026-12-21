@@ -46,7 +46,7 @@ test.describe('idle page, desktop', () => {
 
     // Short logo: the S mark + SCCI only.
     const logo = card.locator('img').first();
-    await expect(logo).toHaveAttribute('src', /scci-logo-short\.png/);
+    await expect(logo).toHaveAttribute('src', /scci-logo-stack\.png/);
     expect(await logo.evaluate((i) => i.naturalWidth / i.naturalHeight)).toBeCloseTo(1231 / 568, 1);
 
     // Background: the original MP4, poster, rate 0.75.
@@ -89,7 +89,7 @@ test('successful sign-in: Signing in, Verified, blur, ring with a 3D ball, welco
   await expect(welcome).toContainText('Welcome to the');
   await expect(welcome).toContainText('Sabaragamuwa Chamber of Commerce');
   await expect(welcome).toContainText('& Industry Portal');
-  await expect(welcome.locator('img')).toHaveAttribute('src', /scci-logo-short\.png/);
+  await expect(welcome.locator('img')).toHaveAttribute('src', /scci-logo-stack\.png/);
   // The shine runs after the three lines have landed.
   // One shared sweep runs across the logo and all three lines.
   expect(await welcome.evaluate((el) => getComputedStyle(el).animationName)).toBe('w3d-sweep');

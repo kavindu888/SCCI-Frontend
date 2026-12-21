@@ -39,28 +39,37 @@ const VARIANTS = {
 
 const LABEL_SHADOW = '0 1px 3px rgba(0,0,0,.6)';
 
-export default function PoweredByCeybase({ variant = 'topbar', className, dark = false }) {
+export default function PoweredByCeybase({ variant = 'topbar', className, dark = false, shine = false }) {
   const [failed, setFailed] = useState(false);
   const v = VARIANTS[variant] ?? VARIANTS.topbar;
   if (failed) return null;
   const onVideo = variant !== 'topbar';
   const size = (h) => ({ height: h, width: Math.round(h * RATIO) });
+  const logoImg = (
+    <img
+      data-testid="ceybase-logo"
+      src={logo}
+      alt="Ceybase IT (Pvt) Ltd"
+      {...size(v.logo)}
+      loading="eager"
+      decoding="sync"
+      fetchpriority="high"
+      draggable={false}
+      onError={() => setFailed(true)}
+      className={cn('block shrink-0 object-contain', v.logoClass)}
+      style={{ filter: dark && v.glowDark ? v.glowDark : v.glow, maxWidth: 'none' }}
+    />
+  );
   return (
     <div data-testid="powered-by-ceybase" data-variant={variant} className={cn('flex items-center select-none', v.root, className)}>
       <span data-testid="powered-by-label" className={v.label} style={onVideo ? { textShadow: LABEL_SHADOW } : undefined}>Powered by</span>
-      <img
-        data-testid="ceybase-logo"
-        src={logo}
-        alt="Ceybase IT (Pvt) Ltd"
-        {...size(v.logo)}
-        loading="eager"
-        decoding="sync"
-        fetchpriority="high"
-        draggable={false}
-        onError={() => setFailed(true)}
-        className={cn('block shrink-0 object-contain', v.logoClass)}
-        style={{ filter: dark && v.glowDark ? v.glowDark : v.glow, maxWidth: 'none' }}
-      />
+      {shine && onVideo ? (
+        // Login only: the same diagonal shine as the SCCI logo (shared timing variables in .login-fx), clipped to the logo's own alpha.
+        <span className="fx-ceybase relative block shrink-0" style={{ ...size(v.logo), '--fx-mask': `url(${logo})` }}>
+          {logoImg}
+          <span aria-hidden="true" className="fx-layer fx-clip"><span className="fx-band fx-band-ceybase fx-anim" /></span>
+        </span>
+      ) : logoImg}
       <span data-testid="powered-by-divider" aria-hidden="true" className={v.divider} />
     </div>
   );

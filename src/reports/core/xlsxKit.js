@@ -175,7 +175,7 @@ export async function createXlsxKit(cfg) {
       margins: { left: 0.7, right: 0.7, top: 0.9, bottom: 0.8, header: 0.4, footer: 0.4 },
       horizontalCentered: false,
     };
-    ws.headerFooter = { oddFooter: `&L${shortName} | ${cfg.reportName}&CPage &P of &N&RPowered by Ceybase IT (Pvt) Ltd | Confidential` };
+    ws.headerFooter = { oddFooter: `&L${shortName} | ${cfg.reportName}&CPage &P of &N&RConfidential` };
 
     const s = { ws, n, widths, row: 1, tableHeaderRow: 0 };
     const rowHeight = (r, pt) => { ws.getRow(r).height = pt; };

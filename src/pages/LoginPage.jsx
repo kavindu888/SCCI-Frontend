@@ -11,6 +11,7 @@ import { apiErrorMessage } from '@/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as dashboardApi from '@/api/dashboard.api';
 import ScciLogo3D from '@/components/login/ScciLogo3D';
+import CardBorderLights from '@/components/login/CardBorderLights';
 import SignInRing from '@/components/login/SignInRing';
 import LoginWelcome from '@/components/login/LoginWelcome';
 import { startHandoff } from '@/lib/loginHandoff';
@@ -110,6 +111,14 @@ export default function LoginPage({ onLogin, setToken }) {
     mouseX.set(0);
     mouseY.set(0);
   };
+
+  // Light effects: paused while the browser tab is hidden (CSS animations, no JS loop).
+  const [tabHidden, setTabHidden] = useState(typeof document !== 'undefined' && document.hidden);
+  useEffect(() => {
+    const onVis = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -239,7 +248,7 @@ export default function LoginPage({ onLogin, setToken }) {
   }
 
   return (
-    <div className={`relative min-h-screen w-full overflow-hidden select-none font-sans ${isDark ? 'bg-[#0F121B]' : 'bg-[#EEF3FB]'}`} data-theme-login={isDark ? 'dark' : 'light'}>
+    <div data-fx={isMorphing ? 'off' : 'on'} data-fx-hidden={tabHidden ? '' : undefined} className={`login-fx relative min-h-screen w-full overflow-hidden select-none font-sans ${isDark ? 'bg-[#0F121B]' : 'bg-[#EEF3FB]'}`} data-theme-login={isDark ? 'dark' : 'light'}>
 
       {/* 1. Background video (bottom layer, z-0). It keeps playing; during the sign-in sequence it is blurred and dimmed. */}
       <LoginBackground data-testid="login-video-layer" variant="login" blurred={leaving} />
@@ -294,30 +303,10 @@ export default function LoginPage({ onLogin, setToken }) {
             {/* Specular Frosted Glass Top Sheen */}
             <div className="absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-black/10 pointer-events-none z-10" />
 
-            {/* Dual Neon Tracer Beams tracing the card outline — masked so no line cuts through the center */}
-            <div
-              className="absolute inset-0 rounded-[26px] p-[2px] pointer-events-none z-20 overflow-hidden"
-              style={{
-                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-                WebkitMaskComposite: 'xor',
-                maskComposite: 'exclude',
-              }}
-            >
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 3.5, ease: 'linear', repeat: Infinity }}
-                className="absolute -inset-[150%] pointer-events-none opacity-70"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 50deg, #1BA3C6 85deg, #2563EB 115deg, transparent 116deg, transparent 230deg, #D9A021 265deg, #2563EB 295deg, transparent 296deg, transparent 360deg)',
-                }}
-              />
-            </div>
-
             <div className="relative z-40 text-center mb-6">
               {/* Short 3D SCCI logo (S mark + SCCI) */}
               <div className="mb-4 flex justify-center">
-                <ScciLogo3D alt={chamberName(publicChamber)} width={172} />
+                <ScciLogo3D alt={chamberName(publicChamber)} width={170} fx />
               </div>
               <h1 className={`text-2xl sm:text-[26px] font-extrabold tracking-wider uppercase ${ink}`}
                 style={{ fontFamily: 'var(--font-heading)', ...softShadow }}>
@@ -348,9 +337,9 @@ export default function LoginPage({ onLogin, setToken }) {
                 >
                   Username
                 </label>
-                <div className={`relative flex items-center rounded-xl backdrop-blur-md border focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/30 transition-all ${field}`}>
+                <div className={`relative flex items-center rounded-full overflow-hidden border focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/30 transition-all ${field}`}>
                   <svg
-                    className="w-4 h-4 text-[#1BA3C6] absolute left-3.5 pointer-events-none"
+                    className="w-4 h-4 text-[#1BA3C6] absolute left-5 pointer-events-none"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.2"
@@ -379,7 +368,7 @@ export default function LoginPage({ onLogin, setToken }) {
                     }}
                     placeholder="Enter your username"
                     autoComplete="username"
-                    className={`w-full pl-10 pr-4 py-3 bg-transparent font-semibold text-[15px] outline-none tracking-wide ${isDark ? 'text-white placeholder:text-slate-300/70' : 'text-[#0F1B3D] placeholder:text-slate-400'}`}
+                    className={`w-full pl-12 pr-5 py-3 bg-transparent font-semibold text-[15px] outline-none tracking-wide ${isDark ? 'text-white placeholder:text-slate-300/70' : 'text-[#0F1B3D] placeholder:text-slate-400'}`}
                   />
                 </div>
                 {usernameError && (
@@ -397,9 +386,9 @@ export default function LoginPage({ onLogin, setToken }) {
                 >
                   Password
                 </label>
-                <div className={`relative flex items-center rounded-xl backdrop-blur-md border focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/30 transition-all ${field}`}>
+                <div className={`relative flex items-center rounded-full overflow-hidden border focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/30 transition-all ${field}`}>
                   <svg
-                    className="w-4 h-4 text-[#1BA3C6] absolute left-3.5 pointer-events-none"
+                    className="w-4 h-4 text-[#1BA3C6] absolute left-5 pointer-events-none"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.2"
@@ -424,13 +413,13 @@ export default function LoginPage({ onLogin, setToken }) {
                     }}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    className={`w-full pl-10 pr-10 py-3 bg-transparent font-semibold text-[15px] outline-none tracking-wide ${isDark ? 'text-white placeholder:text-slate-300/70' : 'text-[#0F1B3D] placeholder:text-slate-400'}`}
+                    className={`w-full pl-12 pr-12 py-3 bg-transparent font-semibold text-[15px] outline-none tracking-wide ${isDark ? 'text-white placeholder:text-slate-300/70' : 'text-[#0F1B3D] placeholder:text-slate-400'}`}
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 text-[#1BA3C6] hover:text-[#2563EB] transition-colors"
+                    className="absolute right-5 text-[#1BA3C6] hover:text-[#2563EB] transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                       {showPassword ? (
@@ -476,7 +465,7 @@ export default function LoginPage({ onLogin, setToken }) {
                 type="submit"
                 disabled={phase !== 'idle'}
                 data-phase={phase}
-                className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white font-bold text-sm tracking-wide shadow-[0_12px_24px_-10px_rgba(37,99,235,0.8),inset_0_1px_1px_rgba(255,255,255,0.35)] transition-all duration-200 active:scale-[0.99] disabled:opacity-100 disabled:cursor-default flex items-center justify-center gap-2"
+                className="w-full mt-2 py-3 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1B3E9C] hover:brightness-110 text-white font-bold text-sm tracking-wide shadow-[0_12px_24px_-10px_rgba(37,99,235,0.8),inset_0_1px_1px_rgba(255,255,255,0.35)] transition-all duration-200 active:scale-[0.99] disabled:opacity-100 disabled:cursor-default flex items-center justify-center gap-2"
               >
                 {phase === 'idle' && (
                   <>
@@ -544,6 +533,8 @@ export default function LoginPage({ onLogin, setToken }) {
               )}
             </div>
           </motion.div>
+              {/* B1: two light streaks run along the card border (login page only; stop when the sign-in is accepted) */}
+              <CardBorderLights radius={26} />
               </div>
             </motion.div>
           </div>
@@ -552,10 +543,10 @@ export default function LoginPage({ onLogin, setToken }) {
         {/* 4. POWERED BY <Ceybase logo>: desktop = bottom-left under the headline (same left edge); narrow = centred below the card.
             It fades out with the card and headline when the sign-in sequence starts. */}
         <div className="login-leave order-last mt-2 w-full lg:hidden" data-leaving={leaving} data-testid="login-powered-mobile">
-          <PoweredByCeybase variant="mobile-login" />
+          <PoweredByCeybase variant="mobile-login" shine />
         </div>
         <div className="login-leave hidden lg:absolute lg:bottom-[60px] lg:left-[7%] lg:block" data-leaving={leaving} data-testid="login-powered-desktop">
-          <PoweredByCeybase variant="login" />
+          <PoweredByCeybase variant="login" shine />
         </div>
       </div>
 

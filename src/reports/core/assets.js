@@ -1,6 +1,5 @@
 // Lazy report assets: static TTF fonts and the real SCCI logo. Loaded only when a report is built (the report dialog
 // opens), never at app start, so they add nothing to the main bundle.
-import ceybaseUrl from '@/assets/brand/ceybase-logo-2x.png?url';
 import fontRegularUrl from '../fonts/PlusJakartaSans-400.ttf?url';
 import fontSemiUrl from '../fonts/PlusJakartaSans-600.ttf?url';
 import fontBoldUrl from '../fonts/PlusJakartaSans-700.ttf?url';
@@ -56,21 +55,6 @@ export const loadLogo = (mode = 'colour') =>
     let b64 = '';
     for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return { dataUrl: `data:image/png;base64,${btoa(b64)}`, buffer, width: bitmap.width, height: bitmap.height };
-  });
-
-/** The Ceybase IT logo (PNG data URL + pixel size) for the PDF footer. Null when it cannot be loaded: the footer then has the text only. */
-export const loadCeybase = () =>
-  memo('ceybase-logo', async () => {
-    try {
-      const buffer = await fetchBuffer(ceybaseUrl);
-      const bitmap = await createImageBitmap(new Blob([buffer], { type: 'image/png' }));
-      const bytes = new Uint8Array(buffer);
-      let b64 = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return { dataUrl: `data:image/png;base64,${btoa(b64)}`, width: bitmap.width, height: bitmap.height };
-    } catch {
-      return null;
-    }
   });
 
 /** Pixel size of any image data URL / URL. */

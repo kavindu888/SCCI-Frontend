@@ -1091,3 +1091,72 @@ input:-webkit-autofill:active {
     select:not([multiple]):not([size]) optgroup { font-size: 0.75rem; color: #64748b; }
   }
 }
+
+/* ===== Login light effects (login page only) =====
+   B1 card border lights, B2 3D shine on the SCCI card logo, B3 shine on the Ceybase logo.
+   All CSS animations (transform / opacity / stroke-dashoffset). The shine timing lives in these three variables, shared by the
+   SCCI and Ceybase logos, so they start together, repeat together and cannot drift apart.
+   LoginPage sets data-fx="off" when the sign-in is accepted (fade out) and data-fx-hidden while the browser tab is hidden (paused). */
+.login-fx {
+  --fx-dur: 4s;
+  --fx-delay: 0s;
+  --fx-ease: ease-in-out;
+  --fx-border-dur: 9s;
+}
+.login-fx[data-fx-hidden] .fx-layer,
+.login-fx[data-fx-hidden] .fx-layer * { animation-play-state: paused !important; }
+.login-fx .fx-layer { transition: opacity 0.25s ease; }
+.login-fx[data-fx='off'] .fx-layer { opacity: 0 !important; animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .login-fx .fx-layer { display: none !important; }
+}
+
+/* B1: border streaks. Four streaks lap the card forever (two clockwise, two counter-clockwise, staggered half a lap); they never fade or restart. */
+.fx-streak { fill: none; stroke-linecap: round; stroke-dasharray: calc(var(--len) * 1px) calc(100px - var(--len) * 1px); opacity: var(--op); animation: fx-run var(--fx-border-dur) linear calc(var(--fx-border-dur) * var(--lap, 0) * -0.5) infinite; }
+@keyframes fx-run {
+  from { stroke-dashoffset: calc(var(--len) * 1px); }
+  to { stroke-dashoffset: calc(var(--len) * 1px - 100px); }
+}
+
+/* B2: SCCI logo layers. Everything is clipped to the logo's own alpha; at rest every layer is invisible (the logo is still). */
+.scci-fx { overflow: visible; }
+.fx-stack { position: absolute; inset: 0; display: block; transform-origin: 50% 50%; animation: fx-turn var(--fx-dur) var(--fx-ease) var(--fx-delay) infinite; }
+.fx-stack > img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.fx-stack > .fx-layer { position: absolute; inset: 0; pointer-events: none; }
+.fx-glow { position: absolute; inset: -34% -22%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(70, 140, 255, 0.34), rgba(70, 140, 255, 0) 100%); opacity: 0.55; animation: fx-glow var(--fx-dur) var(--fx-ease) var(--fx-delay) infinite; }
+.fx-face { -webkit-mask: var(--logo-url) center / 100% 100% no-repeat; mask: var(--logo-url) center / 100% 100% no-repeat; overflow: hidden; }
+.fx-ext {
+  background: var(--ext-url) center / 100% 100% no-repeat;
+  -webkit-mask: var(--ext-url) center / 100% 100% no-repeat; mask: var(--ext-url) center / 100% 100% no-repeat;
+  overflow: hidden; opacity: 0; animation: fx-ext var(--fx-dur) var(--fx-ease) var(--fx-delay) infinite;
+}
+.fx-rim { background: var(--rim-url) center / 100% 100% no-repeat; opacity: 0; animation: fx-rim var(--fx-dur) var(--fx-ease) var(--fx-delay) infinite; }
+.fx-clip { position: absolute; inset: 0; pointer-events: none; overflow: hidden; -webkit-mask: var(--fx-mask) center / 100% 100% no-repeat; mask: var(--fx-mask) center / 100% 100% no-repeat; }
+
+/* The light band: a leaning white stripe that travels top-left -> bottom-right in 1.5 s of every 4 s (37.5 %), then rests. */
+.fx-band { position: absolute; left: 0; top: -50%; width: 38%; height: 200%; opacity: 0; will-change: transform; }
+.fx-band-main { background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0) 100%); }
+.fx-band-glint { width: 9%; margin-left: -14%; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%); }
+.fx-band-ext { width: 46%; mix-blend-mode: plus-lighter; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0) 100%); }
+.fx-band-ceybase { background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%); }
+.fx-anim { animation: fx-band var(--fx-dur) var(--fx-ease) var(--fx-delay) infinite; }
+@keyframes fx-band {
+  0% { transform: translate(-190%, -22%) rotate(24deg); opacity: 1; }
+  37.5% { transform: translate(330%, 22%) rotate(24deg); opacity: 1; }
+  37.6%, 100% { transform: translate(330%, 22%) rotate(24deg); opacity: 0; }
+}
+@keyframes fx-ext { 0% { opacity: 0; } 6% { opacity: 1; } 31% { opacity: 1; } 40%, 100% { opacity: 0; } }
+@keyframes fx-rim { 0% { opacity: 0; } 18% { opacity: 0.5; } 37.5%, 100% { opacity: 0; } }
+@keyframes fx-glow { 0% { opacity: 0.55; } 19% { opacity: 0.715; } 37.5%, 100% { opacity: 0.55; } }
+/* the logo turns a few pixels: the thickness swings from down-right slightly toward down-left and returns */
+@keyframes fx-turn {
+  0% { transform: perspective(700px) rotateY(0deg); }
+  19% { transform: perspective(700px) rotateY(9deg); }
+  37.5%, 100% { transform: perspective(700px) rotateY(0deg); }
+}
+/* one small four-point sparkle near the top-right of the S mark, about 0.5 s */
+.fx-spark > span { position: absolute; left: 55%; top: 9%; width: 16px; height: 16px; margin: -8px 0 0 -8px; opacity: 0; transform: scale(0.2); background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: fx-spark var(--fx-dur) var(--fx-ease) var(--fx-delay) infinite; }
+@keyframes fx-spark { 0%, 9% { opacity: 0; transform: scale(0.2); } 13.5% { opacity: 1; transform: scale(1); } 18%, 100% { opacity: 0; transform: scale(0.2); } }
+
+/* Login: hide Edge's own reveal icon, the page has its own eye button */
+.login-fx input::-ms-reveal, .login-fx input::-ms-clear { display: none; }

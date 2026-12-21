@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import ScciLogo3D from '@/components/login/ScciLogo3D';
 
-// Welcome shown after sign-in: short 3D logo, three 3D lines that fly in from the front, one light shine, a green rule.
+// Welcome shown after sign-in: stacked 3D logo, three 3D lines that fly in from the front, one light shine, a green rule.
 // `settled` = the finished picture with no motion (used for the hand-off to the dashboard and for reduced motion).
 export const WELCOME_SHINE_AT = 1.4; // s after the welcome starts: all three lines have landed
 export const SHINE_BAND_PX = 520;
@@ -39,7 +39,7 @@ export default function LoginWelcome({ settled = false, alt = 'SCCI' }) {
   return (
     <div ref={group} data-testid="login-welcome" className={`flex flex-col items-center text-center px-4 w-full ${settled ? '' : 'w3d-group'}`} style={{ '--shine-d': `${WELCOME_SHINE_AT}s` }}>
       <div className={settled ? '' : 'login-welcome-logo'}>
-        <ScciLogo3D alt={alt} width="clamp(190px, 26vw, 300px)" shine={!settled} data-sweep="" />
+        <ScciLogo3D alt={alt} width="clamp(150px, 18vw, 215px)" stacked shine={!settled} data-sweep="" />
       </div>
       <div className="mt-8 sm:mt-10 flex flex-col items-center gap-1.5">
         {LINES.map((l) => (

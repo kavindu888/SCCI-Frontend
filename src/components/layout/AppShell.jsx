@@ -722,7 +722,7 @@ export default function AppShell() {
               <Outlet />
             </div>
           </main>
-          <footer className="px-4 pb-3 text-center text-slate-500 dark:text-slate-400">
+          <footer data-print-hide className="px-4 pb-3 text-center text-slate-500 dark:text-slate-400">
             <PoweredBy />
           </footer>
         </div>

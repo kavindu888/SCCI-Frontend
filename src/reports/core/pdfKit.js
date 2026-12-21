@@ -2,7 +2,7 @@
 // numbered sections, key-value grids, KPI cards, zebra tables, vector charts, signature block and footer look the same.
 // Nothing here knows any chamber detail: the chamber name and contacts come from the Chamber settings and anything
 // that is not configured is simply left out.
-import { FONT_FAMILY, FONT_SEMI, loadCeybase, loadLogo, prepareImage, registerPdfFonts } from './assets';
+import { FONT_FAMILY, FONT_SEMI, loadLogo, prepareImage, registerPdfFonts } from './assets';
 import { getTheme, toneForStatus } from './theme';
 
 export const PAGE_W = 210;
@@ -75,7 +75,6 @@ export async function createPdfKit(cfg) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait', compress: true });
   await registerPdfFonts(doc);
   const logo = await loadLogo(cfg.mode);
-  const ceybase = await loadCeybase();
   doc.setProperties({ title: cfg.reportName, creator: 'SCCI Membership System', subject: cfg.reportName });
 
   const kit = {
@@ -730,16 +729,7 @@ export async function createPdfKit(cfg) {
       doc.setLineWidth(0.2);
       doc.line(MARGIN, PAGE_H - 13, PAGE_W - MARGIN, PAGE_H - 13);
       kit.text(`${short}  |  ${cfg.reportName}  |  Confidential`, MARGIN, PAGE_H - 8.6, { size: 7, color: 'muted' });
-      // Right side: page number in the middle, then "Powered by Ceybase IT (Pvt) Ltd" and, when it loaded, the logo (about 24px tall).
       kit.text(`Page ${p} of ${pages}`, PAGE_W / 2, PAGE_H - 8.6, { size: 7, color: 'muted', align: 'center' });
-      let rightEdge = PAGE_W - MARGIN;
-      if (ceybase) {
-        const h = 6.35;
-        const w = (h * ceybase.width) / ceybase.height;
-        doc.addImage(ceybase.dataUrl, 'PNG', rightEdge - w, PAGE_H - 11.6, w, h, undefined, 'FAST');
-        rightEdge -= w + 2;
-      }
-      kit.text('Powered by Ceybase IT (Pvt) Ltd', rightEdge, PAGE_H - 8.6, { size: 7, color: 'muted', align: 'right' });
     }
     return doc.output('arraybuffer');
   };

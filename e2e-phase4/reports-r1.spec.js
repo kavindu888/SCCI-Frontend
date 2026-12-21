@@ -79,6 +79,7 @@ test('R1-1: Dashboard report: only the ticked tabs, page per tab, API numbers, "
   for (const n of [a.kpis.chamberRoll, a.kpis.intakePipeline]) expect(text).toContain(String(n));
   pages.forEach((t, i) => expect(t, `footer on page ${i + 1}`).toContain(`Page ${i + 1} of ${pages.length}`));
   expect(text).toContain('Confidential');
+  expect(text).not.toMatch(/powered by|ceybase/i); // vendor mark belongs to the system screens only, never reports
   expect(text).toContain('|');
   expect(text).not.toContain('�');
   expect(text).not.toMatch(PLACEHOLDERS);
@@ -191,7 +192,7 @@ test('R1-6: Applications Excel: structure (Summary + Details), logo on every she
     expect(ws.getImages().length, `${ws.name}: logo`).toBeGreaterThanOrEqual(1);
     expect(ws.pageSetup.orientation).toBe('landscape');
     expect(ws.pageSetup.fitToWidth).toBe(1);
-    expect(ws.headerFooter.oddFooter).toBe('&LSCCI | Applications Report&CPage &P of &N&RPowered by Ceybase IT (Pvt) Ltd | Confidential');
+    expect(ws.headerFooter.oddFooter).toBe('&LSCCI | Applications Report&CPage &P of &N&RConfidential');
     expect(ws.views[0].showGridLines).toBe(false);
   }
   const d = wb.getWorksheet('Details');
