@@ -1,3 +1,4 @@
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -86,6 +87,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
       description="Enter the membership as recorded in the paper file. Past dates are allowed. No Committee, Board or fee bill."
     >
       <div className="space-y-5" data-testid="existing-membership-step">
+        <BlacklistCheck participantId={participant?.id} onCancel={onBack} />
         <div className="grid gap-4 sm:grid-cols-2">
           {field('existing-since', 'Member since (required)',
             <DatePicker id="existing-since" max={todayDateOnly()} value={value.memberSince} onChange={set('memberSince')} />,

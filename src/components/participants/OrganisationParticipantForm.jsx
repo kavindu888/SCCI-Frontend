@@ -1,3 +1,4 @@
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { useSectorOptions } from '@/hooks/useSectors';
 import { todayIso } from '@/lib/dates';
 import { useEffect, useState, useRef } from 'react';
@@ -148,6 +149,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
   return (
     <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
       {existingMember && <JoinedDateField value={joinedDate} onChange={setJoinedDate} error={joinedError} />}
+      <BlacklistCheck regNo={form.watch('identifier')} name={form.watch('registeredName')} onCancel={() => form.setValue('identifier', '')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           form={form}
@@ -251,6 +253,9 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
             value={mainContact.preferredCommunication} onChange={setContact('preferredCommunication')} />
         </div>
       </div>
+
+      <BlacklistCheck nic={mainContact.nic} onCancel={() => setMainContact((now) => ({ ...now, nic: '' }))} />
+      {directors.map((d, i) => <BlacklistCheck key={i} nic={d.nic} />)}
 
       {/* P4c-2: directors / owners table */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { History, Pencil, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormDialog } from '@/components/common/FormDialog';
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import DatePicker from '@/components/common/DatePicker';
 import { apiErrorMessage } from '@/api/client';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -236,6 +237,11 @@ function ServiceRecordForm({ record, account, close }) {
             </div>
           )}
         </>
+      )}
+
+      {!record && (
+        <BlacklistCheck participantId={kind === 'member' ? person?.id : ''} nic={kind === 'member' ? '' : recipient.nic} name={kind === 'member' ? '' : recipient.fullName}
+          onCancel={() => { setPerson(account ? { ...account, fixed: true } : null); setRecipient(emptyRecipient); }} />
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">

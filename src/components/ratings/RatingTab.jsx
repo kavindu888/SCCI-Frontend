@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Pencil } from 'lucide-react';
+import { Lock, Pencil, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormDialog } from '@/components/common/FormDialog';
@@ -11,6 +11,10 @@ import { Field, RowTools, inputClass } from '@/components/services/ServiceDialog
 import { apiErrorMessage } from '@/api/client';
 import { addRatingEntry, getRating, updateRatingEntry } from '@/api/stage3.api';
 import { isoToDisplay, todayIso } from '@/lib/dates';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { BLACKLISTED } from '@/lib/rating';
+import { PERMISSIONS } from '@/lib/permissions';
+import { BlacklistForm } from './Blacklist';
 import { RatingBadge, StarPicker } from './RatingStars';
 
 const th = 'px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500';
@@ -37,7 +41,28 @@ function useSaver(close) {
   return { error, busy, run };
 }
 
-function EntryForm({ participantId, rating, entry, close }) {
+/** The rating dialog. Blacklisting is a separate strict form; a blacklisted account opens straight into removal. */
+export function RatingDialogBody({ participantId, rating, entry, close }) {
+  const { can } = useCurrentUser();
+  const admin = can(PERMISSIONS.Admin.Settings);
+  const [blacklisting, setBlacklisting] = useState(false);
+  if (!entry && rating.colour === BLACKLISTED) {
+    if (admin) return <BlacklistForm participantId={participantId} mode="remove" blacklist={rating.blacklist} currentStar={rating.starColour} close={close} />;
+    return (
+      <div className="space-y-3" data-testid="blacklist-readonly">
+        <div role="alert" className="blacklist-box space-y-1 rounded-xl p-3 text-xs font-semibold">
+          <RatingBadge value={BLACKLISTED} />
+          <p>This person is blacklisted. Only a System Administrator can change it.</p>
+        </div>
+        <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={close}>Close</Button></div>
+      </div>
+    );
+  }
+  if (blacklisting) return <BlacklistForm participantId={participantId} mode="set" close={close} onBack={() => setBlacklisting(false)} />;
+  return <EntryForm participantId={participantId} rating={rating} entry={entry} close={close} onBlacklist={admin ? () => setBlacklisting(true) : null} />;
+}
+
+function EntryForm({ participantId, rating, entry, close, onBlacklist }) {
   const { error, busy, run } = useSaver(close);
   const [colour, setColour] = useState('');
   const [note, setNote] = useState(entry?.note ?? '');
@@ -62,7 +87,14 @@ function EntryForm({ participantId, rating, entry, close }) {
         <>
           <div className="space-y-1">
             <span aria-hidden="true" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Rating (leave as it is to only add a note)</span>
-            <StarPicker value={colour} onChange={setColour} current={rating.colour} />
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <StarPicker value={colour} onChange={setColour} current={rating.colour} />
+              {onBlacklist && (
+                <button type="button" onClick={onBlacklist} data-testid="blacklist-open" className="blacklist-pill mt-2 focus-visible:ring-2 focus-visible:ring-[#2563EB]">
+                  <Star aria-hidden="true" className="h-3 w-3 shrink-0" fill="currentColor" /> Blacklist this person
+                </button>
+              )}
+            </div>
           </div>
         </>
       )}
@@ -134,14 +166,19 @@ export default function RatingTab({ participant }) {
                   <tbody>
                     {data.log.map((e) => (
                       <tr key={e.id} data-testid="rating-log-row" className="border-b border-slate-100 dark:border-slate-800/70">
-                        <td className={`${td} whitespace-nowrap`}>{e.date ? isoToDisplay(e.date) : 'Date not recorded'}</td>
+                        <td className={`${td} whitespace-nowrap`}>
+                          {e.date ? isoToDisplay(e.date) : 'Date not recorded'}
+                          {e.locked && e.createdAt && <span className="block text-[11px] text-slate-500">{new Date(e.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>}
+                        </td>
                         <td className={td}>{e.adminUser}</td>
                         <td className={td}>{e.oldColour && <RatingBadge value={e.oldColour} />}</td>
                         <td className={td}>{e.newColour && <RatingBadge value={e.newColour} />}{e.incomplete && <span className="ml-1.5"><Chip tone="grey">Incomplete</Chip></span>}</td>
                         <td className={`${td} max-w-[18rem] break-words`}>{e.note}</td>
                         <td className={`${td} max-w-[12rem] break-words`}>{e.reason}</td>
                         <td className={`${td} whitespace-nowrap text-right`}>
-                          <RowTools base={`/ratings/entries/${e.id}`} label={`rating entry ${e.date ? isoToDisplay(e.date) : ''}`.trim()} canManage onEdit={() => setDialog({ entry: e })} />
+                          {e.locked
+                            ? <span data-testid="rating-log-locked" className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Lock className="h-3 w-3" aria-hidden="true" /> Permanent</span>
+                            : <RowTools base={`/ratings/entries/${e.id}`} label={`rating entry ${e.date ? isoToDisplay(e.date) : ''}`.trim()} canManage onEdit={() => setDialog({ entry: e })} />}
                         </td>
                       </tr>
                     ))}
@@ -152,9 +189,9 @@ export default function RatingTab({ participant }) {
           </>
         )}
         {dialog && data && (
-          <FormDialog open onOpenChange={() => setDialog(null)} title={dialog.entry ? 'Edit rating entry' : 'Change rating / add note'}
+          <FormDialog open onOpenChange={() => setDialog(null)} title={dialog.entry ? 'Edit rating entry' : data.colour === BLACKLISTED ? 'Blacklisted person' : 'Change rating / add note'}
             description="Nothing is mandatory except that there is a rating, a note or a future leader change to record.">
-            {(close) => <EntryForm participantId={participant.id} rating={data} entry={dialog.entry} close={close} />}
+            {(close) => <RatingDialogBody participantId={participant.id} rating={data} entry={dialog.entry} close={close} />}
           </FormDialog>
         )}
       </CardContent>

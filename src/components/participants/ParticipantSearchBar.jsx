@@ -74,6 +74,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
           <p className="font-bold text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-heading)' }}>
             {p.displayName}
           </p>
+          {p.ratingWarning === 'Blacklisted' && <RatingBadge value={p.ratingWarning} />}
           {(p.ratingWarning === 'Red' || p.ratingWarning === 'Orange') && (
             <span data-testid="list-rating-warning" data-colour={p.ratingWarning} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
               Rated <RatingBadge value={p.ratingWarning} />

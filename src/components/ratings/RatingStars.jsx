@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Star } from 'lucide-react';
-import { RATING_KEY, RATING_LEVELS, UNRATED, ratingAria, ratingOf, starsWord } from '@/lib/rating';
+import { BLACKLISTED, RATING_KEY, RATING_LEVELS, UNRATED, ratingAria, ratingOf, starsWord } from '@/lib/rating';
 import { cn } from '@/lib/utils';
 
 // The one place a member rating is drawn. Colour is never the only signal: the number of filled stars is always there,
@@ -32,6 +32,16 @@ export function RatingStars({ value, className, iconClass }) {
 
 /** Stars plus the label pill ("Good"); Unrated is a neutral grey pill with no stars. */
 export function RatingBadge({ value, label = true, className }) {
+  // Never colour alone: the white star and the word are always there.
+  if (value === BLACKLISTED) {
+    return (
+      <span role="img" aria-label={ratingAria(value)} title="Blacklisted person" data-testid="rating-badge" data-colour={BLACKLISTED} data-stars="0"
+        className={cn('blacklist-pill', className)}>
+        <Star aria-hidden="true" className="h-3 w-3 shrink-0" fill="currentColor" />
+        {BLACKLISTED}
+      </span>
+    );
+  }
   const level = ratingOf(value);
   if (!level) {
     return (
@@ -72,6 +82,12 @@ export function RatingFilter({ value, onChange, testId }) {
         <button type="button" aria-pressed={value.includes(UNRATED)} onClick={() => toggle(UNRATED)}
           className={cn(chip, value.includes(UNRATED) ? 'border-slate-500 bg-slate-500/10' : 'border-[color:var(--glass-border)]')}>
           {UNRATED}
+        </button>
+        <span aria-hidden="true" data-testid="rating-filter-divider" className="mx-0.5 w-px self-stretch bg-slate-300 dark:bg-slate-700" />
+        <button type="button" aria-pressed={value.includes(BLACKLISTED)} onClick={() => toggle(BLACKLISTED)} aria-label="Blacklisted person"
+          className={cn('blacklist-pill', value.includes(BLACKLISTED) && 'blacklist-chip-on')}>
+          <Star aria-hidden="true" className="h-3 w-3 shrink-0" fill="currentColor" />
+          {BLACKLISTED}
         </button>
       </div>
       <p className="text-[11px] text-slate-500 dark:text-slate-400">{RATING_KEY}</p>

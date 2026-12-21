@@ -1,3 +1,4 @@
+import { BlacklistPopupHost } from '@/components/ratings/Blacklist';
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -70,6 +71,7 @@ export default function App() {
         <BrowserRouter>
           <AuthBridge />
           <AppDialogHost />
+          <BlacklistPopupHost />
           <LoginHandoffVeil />
           <Toaster
             position="top-right"

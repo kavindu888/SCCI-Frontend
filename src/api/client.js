@@ -1,4 +1,5 @@
 import { announceBlacklist } from '@/lib/blacklistToast';
+import { handleBlacklistError } from '@/lib/blacklist';
 import axios from 'axios';
 import { getToken, logout } from '@/lib/auth';
 
@@ -44,7 +45,8 @@ client.interceptors.response.use(
     if (error.response?.status === 403 && error.response.data?.error?.name === 'PasswordChangeRequired') {
       onPasswordChangeRequired();
     }
-    return Promise.reject(error);
+    // A blacklisted person: the popup; an administrator's override repeats the request once.
+    return handleBlacklistError(error, client);
   },
 );
 

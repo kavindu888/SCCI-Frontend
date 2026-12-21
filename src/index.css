@@ -39,6 +39,12 @@
     --rating-empty-fill: #1A2640;
     --rating-empty-line: #475569;
     --rating-tint: 16%;
+    --blacklist-bg: #02060F;
+    --blacklist-fg: #F1F5F9;
+    --blacklist-line: #F87171;
+    --blacklist-red: #F87171;
+    --blacklist-box-bg: #3B0A0A;
+    --blacklist-box-fg: #FECACA;
 
     --background: 225 27% 8%;
     --foreground: 214 45% 96%;
@@ -81,6 +87,12 @@
     --rating-empty-fill: #F1F5F9;
     --rating-empty-line: #CBD5E1;
     --rating-tint: 12%;
+    --blacklist-bg: #111827;
+    --blacklist-fg: #FFFFFF;
+    --blacklist-line: #111827;
+    --blacklist-red: #DC2626;
+    --blacklist-box-bg: #FEF2F2;
+    --blacklist-box-fg: #991B1B;
 
     --background: 216 52% 96%;
     --foreground: 225 60% 15%;
@@ -129,6 +141,13 @@
 .rating-l4 { --rating: var(--rating-4); }
 .rating-l3 { --rating: var(--rating-3); }
 .rating-l2 { --rating: var(--rating-2); }
+/* Blacklisted (not a star level): black pill with a white star, red boxes, a red bar on its list row. */
+.blacklist-pill { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; border-radius: 9999px; border: 2px solid var(--blacklist-line); background: var(--blacklist-bg); color: var(--blacklist-fg); padding: 0.05rem 0.55rem; font-size: 11px; font-weight: 700; line-height: 1.35rem; vertical-align: middle; }
+.blacklist-chip-on { outline: 2px solid var(--blacklist-red); outline-offset: 1px; }
+.blacklist-box { border: 2px solid var(--blacklist-red); background: var(--blacklist-box-bg); color: var(--blacklist-box-fg); }
+.blacklist-row { background: color-mix(in srgb, var(--blacklist-red) 9%, transparent); }
+.blacklist-row > td:first-child { box-shadow: inset 4px 0 0 var(--blacklist-red); }
+@media (prefers-reduced-motion: reduce) { .blacklist-dialog { animation: none !important; transition: none !important; } }
 .rating-l1 { --rating: var(--rating-1); }
 @layer components {
   .rating-star { fill: var(--rating-empty-fill); stroke: var(--rating-empty-line); }

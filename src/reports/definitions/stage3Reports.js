@@ -13,8 +13,9 @@ export const ratingsReport = makeListReport({
   types: ['int', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'date'],
   empty: 'No member matches this selection.',
   fetchPage: (q, page, pageSize) => listRatings({ ...q, page, pageSize }),
-  rowsOf: (items, date) => items.map((r, i) => [
-    i + 1, ratingText(r.colour), r.number || '', r.name, r.nic || '', r.type, r.accountDeleted ? 'Deleted account' : r.isActive ? 'Active' : 'Deactivated',
+  rowsOf: (items, date, format) => items.map((r, i) => [
+    // Printed in black and white, so the PDF says it in capitals.
+    i + 1, format === 'pdf' && r.colour === 'Blacklisted' ? 'BLACKLISTED' : ratingText(r.colour), r.number || '', r.name, r.nic || '', r.type, r.accountDeleted ? 'Deleted account' : r.isActive ? 'Active' : 'Deactivated',
     r.futureLeader ? 'Yes' : 'No', date(r.updatedAt ? String(r.updatedAt).slice(0, 10) : ''),
   ]),
   notes: ({ query }) => sel([query.colour && `rating ${query.colour.split(',').map(ratingText).join(', ')}`, query.status && `status ${query.status}`, query.type && `type ${query.type}`,

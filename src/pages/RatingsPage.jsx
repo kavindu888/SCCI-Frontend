@@ -90,7 +90,7 @@ export default function RatingsPage() {
                 </thead>
                 <tbody>
                   {items.map((r) => (
-                    <tr key={r.participantId} data-testid="ratings-row" className="border-b border-slate-100 dark:border-slate-800/70">
+                    <tr key={r.participantId} data-testid="ratings-row" className={`border-b border-slate-100 dark:border-slate-800/70 ${r.colour === 'Blacklisted' ? 'blacklist-row' : ''}`}>
                       <td className={tdClass}>
                         <RatingBadge value={r.colour} />
                         {r.futureLeader && <span className="ml-1.5"><Chip tone="blue">Future leader</Chip></span>}

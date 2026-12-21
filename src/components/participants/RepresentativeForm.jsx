@@ -11,6 +11,7 @@ import { UserCheck, UserPlus, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Chip } from '@/components/common/Chip';
 import { BlacklistWarnings, useBlacklistCheck } from '@/components/ratings/RatingParts';
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 
 export function getParticipantSelfData(participant) {
   if (!participant) return null;
@@ -299,6 +300,7 @@ export default function RepresentativeForm({
             <TextField form={form} name="nic" label="National Identity Card (NIC)" placeholder="e.g. 198512345678" />
             <TextField form={form} name="email" maxLength={150} label="Email Address" type="email" placeholder="name@example.com" />
           </div>
+          <BlacklistCheck nic={form.watch('nic')} name={form.watch('name')} onCancel={() => form.setValue('nic', '')} />
           <BlacklistWarnings matches={nicMatches} />
 
           <div className="grid gap-4 sm:grid-cols-2">

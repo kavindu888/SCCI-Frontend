@@ -14,6 +14,11 @@ export const listDeletedRatings = () => data(client.get('/ratings/deleted-accoun
 // Blacklist check while a NIC / passport is typed. Never blocks; the answer is only a warning.
 export const checkBlacklist = (nic, exceptParticipantId) => data(client.get('/ratings/check', { params: clean({ nic, exceptParticipantId }) }));
 
+// The Blacklisted state: the block check, and setting / removing it (System Administrator only).
+export const checkBlacklisted = (params) => data(client.get('/ratings/blacklist/check', { params: clean(params) }));
+export const blacklistPerson = (pid, body) => data(client.post(`/ratings/${pid}/blacklist`, body));
+export const removeBlacklist = (pid, body) => data(client.post(`/ratings/${pid}/blacklist/remove`, body));
+
 // Chamber roles.
 export const listChamberRoles = (params) => data(client.get('/chamber-roles', { params: clean(params) }));
 export const listPersonRoles = (pid) => data(client.get(`/participants/${pid}/chamber-roles`));
