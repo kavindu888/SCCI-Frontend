@@ -41,7 +41,7 @@ test.describe('1. Member rating', () => {
     await expect(page.getByTestId('rating-empty')).toContainText('Unrated');
 
     await page.getByTestId('rating-add').click();
-    await page.getByLabel('New colour').selectOption('Red');
+    await page.getByRole('radio', { name: '1 star, Very poor' }).click();
     await page.getByLabel('Note', { exact: true }).fill('Late with three payments');
     await page.getByLabel('Future leader', { exact: true }).selectOption('yes');
     await page.getByRole('button', { name: 'Save rating' }).click();
@@ -63,20 +63,20 @@ test.describe('1. Member rating', () => {
 
     // a colour change with no note and no reason
     await page.getByTestId('rating-add').click();
-    await page.getByLabel('New colour').selectOption('Yellow');
+    await page.getByRole('radio', { name: '3 stars, Average' }).click();
     await page.getByRole('button', { name: 'Save rating' }).click();
-    await expect(page.getByTestId('rating-log-row').first()).toContainText('Yellow');
+    await expect(page.getByTestId('rating-log-row').first()).toContainText('Average');
     await expect(page.getByTestId('rating-log-row').first()).toContainText('Incomplete');
 
     // Ratings page
     await page.goto('/ratings');
     await page.getByLabel('Search ratings').fill(m.name);
     await expect(page.getByTestId('ratings-row')).toHaveCount(1);
-    await expect(page.getByTestId('ratings-row')).toContainText('Yellow');
-    await page.getByTestId('ratings-colour-filter').getByRole('button', { name: 'Red', exact: true }).click();
+    await expect(page.getByTestId('ratings-row')).toContainText('Average');
+    await page.getByTestId('ratings-rating-filter').getByRole('button', { name: '1 star, Very poor' }).click();
     await expect(page.getByTestId('ratings-empty')).toBeVisible();
-    await page.getByTestId('ratings-colour-filter').getByRole('button', { name: 'Red', exact: true }).click();
-    await page.getByTestId('ratings-colour-filter').getByRole('button', { name: 'Yellow', exact: true }).click();
+    await page.getByTestId('ratings-rating-filter').getByRole('button', { name: '1 star, Very poor' }).click();
+    await page.getByTestId('ratings-rating-filter').getByRole('button', { name: '3 stars, Average' }).click();
     await expect(page.getByTestId('ratings-row')).toHaveCount(1);
     await page.getByLabel('Future leader', { exact: true }).selectOption('no');
     await expect(page.getByTestId('ratings-empty')).toBeVisible();
@@ -105,7 +105,7 @@ test.describe('1. Member rating', () => {
     await openAs(page, token);
     await page.goto('/participants');
     await page.getByPlaceholder(/Search/i).first().fill(`Listed Red ${tag}`);
-    await expect(page.getByTestId('list-rating-warning')).toContainText('Red');
+    await expect(page.getByTestId('list-rating-warning').getByRole('img', { name: '1 out of 5 stars, Very poor' })).toBeVisible();
     await page.getByPlaceholder(/Search/i).first().fill(`Listed None ${tag}`);
     await expect(page.getByText(none.name).first()).toBeVisible();
     await expect(page.getByTestId('list-rating-warning')).toHaveCount(0);
@@ -127,7 +127,7 @@ test.describe('2. Blacklist warnings never block', () => {
     await page.goto('/intake/new');
     await page.getByLabel('NIC / Identification').fill(nic.long);
     const warning = page.getByTestId('blacklist-warning').first();
-    await expect(warning).toContainText('This NIC/passport matches a member rated Red');
+    await expect(warning).toContainText('This NIC/passport matches a member rated 1 star (Very poor)');
     await expect(warning).toContainText(red.name);
     await expect(warning).toContainText(red.number);
     await expect(warning.getByRole('link')).toHaveAttribute('href', `/participants/${red.id}`);
