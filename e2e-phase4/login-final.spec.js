@@ -44,10 +44,10 @@ test.describe('idle page, desktop', () => {
     await expect(page.locator('.border-t-2.border-l-2, .border-b-2.border-r-2')).toHaveCount(0);
     await expect(page.getByTestId('signin-ring')).toHaveCount(0);
 
-    // Short logo: the S mark + SCCI only.
+    // Stacked logo: the S mark above SCCI.
     const logo = card.locator('img').first();
     await expect(logo).toHaveAttribute('src', /scci-logo-stack\.png/);
-    expect(await logo.evaluate((i) => i.naturalWidth / i.naturalHeight)).toBeCloseTo(1231 / 568, 1);
+    expect(await logo.evaluate((i) => i.naturalWidth / i.naturalHeight)).toBeCloseTo(642 / 699, 1);
 
     // Background: the original MP4, poster, rate 0.75.
     const video = page.getByTestId('login-video-layer').locator('video');
