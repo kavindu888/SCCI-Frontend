@@ -64,7 +64,7 @@ function PopupBody({ request, done }) {
           {request.canOverride && !overriding
             ? <Button type="button" variant="outline" size="sm" onClick={() => setOverriding(true)}>Admin override…</Button>
             : <span />}
-          <AlertDialogCancel className="mt-0 h-9 border-0 bg-[#DC2626] px-6 text-xs font-bold text-white hover:bg-[#B91C1C] hover:text-white dark:bg-[#DC2626] dark:hover:bg-[#B91C1C]">Cancel this application</AlertDialogCancel>
+          <AlertDialogCancel variant="default" className="mt-0 h-9 bg-[#DC2626] px-6 text-xs font-bold text-white hover:bg-[#B91C1C] dark:bg-[#DC2626] dark:hover:bg-[#B91C1C]">Cancel this application</AlertDialogCancel>
         </div>
       </div>
     </AlertDialogContent>

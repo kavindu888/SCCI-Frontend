@@ -58,7 +58,7 @@ test.describe('1. Member rating', () => {
     await page.getByTestId('rating-add').click();
     await page.getByRole('radio', { name: '3 stars, Average' }).click();
     await page.getByRole('button', { name: 'Save rating' }).click();
-    await expect(page.getByTestId('rating-log-row').first()).toContainText('Average');
+    await expect(page.getByTestId('rating-log-row').first().getByRole('img', { name: '3 out of 5 stars, Average' })).toBeVisible();
     await expect(page.getByTestId('rating-log-row').first()).toContainText('Incomplete');
 
     // Ratings page

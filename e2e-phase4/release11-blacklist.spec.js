@@ -134,6 +134,7 @@ test('an administrator overrides with a reason: registered once and written into
   await page.goto('/intake/new');
   await fillIntake(page, `${tag} Override`, newNic);
   await expect(popup(page)).toBeVisible();
+  await expect(popup(page).getByRole('button', { name: 'Cancel this application' })).toHaveCSS('background-color', 'rgb(220, 38, 38)');
   await shot(page, 'popup-admin-dark');
   await popup(page).getByRole('button', { name: 'Admin override…' }).click();
   const go = popup(page).getByRole('button', { name: 'Override once and continue' });

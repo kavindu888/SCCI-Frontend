@@ -1,6 +1,6 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
-import { apiClient, login, openAs, randomNic } from './helpers.js';
+import { apiClient, downloadReport, login, openAs, pdfPages, randomNic } from './helpers.js';
 
 // Release 1.1: the rating history in the Rating section of a member. Screenshots go to E2E_SHOTS_DIR.
 
@@ -55,7 +55,7 @@ test('a correction is labelled, the filters narrow the history and the export fo
   await page.getByTestId('rating-add').click();
   await page.getByRole('radio', { name: '4 stars, Good' }).click();
   await page.getByLabel('This is a correction of a mistake').check();
-  await page.getByLabel('Reason (optional)').fill('Entered the wrong level');
+  await page.getByLabel('Reason', { exact: true }).fill('Entered the wrong level');
   await page.getByRole('button', { name: 'Save rating' }).click();
 
   const top = rows(page).first();
@@ -83,12 +83,14 @@ test('a correction is labelled, the filters narrow the history and the export fo
   await expect(page.getByTestId('history-empty')).toHaveText('No history for this filter');
 
   await chip(page, 'Blacklist').click();
-  await page.getByRole('button', { name: 'Export Excel / PDF' }).click();
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: /Excel/ }).last().click();
-  const file = await download;
-  expect(file.suggestedFilename()).toMatch(/Rating_History.*\.xlsx$/);
-  expect((await readFile(await file.path())).length).toBeGreaterThan(1000);
+  const xlsx = await downloadReport(page, 'report-button', { format: 'xlsx' });
+  expect(xlsx.name).toMatch(/Rating_History.*\.xlsx$/);
+  const pdf = await downloadReport(page, 'report-button', { format: 'pdf' });
+  const text = (await pdfPages(pdf.bytes)).join(' ');
+  for (const word of [`${tag} Person`, 'BLACKLISTED', 'Cheque fraud']) expect(text).toContain(word);
+  // Only the filtered rows, and no vendor mark on a report.
+  expect(text).not.toContain('Entered the wrong level');
+  expect(text).not.toContain('Ceybase');
   expect(errors).toEqual([]);
 });
 

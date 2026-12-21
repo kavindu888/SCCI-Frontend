@@ -86,8 +86,8 @@ export default function RatingHistory({ participantId, name, incomplete }) {
             </button>
           ))}
         </div>
-        <div className="w-36"><DatePicker aria-label="From" value={filters.from} max={filters.to || todayIso()} onChange={(e) => set({ from: e.target.value })} /></div>
-        <div className="w-36"><DatePicker aria-label="To" value={filters.to} max={todayIso()} onChange={(e) => set({ to: e.target.value })} /></div>
+        <div className="w-36"><span aria-hidden="true" className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">From</span><DatePicker aria-label="From" value={filters.from} max={filters.to || todayIso()} onChange={(e) => set({ from: e.target.value })} /></div>
+        <div className="w-36"><span aria-hidden="true" className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">To</span><DatePicker aria-label="To" value={filters.to} max={todayIso()} onChange={(e) => set({ to: e.target.value })} /></div>
         <div className="ml-auto">
           <ReportButton report={ratingHistoryReport} pageData={{ query: { participantId, ...filters }, name }} label="Export Excel / PDF" disabled={!data?.total} />
         </div>
