@@ -28,18 +28,18 @@ export function makeListReport(cfg) {
       const notes = [cfg.notes(pageData), `${num(data.items.length)} listed`];
       if (format === 'xlsx') {
         const { createXlsxKit } = await import('./core/xlsxKit');
-        const kit = await createXlsxKit({ reportName: cfg.title, mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy });
+        const kit = await createXlsxKit({ reportName: cfg.title, mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy, vendorMark: cfg.vendorMark });
         const s = kit.sheet({ name: cfg.title.slice(0, 31), widths: cfg.widths, kicker: cfg.kicker, title: cfg.title, meta: notes });
         if (!data.items.length) s.none(cfg.empty);
-        else s.table({ head: cfg.head, rows: cfg.rowsOf(data.items, (d) => d || ''), types: cfg.types, filter: true, freeze: true });
+        else s.table({ head: cfg.head, rows: cfg.rowsOf(data.items, (d) => d || '', format), types: cfg.types, filter: true, freeze: true });
         return kit.finish();
       }
-      const kit = await createPdfKit({ reportName: cfg.title, mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy, orientation: 'landscape' });
+      const kit = await createPdfKit({ reportName: cfg.title, mode: options.mode, chamber: ctx.chamber, generatedBy: ctx.generatedBy, orientation: 'landscape', vendorMark: cfg.vendorMark });
       kit.letterhead();
       kit.titleBlock({ kicker: cfg.kicker, title: cfg.title, metaLines: standardMeta({ generatedAt: kit.generatedAt, generatedBy: ctx.generatedBy, extra: notes }) });
       kit.section(1, cfg.title);
       if (!data.items.length) kit.none(cfg.empty);
-      else kit.table({ head: cfg.head, body: cfg.rowsOf(data.items, (d) => (d ? isoToDisplay(d) : '')), widths: cfg.pdfWidths, fontSize: cfg.fontSize ?? 7 });
+      else kit.table({ head: cfg.head, body: cfg.rowsOf(data.items, (d) => (d ? isoToDisplay(d) : ''), format), widths: cfg.pdfWidths, fontSize: cfg.fontSize ?? 7 });
       if (options.includeSignature) {
         await kit.signatureBlock({ signatories: ctx.signatories, signatureMode: options.signatureMode, sealMode: options.sealMode, sealImage: ctx.sealImage });
       }

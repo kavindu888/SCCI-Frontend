@@ -6,6 +6,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import DocumentPreviewModal from '@/components/common/DocumentPreviewModal';
 import { useZodForm } from '@/hooks/useZodForm';
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { useRegisterBusinessProfile } from '@/hooks/useParticipants';
 import ScaleBadge from '@/components/common/ScaleBadge';
 import { useCalculatedScale } from '@/hooks/useCalculatedScale';
@@ -185,6 +186,9 @@ export default function BusinessProfileForm({ participantId, initialValues = nul
             placeholder="e.g. PV 123456, W/Rat/2021"
             required={!isFuture}
           />
+          <div className="sm:col-span-2 empty:hidden">
+            <BlacklistCheck regNo={form.watch('businessRegistrationNo')} participantId={participantId} onCancel={() => form.setValue('businessRegistrationNo', '')} />
+          </div>
           <TextField form={form} name="registrationDate" label="Registration date" type="date" min="1900-01-01" max={today} />
           <TextField form={form} name="establishmentDate" label="Establishment / Commencement date" type="date" min="1900-01-01" max={today} />
           <TextField form={form} name="websiteUrl" maxLength={250} label="Website URL" placeholder="https://example.com" />

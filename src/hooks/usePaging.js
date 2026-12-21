@@ -6,9 +6,9 @@ import { clampPage, PAGE_SIZES } from '@/lib/pagination';
  * is not known yet. When the list shrinks (a decision, a deleted record, a refresh) the page moves back to the last
  * one that exists, so an empty page is never shown.
  */
-export function usePaging(total, sizes = PAGE_SIZES) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setSize] = useState(sizes[0]);
+export function usePaging(total, sizes = PAGE_SIZES, initial) {
+  const [page, setPage] = useState(initial?.page ?? 1);
+  const [pageSize, setSize] = useState(initial?.pageSize ?? sizes[0]);
   const current = total === undefined ? page : clampPage(page, total, pageSize);
   if (current !== page) setPage(current);
 

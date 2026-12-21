@@ -9,6 +9,7 @@ import { Chip } from '@/components/common/Chip';
 import { Field, RowTools, inputClass } from '@/components/services/ServiceDialogs';
 import { apiErrorMessage } from '@/api/client';
 import { listPersonRoles, saveChamberRole } from '@/api/stage3.api';
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { isoToDisplay } from '@/lib/dates';
 import { RoleFields, emptyRole, roleBody, roleFromRow } from './RoleParts';
 
@@ -46,6 +47,7 @@ function RoleForm({ participantId, role, close }) {
   };
   return (
     <form onSubmit={submit} className="space-y-3" noValidate data-testid="role-form">
+      {!role && <BlacklistCheck participantId={participantId} onCancel={close} />}
       <RoleFields value={value} onChange={setValue} idPrefix="tab-role" />
       {role && (
         <Field label="Reason for the change (optional)">

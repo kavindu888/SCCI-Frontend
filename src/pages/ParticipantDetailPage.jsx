@@ -37,6 +37,7 @@ import LifeMembershipCard from '@/components/fees/LifeMembershipCard';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
 import RatingTab from '@/components/ratings/RatingTab';
 import { RatingBanner } from '@/components/ratings/RatingParts';
+import { BlacklistBanner } from '@/components/ratings/Blacklist';
 import ChamberRolesTab from '@/components/roles/ChamberRolesTab';
 import { getRating } from '@/api/stage3.api';
 import { MemberContributionsTab, MemberOtherIncomeTab, MemberServicesTab } from '@/components/services/MemberServiceTabs';
@@ -794,7 +795,7 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
-      {canRate && rating && <div className="mb-4 empty:hidden"><RatingBanner colour={rating.colour} /></div>}
+      {canRate && rating && <div className="mb-4 empty:hidden"><BlacklistBanner blacklist={rating.blacklist} /><RatingBanner colour={rating.colour} /></div>}
 
       <div className="mb-6 space-y-4 empty:hidden">
         <MissingDetailsCard

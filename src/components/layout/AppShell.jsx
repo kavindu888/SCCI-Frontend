@@ -3,40 +3,30 @@ import PoweredByCeybase from '@/components/common/PoweredByCeybase';
 import { useEffect, useState } from 'react';
 import { useChamber } from '@/hooks/useChamber';
 import { chamberName, chamberShortName } from '@/lib/chamber';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Award,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
-  FolderKanban,
-  Handshake,
-  Landmark,
-  Star,
-  LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   Search,
-  Settings,
-  ChartColumn,
   Shield,
   Sun,
   User,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useParticipantList } from '@/hooks/useParticipants';
 import { useTheme } from '@/hooks/useTheme';
 import { logout, setStoredAvatar, getToken } from '@/lib/auth';
 import { getCurrentUser } from '@/api/auth.api';
-import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import Breadcrumbs from './Breadcrumbs';
 import { TrailProvider } from './BreadcrumbTrail';
 import CommandPalette from './CommandPalette';
+import SidebarNav from './SidebarNav';
 import { chipTone } from '@/components/common/Chip';
 
 // ─── Professional Corporate Role & Avatar Configuration ─────────────────────
@@ -115,20 +105,6 @@ function useShellCanvas() {
   }, [theme]);
 }
 
-// ─── Nav items with explicit icons & names ────────────────────────────────────
-const TOP_NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/intake/new', label: 'New Intake', icon: UserPlus, permission: PERMISSIONS.Participant.Register },
-];
-
-const BOTTOM_NAV_ITEMS = [
-  { to: '/services', label: 'Services', icon: Handshake, permission: PERMISSIONS.Participant.View },
-  { to: '/chamber-roles', label: 'Chamber Roles', icon: Landmark, permission: PERMISSIONS.ChamberRole.View },
-  { to: '/ratings', label: 'Ratings', icon: Star, permission: PERMISSIONS.Rating.Manage },
-  { to: '/scale-businesses', label: 'Businesses by scale', icon: ChartColumn, permission: PERMISSIONS.Admin.Settings },
-  { to: '/admin/settings', label: 'Admin Settings', icon: Settings, permission: PERMISSIONS.Admin.Settings },
-];
-
 // ─── Sidebar Logo (P7a-2) ──────────────────────────────────────────────────────
 // Expanded: the wide logo; collapsed: the square S icon; picked by theme. Dark: inside a gradient-border box.
 // Light: the coloured logo with no box, tightly cropped and centred.
@@ -152,193 +128,10 @@ function SCCILogo({ isCollapsed }) {
   );
 }
 
-const navBase =
-  'group relative flex items-center rounded-lg text-sm transition-all duration-200 select-none outline-none cursor-pointer';
-const navIdle =
-  'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.05]';
-const navActive =
-  'text-[#1B3E9C] dark:text-white bg-[#2563EB]/[0.09] dark:bg-[#2563EB]/[0.22] font-semibold';
-
-// Blue edge bar on the left of the active item (as on the design boards)
-const navEdge =
-  "before:content-[''] before:absolute before:-left-0 before:top-0 before:bottom-0 before:w-[3px] before:rounded-r before:bg-[#2563EB]";
-
 function CollapsedTooltip({ children }) {
   return (
     <div className="absolute left-full ml-3.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold whitespace-nowrap shadow-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700/60">
       {children}
-    </div>
-  );
-}
-
-function NavIcon({ icon: Icon, active }) {
-  return (
-    <span
-      className={cn(
-        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors',
-        active
-          ? 'bg-[#2563EB] text-white'
-          : 'text-slate-500 dark:text-slate-400 group-hover:text-[#2563EB] dark:group-hover:text-white'
-      )}
-    >
-      <Icon className="h-[18px] w-[18px]" />
-    </span>
-  );
-}
-
-// ─── Vertical Nav Link ─────────────────────────────────────────────────────────
-function SideNavItem({ to, label, icon, end, onClick, isCollapsed }) {
-  const location = useLocation();
-  const currentFull = location.pathname + location.search;
-  const isSelected = to.includes('?')
-    ? currentFull === to
-    : location.pathname === to && !location.search.includes('status=inactive');
-
-  if (isCollapsed) {
-    return (
-      <div className="flex justify-center py-0.5">
-        <NavLink
-          to={to}
-          end={end}
-          onClick={onClick}
-          aria-label={label}
-          className={cn(navBase, 'h-11 w-11 justify-center', isSelected ? navActive : navIdle)}
-        >
-          <NavIcon icon={icon} active={isSelected} />
-          <CollapsedTooltip>{label}</CollapsedTooltip>
-        </NavLink>
-      </div>
-    );
-  }
-
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      onClick={onClick}
-      aria-label={label}
-      className={cn(navBase, 'gap-3 mr-3 pl-3 pr-2 py-1.5 font-medium', isSelected ? cn(navActive, navEdge) : navIdle)}
-    >
-      <NavIcon icon={icon} active={isSelected} />
-      <span className="relative z-10 truncate">{label}</span>
-    </NavLink>
-  );
-}
-
-function CountBadge({ value, selected }) {
-  return (
-    <span
-      data-testid="nav-count"
-      className={cn(
-        'ml-auto min-w-[1.75rem] rounded-full px-2 py-0.5 text-center text-[11px] font-bold tabular-nums',
-        selected
-          ? 'bg-[#1B3E9C] text-white dark:bg-[#2563EB]'
-          : 'bg-slate-900/[0.07] text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
-      )}
-    >
-      {value ?? '–'}
-    </span>
-  );
-}
-
-// ─── Applications with sub-links Active Accounts [count] / Deactivated Accounts [count] ──────────────────────
-// The counts come from the same participants list call the Applications pages use (page size 1, total only).
-function ApplicationsNavDropdown({ isCollapsed, onClose }) {
-  const location = useLocation();
-  const currentPath = location.pathname;
-  const currentSearch = location.search;
-
-  const isParticipantsRoute = currentPath === '/participants' || currentPath.startsWith('/participants/');
-  const isApplicationsRoute = currentPath.startsWith('/applications');
-  const isDeactivated = isParticipantsRoute && currentSearch.includes('status=inactive');
-  const isActiveAccounts = isParticipantsRoute && !currentSearch.includes('status=inactive');
-  const isAnyChildActive = isParticipantsRoute || isApplicationsRoute;
-
-  const activeCount = useParticipantList({ page: 1, pageSize: 1, status: 'active' }).data?.total;
-  const inactiveCount = useParticipantList({ page: 1, pageSize: 1, status: 'inactive' }).data?.total;
-
-  const [isOpen, setIsOpen] = useState(true);
-  const [flyoutOpen, setFlyoutOpen] = useState(false);
-
-  useEffect(() => {
-    if (isAnyChildActive) setIsOpen(true);
-  }, [isAnyChildActive]);
-
-  const subLink = (to, label, selected, count, tone, extra = {}) => (
-    <NavLink
-      to={to}
-      {...extra}
-      onClick={() => {
-        setFlyoutOpen(false);
-        onClose?.();
-      }}
-      className={() =>
-        cn(
-          'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-all select-none',
-          selected
-            ? 'bg-white/70 dark:bg-white/[0.05] ring-1 ring-[#2563EB]/40 text-[#1B3E9C] dark:text-white font-semibold'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/[0.04]'
-        )
-      }
-    >
-      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', tone === 'green' ? 'bg-[#2F9E44]' : 'bg-slate-400 dark:bg-slate-500')} />
-      <span className="leading-tight">{label}</span>
-      <CountBadge value={count} selected={selected} />
-    </NavLink>
-  );
-
-  const links = (
-    <>
-      {subLink('/participants', 'Active Accounts', isActiveAccounts, activeCount, 'green', { end: true })}
-      {subLink('/participants?status=inactive', 'Deactivated Accounts', isDeactivated, inactiveCount, 'red')}
-    </>
-  );
-
-  if (isCollapsed) {
-    return (
-      <div
-        className="relative group flex justify-center py-0.5"
-        onMouseEnter={() => setFlyoutOpen(true)}
-        onMouseLeave={() => setFlyoutOpen(false)}
-      >
-        <button
-          type="button"
-          onClick={() => setFlyoutOpen((prev) => !prev)}
-          className={cn(navBase, 'h-11 w-11 justify-center', isAnyChildActive ? navActive : navIdle)}
-          aria-label="Applications"
-          title="Applications"
-        >
-          <NavIcon icon={FolderKanban} active={isAnyChildActive} />
-        </button>
-        {flyoutOpen && (
-          <div className="glass-strong absolute left-full top-0 ml-3 w-60 rounded-xl p-2 z-50 space-y-1 animate-in fade-in duration-150">
-            <div className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Applications</div>
-            {links}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="mr-3 space-y-1">
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(navBase, 'w-full gap-3 pl-3 pr-2 py-1.5 font-medium', isAnyChildActive && !isOpen ? cn(navActive, navEdge) : navIdle)}
-        aria-expanded={isOpen}
-      >
-        <NavIcon icon={FolderKanban} active={isAnyChildActive} />
-        <span className="relative z-10 truncate flex-1 text-left">Applications</span>
-        <ChevronDown
-          className={cn('h-4 w-4 text-slate-400 transition-transform duration-200', isOpen ? 'rotate-0' : '-rotate-90')}
-        />
-      </button>
-      {isOpen && (
-        <div className="ml-7 pl-3 border-l border-[#2563EB]/35 dark:border-[#2563EB]/40 space-y-1 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
-          {links}
-        </div>
-      )}
     </div>
   );
 }
@@ -421,9 +214,6 @@ function ProfileCard({ user, isCollapsed }) {
 function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleCollapse }) {
   const { user, can } = useCurrentUser();
 
-  const topNav = TOP_NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
-  const bottomNav = BOTTOM_NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
-
   return (
     <>
       {visible && (
@@ -492,21 +282,7 @@ function GlassSidebar({ visible, onClose, setPaletteOpen, isCollapsed, onToggleC
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden py-1 space-y-1" aria-label="Main">
-          {topNav.map(({ to, label, icon, end }) => (
-            <SideNavItem key={to} to={to} label={label} icon={icon} end={end} onClick={onClose} isCollapsed={isCollapsed} />
-          ))}
-          {can(PERMISSIONS.Participant.Search) && <ApplicationsNavDropdown isCollapsed={isCollapsed} onClose={onClose} />}
-        </nav>
-
-        {/* Admin Settings pinned at the bottom, above the profile card */}
-        {bottomNav.length > 0 && (
-          <nav className="pt-2 pb-1 space-y-1 border-t border-[color:var(--glass-border)]" aria-label="Settings">
-            {bottomNav.map(({ to, label, icon, end }) => (
-              <SideNavItem key={to} to={to} label={label} icon={icon} end={end} onClick={onClose} isCollapsed={isCollapsed} />
-            ))}
-          </nav>
-        )}
+        <SidebarNav can={can} isCollapsed={isCollapsed} onNavigate={onClose} />
 
         {user?.name && (
           <div className="border-t border-[color:var(--glass-border)]">

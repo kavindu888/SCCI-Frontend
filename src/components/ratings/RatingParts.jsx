@@ -4,17 +4,8 @@ import { TriangleAlert } from 'lucide-react';
 import { checkBlacklist } from '@/api/stage3.api';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { PERMISSIONS } from '@/lib/permissions';
-import { COLOUR_CLASS } from '@/lib/stage3';
+import { RatingBadge } from './RatingStars';
 import { cn } from '@/lib/utils';
-
-export function RatingBadge({ colour, className }) {
-  const c = colour || 'Unrated';
-  return (
-    <span data-testid="rating-badge" data-colour={c} className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold', COLOUR_CLASS[c] ?? COLOUR_CLASS.Unrated, className)}>
-      {c}
-    </span>
-  );
-}
 
 /** Warning boxes for blacklist matches ({ message, link, colour }). Red = red box, Orange = amber box. Never blocks anything. */
 export function BlacklistWarnings({ matches, className }) {
@@ -27,6 +18,7 @@ export function BlacklistWarnings({ matches, className }) {
             m.colour === 'Red' ? 'border-rose-600/60 bg-rose-600/10 text-rose-800 dark:text-rose-200' : 'border-amber-500/70 bg-amber-400/15 text-amber-900 dark:text-amber-200')}>
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 break-words">
+            <RatingBadge value={m.colour} className="mr-1.5" />
             {m.message}{' '}
             {m.link && <Link to={m.link} className="underline">Open the account</Link>}
           </span>
@@ -62,7 +54,8 @@ export function RatingBanner({ colour }) {
       className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold',
         red ? 'border-rose-600/70 bg-rose-600/15 text-rose-800 dark:text-rose-200' : 'border-amber-500/70 bg-amber-400/15 text-amber-900 dark:text-amber-200')}>
       <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {red ? 'This member is rated Red. Please review before any approval or payment.' : 'This member is rated Orange. Please review.'}
+      <RatingBadge value={colour} />
+      {red ? 'This member is rated 1 star (Very poor). Please review before any approval or payment.' : 'This member is rated 2 stars (Poor). Please review.'}
     </div>
   );
 }

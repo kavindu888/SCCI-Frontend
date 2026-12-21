@@ -22,6 +22,7 @@ import toast from 'react-hot-toast';
 import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 import { Chip } from '@/components/common/Chip';
 import { BlacklistWarnings, useBlacklistCheck } from '@/components/ratings/RatingParts';
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { NomineeFields } from './NomineeFields';
 import { emptyNominee } from '@/lib/nominee';
 
@@ -228,6 +229,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="email" maxLength={200} label="Email address" type="email" />
         <GeoFormFields form={form} />
       </div>
+      <BlacklistCheck nic={form.watch('nic')} name={form.watch('displayName')} onCancel={() => form.reset()} />
       <BlacklistWarnings matches={nicMatches} />
 
       {/* ──────────────────────────────────────────────────────────────────────── */}

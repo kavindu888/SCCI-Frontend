@@ -66,6 +66,8 @@ test('P7a-2: sidebar (logo states, nav, counts, Admin Settings at the bottom, co
   await expect(main.getByRole('link', { name: 'Dashboard' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'New Intake' })).toBeVisible();
   await expect(main.getByRole('button', { name: 'Applications' })).toBeVisible();
+  // R1.1: the group is closed until the user opens it.
+  await main.getByRole('button', { name: 'Applications' }).click();
   const active = main.getByRole('link', { name: /^Active Accounts/ });
   const inactive = main.getByRole('link', { name: /^Deactivated Accounts/ });
   await expect(active.getByTestId('nav-count')).toHaveText(String(activeList.total));
