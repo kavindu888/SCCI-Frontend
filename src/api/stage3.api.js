@@ -6,9 +6,8 @@ const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v
 // Member rating (staff only: the API refuses everyone else).
 export const listRatings = (params) => data(client.get('/ratings', { params: clean(params) }));
 export const getRating = (pid) => data(client.get(`/ratings/${pid}`));
+export const getRatingHistory = (pid, params) => data(client.get(`/ratings/${pid}/history`, { params: clean(params) }));
 export const addRatingEntry = (pid, body) => data(client.post(`/ratings/${pid}/entries`, body));
-export const updateRatingEntry = (id, body) => data(client.put(`/ratings/entries/${id}`, body));
-export const removeRatingEntry = (id, reason) => data(client.post(`/ratings/entries/${id}/remove`, { reason }));
 export const ratingEntryHistory = (id) => data(client.get(`/ratings/entries/${id}/history`));
 export const listDeletedRatings = () => data(client.get('/ratings/deleted-accounts'));
 // Blacklist check while a NIC / passport is typed. Never blocks; the answer is only a warning.

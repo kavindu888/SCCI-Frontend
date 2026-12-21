@@ -149,6 +149,7 @@ export function StarPicker({ value, onChange, current }) {
         {selected ? (
           <>
             <span data-testid="star-picker-selected" className={`rating-l${selected} rating-pill`}>
+              <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full bg-current" />
               {selected} {starsWord(selected)} · {byStars(selected).name}
             </span>
             <button type="button" onClick={() => { setPreview(0); setFocus(0); onChange(''); }} className="font-semibold text-[#1B3E9C] hover:underline dark:text-sky-400">

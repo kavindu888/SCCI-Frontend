@@ -15,7 +15,7 @@ const user = { current: [] };
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ can: (p) => user.current.includes(p) }) }));
 vi.mock('@/api/stage3.api', () => ({
   blacklistPerson: vi.fn(() => Promise.resolve({})), removeBlacklist: vi.fn(() => Promise.resolve({})),
-  checkBlacklisted: vi.fn(() => Promise.resolve({ matches: [] })), addRatingEntry: vi.fn(), getRating: vi.fn(), updateRatingEntry: vi.fn(),
+  checkBlacklisted: vi.fn(() => Promise.resolve({ matches: [] })), addRatingEntry: vi.fn(), getRating: vi.fn(), getRatingHistory: vi.fn(),
 }));
 
 const ADMIN = [PERMISSIONS.Admin.Settings, PERMISSIONS.Rating.Manage];
@@ -78,7 +78,7 @@ describe('the strict dialog', () => {
     dialog('Blacklisted');
     expect(screen.getByRole('alert').textContent).toContain('You are removing a blacklist');
     const confirm = screen.getByRole('button', { name: 'Remove blacklist' });
-    await userEvent.type(screen.getByLabelText('Reason'), 'Added to the wrong person');
+    await userEvent.type(screen.getByLabelText('Reason for this correction'), 'Added to the wrong person');
     expect(confirm.disabled).toBe(true);
     await userEvent.type(screen.getByLabelText('Type REMOVE to confirm'), 'REMOVE');
     await userEvent.click(confirm);
@@ -114,7 +114,7 @@ describe('the popup', () => {
 
   it('names the person, the date and the reason; only Cancel for staff', async () => {
     const { popup, answer } = await show(false);
-    for (const text of ['BLACKLISTED PERSON — Registration and services are blocked', 'K. Perera', '901234567V', '01/12/2026',
+    for (const text of ['BLACKLISTED PERSON', 'Registration and services are blocked', 'K. Perera', '901234567V', '01/12/2026',
       'Fraud confirmed by the Board', 'This person cannot be registered or given any chamber service.']) expect(popup.textContent).toContain(text);
     expect(screen.queryByRole('button', { name: 'Admin override…' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel this application' }));

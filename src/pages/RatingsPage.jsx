@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,13 +20,21 @@ import { ratingsReport } from '@/reports/definitions/stage3Reports';
 
 const noFilters = { colour: [], status: 'active', type: '', futureLeader: '', search: '' };
 
+/** What this visit of the page showed, so that browser Back brings back the same list at the same place. */
+const read = (key) => {
+  try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+};
+
 /** Admin-only list of every member's rating. */
 export default function RatingsPage() {
-  const [filters, setFilters] = useState(noFilters);
+  const storeKey = `scci_ratings_${useLocation().key}`;
+  const [saved] = useState(() => read(storeKey));
+  const [filters, setFilters] = useState(saved?.filters ?? noFilters);
+  const scroll = useRef(saved?.scroll ?? 0);
   const search = useDebounce(filters.search.trim(), 300);
   const query = { colour: filters.colour.join(','), status: filters.status === 'all' ? '' : filters.status, type: filters.type, futureLeader: filters.futureLeader, search };
   const [total, setTotal] = useState(undefined);
-  const paging = usePaging(total, RATING_PAGE_SIZES);
+  const paging = usePaging(total, RATING_PAGE_SIZES, saved);
   const { data, isError, error } = useQuery({
     queryKey: ['ratings', query, paging.page, paging.pageSize],
     queryFn: () => listRatings({ ...query, page: paging.page, pageSize: paging.pageSize }),
@@ -36,6 +44,13 @@ export default function RatingsPage() {
   const { data: deleted } = useQuery({ queryKey: ['ratings', 'deleted'], queryFn: listDeletedRatings });
   const set = (patch) => { setFilters({ ...filters, ...patch }); paging.setPage(1); };
   const items = data?.items ?? [];
+  const remember = () => sessionStorage.setItem(storeKey, JSON.stringify({ filters, page: paging.page, pageSize: paging.pageSize, scroll: window.scrollY }));
+  const loaded = Boolean(data);
+  useEffect(() => {
+    if (!loaded || !scroll.current) return;
+    window.scrollTo(0, scroll.current);
+    scroll.current = 0;
+  }, [loaded]);
 
   return (
     <div className="space-y-4" data-testid="ratings-page">
@@ -96,7 +111,7 @@ export default function RatingsPage() {
                         {r.futureLeader && <span className="ml-1.5"><Chip tone="blue">Future leader</Chip></span>}
                       </td>
                       <td className={tdClass}>{r.number}</td>
-                      <td className={tdClass}><Link className={linkClass} to={`/participants/${r.participantId}?tab=rating`}>{r.name}</Link>{r.nic && <span className="block text-[11px] text-slate-500">{r.nic}</span>}</td>
+                      <td className={tdClass}><Link className={linkClass} to={`/participants/${r.participantId}?tab=rating`} onClick={remember} onAuxClick={remember}>{r.name}</Link>{r.nic && <span className="block text-[11px] text-slate-500">{r.nic}</span>}</td>
                       <td className={tdClass}>{r.type}</td>
                       <td className={tdClass}>{r.isActive ? 'Active' : 'Deactivated'}</td>
                       <td className={`${tdClass} whitespace-nowrap`}>{r.updatedAt ? isoToDisplay(String(r.updatedAt).slice(0, 10)) : ''}</td>

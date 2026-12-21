@@ -75,7 +75,7 @@ export async function createPdfKit(cfg) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: landscape ? 'landscape' : 'portrait', compress: true });
   await registerPdfFonts(doc);
   const logo = await loadLogo(cfg.mode);
-  const ceybase = await loadCeybase();
+  const ceybase = cfg.vendorMark === false ? null : await loadCeybase();
   doc.setProperties({ title: cfg.reportName, creator: 'SCCI Membership System', subject: cfg.reportName });
 
   const kit = {
@@ -739,7 +739,7 @@ export async function createPdfKit(cfg) {
         doc.addImage(ceybase.dataUrl, 'PNG', rightEdge - w, PAGE_H - 11.6, w, h, undefined, 'FAST');
         rightEdge -= w + 2;
       }
-      kit.text('Powered by Ceybase IT (Pvt) Ltd', rightEdge, PAGE_H - 8.6, { size: 7, color: 'muted', align: 'right' });
+      if (cfg.vendorMark !== false) kit.text('Powered by Ceybase IT (Pvt) Ltd', rightEdge, PAGE_H - 8.6, { size: 7, color: 'muted', align: 'right' });
     }
     return doc.output('arraybuffer');
   };

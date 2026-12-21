@@ -32,7 +32,7 @@ const member = async (name, nic = randomNic()) => {
 };
 
 test.describe('1. Member rating', () => {
-  test('an admin rates a member, the banner and list badge show, entries are edited without a reason, the Ratings page filters and exports', async ({ page }) => {
+  test('an admin rates a member, the banner and list badge show, history lines are permanent, the Ratings page filters and exports', async ({ page }) => {
     const tag = stamp();
     const m = await member(`Rated Person ${tag}`);
     const errors = await openAs(page, token);
@@ -51,15 +51,8 @@ test.describe('1. Member rating', () => {
     await expect(row).toContainText('Unrated');
     await expect(page.getByTestId('rating-tab')).toContainText('Future leader');
 
-    // edit with no reason (optional), and the history keeps both
-    await row.getByRole('button', { name: /^Edit rating entry/ }).click();
-    await page.getByLabel('Note', { exact: true }).fill('Late with four payments');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    const edited = page.getByTestId('rating-log-row').filter({ hasText: 'four payments' });
-    await expect(edited).toHaveCount(1);
-    await edited.getByRole('button', { name: /^History of/ }).click();
-    await expect(page.getByTestId('service-history')).toContainText('Edited');
-    await page.keyboard.press('Escape');
+    // history lines are permanent: nothing to edit or remove them with
+    await expect(row.getByRole('button')).toHaveCount(0);
 
     // a colour change with no note and no reason
     await page.getByTestId('rating-add').click();

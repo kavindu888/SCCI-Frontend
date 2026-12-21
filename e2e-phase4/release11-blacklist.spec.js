@@ -87,7 +87,7 @@ test('an administrator blacklists a person in the rating dialog; staff have no b
 
   await expect(page.getByTestId('blacklist-banner')).toContainText(`Blacklisted — ${WHY} (since `);
   const row = page.getByTestId('rating-log-row').first();
-  await expect(row.getByTestId('rating-log-locked')).toBeVisible();
+  await expect(row).toContainText('Blacklisted');
   await expect(row.getByRole('img', { name: 'Blacklisted person' })).toBeVisible();
   await expect(row.getByRole('button')).toHaveCount(0);
   const pill = row.getByRole('img', { name: 'Blacklisted person' });
@@ -105,7 +105,7 @@ test('New Intake with that NIC shows the popup and blocks; staff have no overrid
   await fillIntake(page, `${tag} Again`, newNic);
   await expect(popup(page)).toBeVisible();
   await expect(popup(page)).toHaveAttribute('role', 'alertdialog');
-  for (const text of ['BLACKLISTED PERSON — Registration and services are blocked', `${tag} Person`, oldNic, WHY, 'This person cannot be registered or given any chamber service.']) {
+  for (const text of ['BLACKLISTED PERSON', 'Registration and services are blocked', `${tag} Person`, oldNic, WHY, 'This person cannot be registered or given any chamber service.']) {
     await expect(popup(page)).toContainText(text);
   }
   await expect(popup(page).getByRole('button', { name: 'Admin override…' })).toHaveCount(0);
@@ -192,10 +192,10 @@ test('an administrator removes a blacklist added by mistake, and intake works ag
   const form = page.getByTestId('blacklist-form');
   await expect(form).toContainText('You are removing a blacklist');
   const confirm = page.getByTestId('blacklist-confirm');
-  await form.getByLabel('Reason').fill('Added to the wrong person by mistake');
+  await form.getByLabel('Reason for this correction').fill('Added to the wrong person by mistake');
   await expect(confirm).toBeDisabled();
   await form.getByLabel('Type REMOVE to confirm').fill('REMOVE');
-  await expect(confirm).toHaveCSS('background-color', 'rgb(245, 158, 11)');
+  await expect(confirm).toHaveCSS('background-color', 'rgb(180, 83, 9)');
   await shot(page, 'dialog-remove-dark');
   await confirm.click();
   await expect(page.getByTestId('blacklist-banner')).toHaveCount(0);
