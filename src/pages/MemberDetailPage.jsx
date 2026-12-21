@@ -6,6 +6,7 @@ import PaymentHistoryTable from '@/components/members/PaymentHistoryTable';
 import { useMember } from '@/hooks/useMembers';
 import { participantCrumb } from '@/lib/breadcrumbs';
 import { useTrailParent } from '@/components/layout/BreadcrumbTrail';
+import { AccountBlacklistBanner } from '@/components/ratings/Blacklist';
 
 export default function MemberDetailPage() {
   const { id } = useParams();
@@ -18,6 +19,7 @@ export default function MemberDetailPage() {
 
   return (
     <div className="space-y-6">
+      <AccountBlacklistBanner participantId={member.participantId} />
       <PageHeader
         title={member.participant?.displayName ?? member.membershipNo}
         description="Membership record"

@@ -12,6 +12,7 @@ import ApplicationNumberBadge from '@/components/applications/ApplicationNumberB
 import { participantCrumb } from '@/lib/breadcrumbs';
 import { useTrailParent } from '@/components/layout/BreadcrumbTrail';
 import { askConfirm } from '@/components/common/AppDialog';
+import { AccountBlacklistBanner } from '@/components/ratings/Blacklist';
 
 export default function ApplicationDetailPage() {
   const { id } = useParams();
@@ -53,6 +54,7 @@ export default function ApplicationDetailPage() {
 
   return (
     <div>
+      <AccountBlacklistBanner participantId={application.participantId} />
       <PageHeader
         title={`${humanize(application.categoryApplied)} application`}
         description={

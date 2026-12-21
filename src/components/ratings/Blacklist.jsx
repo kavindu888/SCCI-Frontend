@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { OctagonX, TriangleAlert } from 'lucide-react';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { apiErrorMessage } from '@/api/client';
-import { blacklistPerson, checkBlacklisted, removeBlacklist } from '@/api/stage3.api';
+import { blacklistPerson, checkBlacklisted, getRating, removeBlacklist } from '@/api/stage3.api';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { isoToDisplay } from '@/lib/dates';
 import { PERMISSIONS } from '@/lib/permissions';
@@ -172,6 +172,13 @@ export function BlacklistBanner({ blacklist }) {
       <span className="min-w-0 break-words">Blacklisted — {blacklist.reason} (since {isoToDisplay(blacklist.since)})</span>
     </div>
   );
+}
+
+/** The same banner on a page that only knows the account (member and application pages). Staff only. */
+export function AccountBlacklistBanner({ participantId }) {
+  const { can } = useCurrentUser();
+  const { data } = useQuery({ queryKey: ['rating', participantId], queryFn: () => getRating(participantId), enabled: Boolean(participantId) && can(PERMISSIONS.Rating.Manage) });
+  return <BlacklistBanner blacklist={data?.blacklist} />;
 }
 
 /** The strict form of the rating dialog: blacklisting, or removing a blacklist. System Administrator only. */
