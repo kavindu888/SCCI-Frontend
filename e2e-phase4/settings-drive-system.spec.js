@@ -137,7 +137,7 @@ test('F expiry alert days and the alert switches drive the Dashboard fee cards',
   const unpaid = async () => (await cards()).unpaid.some((r) => r.memberId === m.id);
 
   // The setting is the window: this member (about a year left) is outside 30 days and inside 365.
-  const left = Math.round((Date.parse(m.data.validUntil.slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
+  const left = Math.round((Date.parse(m.data.validUntil.slice(0, 10)) - Date.parse(new Date().toLocaleDateString("sv-SE"))) / 86400000);
   for (const days of [30, 365, 30]) {
     await save('Lifecycle', { expiryAlertDays: days });
     expect(await ending()).toBe(left <= days);

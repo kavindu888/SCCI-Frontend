@@ -172,15 +172,13 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
     setJoinedError(problem ?? '');
     return !problem;
   };
-  // Release 1.1: the nominee. An application can be saved without it; the Eligibility checklist shows it as missing.
+  // Release 1.1: the nominee (optional, both modes). Nothing is blocked without it; the checklist shows a warning.
   const [nominee, setNominee] = useState(emptyNominee);
   const handleSubmit = (values) => {
     if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
-    if (!existingMember) {
-      for (const [key, value] of Object.entries(nominee)) if (value.trim()) payload[key] = value.trim();
-    }
+    for (const [key, value] of Object.entries(nominee)) if (value.trim()) payload[key] = value.trim();
     if (!hideRoles && selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
@@ -488,10 +486,8 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. facebook.com/yourpage" />
       </div>
 
-      {!existingMember && (
-        <NomineeFields idPrefix="register" value={nominee} onChange={setNominee} required
-          hint="Needed before the application can be marked Eligible without an override. You can save now and add it later." />
-      )}
+      <NomineeFields idPrefix="register" value={nominee} onChange={setNominee}
+        hint="Optional. You can save without it and add it later; until then it shows as a warning." />
 
       {/* P4c-3: categories, challenges, services, communication and committee interests */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">

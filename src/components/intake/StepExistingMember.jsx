@@ -13,9 +13,9 @@ import { useSaveExistingMember } from '@/hooks/useParticipants';
 import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { formatDate, todayDateOnly } from '@/lib/formatters';
 import DatePicker from '@/components/common/DatePicker';
-import { NomineeFields, RecordNoteFields } from '@/components/participants/NomineeFields';
+import { RecordNoteFields } from '@/components/participants/NomineeFields';
+import MemberProposerFields, { describeProposer } from '@/components/intake/MemberProposerFields';
 import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
-import { emptyNominee, nomineeError } from '@/lib/nominee';
 import { RoleFields, emptyRole, roleBody } from '@/components/roles/RoleParts';
 import { Plus, Trash2 } from 'lucide-react';
 
@@ -23,7 +23,7 @@ import { Plus, Trash2 } from 'lucide-react';
 // member: no Committee, no Board, no fee invoice. The member number SCCI-M-YYYY-NNNN (year = member since) is
 // generated at save; the paper number is kept only as "Old number".
 
-export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '', ...emptyNominee(), additionalDetails: '', numberHistory: '', chamberRoles: [] };
+export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '', proposer: null, additionalDetails: '', numberHistory: '', chamberRoles: [] };
 
 /** Null when the details can be saved, else the message. */
 export function existingDetailsError(d, participant) {
@@ -32,7 +32,7 @@ export function existingDetailsError(d, participant) {
   if (!d.category) return 'Choose the membership category.';
   // Valid until may stay empty when the old file does not show it: the member is saved as "Unknown / To verify".
   if (d.validUntil && d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
-  if (participant?.type === 'Individual') return nomineeError(d, true);
+  // The nominee (Step 1) and the proposer (this step) are optional: a missing one is a warning, never a block.
   return null;
 }
 
@@ -111,7 +111,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
           {field('existing-paper', 'Paper file reference (optional)',
             <Input id="existing-paper" autoCase={false} value={value.paperFileReference} onChange={set('paperFileReference')} placeholder="e.g. Cabinet 3 / File 12" />)}
         </div>
-        {participant?.type === 'Individual' && <NomineeFields idPrefix="existing" value={value} onChange={(v) => { setError(''); onChange(v); }} required />}
+        <MemberProposerFields idPrefix="existing-proposer" value={value.proposer} onChange={(proposer) => onChange({ ...value, proposer })} />
         <RecordNoteFields idPrefix="existing" value={value} onChange={onChange} />
         <ExistingRoles value={value.chamberRoles ?? []} onChange={(chamberRoles) => onChange({ ...value, chamberRoles })} />
         <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-documents" onToggle={(e) => setDocumentsOpen(e.currentTarget.open)}>
@@ -203,9 +203,7 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
     ['Valid until', formatDate(details.validUntil)],
     ['Old paper member number', details.oldMembershipNo || '—'],
     ['Paper file reference', details.paperFileReference || '—'],
-    ...(participant.type === 'Individual'
-      ? [['Nominee', [details.nomineeName, details.nomineeRelationship, details.nomineeContact, details.nomineeNic, details.nomineeAddress].filter(Boolean).join(', ') || '—']]
-      : []),
+    ['Proposer', describeProposer(details.proposer)],
     ['Additional details', details.additionalDetails || '—'],
     ['Membership number history (record only)', details.numberHistory || '—'],
   ];

@@ -38,7 +38,6 @@ async function membershipStep(page, { since, category, validUntil, oldNo, paper 
   await page.getByLabel('Valid until (optional)').fill(validUntil);
   if (oldNo) await page.getByLabel('Old paper member number (optional)').fill(oldNo);
   if (paper) await page.getByLabel('Paper file reference (optional)').fill(paper);
-  if (category === 'Individual') await fillNominee(page);
   await page.getByRole('button', { name: 'Continue to Save' }).click();
   await expect(page.getByText('Step 5 of 5')).toBeVisible();
 }

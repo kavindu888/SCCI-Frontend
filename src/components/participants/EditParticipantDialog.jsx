@@ -348,7 +348,7 @@ export default function EditParticipantDialog({ participant }) {
             )}
           </div>
 
-          {ind && <NomineeFields idPrefix="edit" value={nominee} onChange={(v) => { setValidationError(''); setNominee(v); }} required />}
+          {ind && <NomineeFields idPrefix="edit" value={nominee} onChange={(v) => { setValidationError(''); setNominee(v); }} />}
           {member && <RecordNoteFields idPrefix="edit" value={notes} onChange={setNotes} />}
 
           {/* P4c-3: categories, markets, interests and communication */}

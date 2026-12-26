@@ -14,6 +14,7 @@ import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { formatDateTime, todayDateOnly } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import DatePicker from '@/components/common/DatePicker';
+import MemberProposerFields, { describeProposer, proposerOf } from '@/components/intake/MemberProposerFields';
 
 // P6b: existing (paper-file) members on the participant page and in the Applications list.
 
@@ -49,6 +50,7 @@ export function ExistingMemberDetails({ participant, member }) {
     paperFileReference: member.paperFileReference ?? '',
   };
   const [form, setForm] = useState(initial);
+  const [proposer, setProposer] = useState(() => proposerOf(member));
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const edit = useEditExistingMember(participant.id, { onSuccess: () => setEditing(false) });
@@ -61,7 +63,8 @@ export function ExistingMemberDetails({ participant, member }) {
     if (form.validUntil && form.validUntil < form.memberSince) return setError('Valid until cannot be before member since.');
     if (sensitiveChanged && !reason.trim()) return setError('A reason is required to change member since, valid until, old number or category.');
     setError('');
-    edit.mutate({ ...form, reason: reason.trim() || null });
+    const proposerChanged = JSON.stringify(proposer) !== JSON.stringify(proposerOf(member));
+    edit.mutate({ ...form, reason: reason.trim() || null, ...(proposerChanged ? { proposer: proposer ?? {} } : {}) });
   };
 
   return (
@@ -72,7 +75,7 @@ export function ExistingMemberDetails({ participant, member }) {
           <span className="text-xs text-slate-600 dark:text-slate-400">Entered from a paper file. No Committee or Board in the system.</span>
         </div>
         {isAdmin() && !editing && (
-          <Button type="button" size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => { setForm(initial); setReason(''); setEditing(true); }}>
+          <Button type="button" size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => { setForm(initial); setProposer(proposerOf(member)); setReason(''); setEditing(true); }}>
             <Pencil className="h-3 w-3" /> Edit membership details
           </Button>
         )}
@@ -80,6 +83,7 @@ export function ExistingMemberDetails({ participant, member }) {
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div><dt className="text-xs text-slate-500">Old number</dt><dd className="font-semibold" data-testid="old-member-no">{member.oldMembershipNo || '—'}</dd></div>
         <div><dt className="text-xs text-slate-500">Paper file reference</dt><dd className="font-semibold">{member.paperFileReference || '—'}</dd></div>
+        <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Proposer</dt><dd className="font-semibold" data-testid="member-proposer">{describeProposer(proposerOf(member))}</dd></div>
       </dl>
       {editing && (
         <form onSubmit={save} className="grid gap-3 rounded-xl border border-[#2563EB]/25 bg-white/60 p-3 sm:grid-cols-2 dark:bg-white/[0.03]" data-testid="existing-member-edit">
@@ -96,6 +100,7 @@ export function ExistingMemberDetails({ participant, member }) {
             <Input id="em-old" autoCase={false} value={form.oldMembershipNo} onChange={set('oldMembershipNo')} /></div>
           <div className="space-y-1"><Label htmlFor="em-paper">Paper file reference</Label>
             <Input id="em-paper" autoCase={false} value={form.paperFileReference} onChange={set('paperFileReference')} /></div>
+          <div className="sm:col-span-2"><MemberProposerFields idPrefix="em-proposer" value={proposer} onChange={setProposer} /></div>
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="em-reason">Reason {sensitiveChanged ? '(required)' : '(optional)'}</Label>
             <Textarea id="em-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Corrected from the paper file" /></div>
           {error && <p role="alert" className="text-sm text-rose-600 sm:col-span-2">{error}</p>}

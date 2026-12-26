@@ -73,7 +73,6 @@ function screens() {
     if (step === 4) return;
     if (existing) {
       await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
-      await fillNominee(page);
       await page.getByRole('button', { name: 'Continue to Save' }).click();
     } else {
       await pickOpt(page, 'Membership category', 'Individual');

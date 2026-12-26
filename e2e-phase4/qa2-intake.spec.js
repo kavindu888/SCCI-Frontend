@@ -255,7 +255,6 @@ async function runCategory(page, cat, mode) {
     await page.getByLabel('Valid until (optional)').fill(validUntil);
     await page.getByLabel('Old paper member number (optional)').fill(oldNo);
     await page.getByLabel('Paper file reference (optional)').fill(paper);
-    if (cat.kind === 'individual') await fillNominee(page);
     await page.getByRole('button', { name: 'Continue to Save' }).click();
     await expect(page.getByText('Step 5 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Save as existing member' }).click();

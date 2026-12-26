@@ -157,10 +157,10 @@ test.describe('2 and 3. Mandatory documents and the checklist', () => {
 });
 
 test.describe('4. Existing member additions', () => {
-  test('the nominee is mandatory; nominee, additional details and number history are shown and editable', async ({ page }) => {
+  test('the nominee is optional but never half filled; nominee, additional details and number history are shown and editable', async ({ page }) => {
     const p = await api.post('/participants/individuals', { existingMember: true, displayName: `Paper Person ${stamp()}`, nic: randomNic(), mobile: '0771234567' });
     const entry = { memberSince: '2015-06-06', category: 'IndividualNormal', validUntil: `${YEAR + 1}-06-30` };
-    expect(await status('post', `/participants/${p.id}/existing-member`, entry)).toBe(400);
+    expect(await status('post', `/participants/${p.id}/existing-member`, { ...entry, nomineeName: 'Only A Name' })).toBe(400);
     const history = 'Old book: No. 117\nThen 44/B (1998)';
     const saved = await api.post(`/participants/${p.id}/existing-member`, { ...entry, ...NOMINEE, additionalDetails: 'Founding committee\nLine two', numberHistory: history });
     expect(saved.memberId).toBeTruthy();

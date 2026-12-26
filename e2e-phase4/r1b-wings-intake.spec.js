@@ -159,7 +159,6 @@ for (const { wing, label, age } of WINGS.filter((w) => w.wing !== 'LifeMember'))
     await expect(page.getByText('Step 4 of 5')).toBeVisible();
 
     await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
-    await fillNominee(page);
     await page.getByRole('button', { name: 'Continue to Save' }).click();
     await expect(page.getByText('Step 5 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Save as existing member' }).click();

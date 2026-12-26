@@ -134,7 +134,6 @@ test('FIX-9: existing member: the Step 1 date pre-fills Member since; empty Vali
   // Step 4 shows the date from Step 1, and Valid until is optional.
   await expect(page.getByLabel('Member since (required)')).toHaveValue('12/09/2006');
   await page.getByLabel('Membership category (required)').selectOption('IndividualNormal');
-  await fillNominee(page);
   await page.getByRole('button', { name: 'Continue to Save' }).click();
   await page.getByRole('button', { name: 'Save as existing member' }).click();
   await expect(page.getByTestId('existing-saved')).toBeVisible();
