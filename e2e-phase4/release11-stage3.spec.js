@@ -295,7 +295,10 @@ test.describe('4. Missing details', () => {
     await page.getByTestId('dashboard-tab-alerts').click();
     const card = page.getByTestId('missing-details-list');
     await expect(card).toBeVisible();
-    await expect(card.getByTestId('missing-counts')).toBeVisible();
+    await expect(card.getByTestId('missing-filters')).toBeVisible();
+    await card.getByLabel('Search missing details').fill(name);
+    await expect(card.getByTestId('missing-details-row').filter({ hasText: name })).toHaveCount(1);
+    await card.getByTestId('missing-clear').click();
     await card.getByTestId('missing-view-all').click();
     await expect(page).toHaveURL(/\/missing-details/);
 

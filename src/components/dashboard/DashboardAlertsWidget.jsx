@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { DashCard, DashboardEmpty } from './DashboardStates';
 import { chipTone } from '@/components/common/Chip';
 import RenewalsOverdue from './RenewalsOverdue';
+import ListFilterBar, { useListFilters } from './ListFilterBar';
 
 // Release 1.1: whom the Youth age-out register lists. A club affiliate has no chamber membership.
 const AGE_OUT_FILTERS = [
@@ -60,7 +61,15 @@ export default function DashboardAlertsWidget({ analytics }) {
   const expiring = a.expiring ?? [];
   const ageOut = a.ageOut ?? [];
   const [ageOutFilter, setAgeOutFilter] = useState('affiliates');
-  const shownAgeOut = ageOut.filter(AGE_OUT_FILTERS.find((f) => f.value === ageOutFilter).keep);
+  const validity = useListFilters(expiring, {
+    category: { label: 'Categories', get: (m) => humanize(m.category) },
+    status: { label: 'Statuses', get: (m) => humanize(m.status) },
+  }, (m) => `${m.displayName} ${m.membershipNo ?? ''}`);
+  const ageOutGroup = ageOut.filter(AGE_OUT_FILTERS.find((f) => f.value === ageOutFilter).keep);
+  const ageOutSearch = useListFilters(ageOutGroup, {
+    state: { label: 'States', get: (y) => (y.hasAgedOut ? 'Aged out' : 'Not yet') },
+  }, (y) => `${y.displayName} ${y.scciCode ?? ''}`);
+  const shownAgeOut = ageOutSearch.rows;
   const ageOutAge = a.youthMaxAge + 1;
   // QA1: the Alerts settings switches (Admin Settings, Policies). A switched-off alert is not shown.
   const showExpiry = a.showExpiryAlerts !== false;
@@ -144,6 +153,9 @@ export default function DashboardAlertsWidget({ analytics }) {
         {expiring.length === 0 ? (
           <DashboardEmpty title={`No membership ends within the next ${a.expiryAlertDays} days`} />
         ) : (
+          <>
+          <ListFilterBar bar={validity.bar} testId="validity-filters" placeholder="Search member name or number" />
+          {validity.rows.length === 0 && <p data-testid="validity-filter-empty" className="py-6 text-center text-xs text-slate-500">No member matches this selection.</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[11px]">
@@ -157,7 +169,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                 </tr>
               </thead>
               <tbody>
-                {expiring.map((m) => (
+                {validity.rows.map((m) => (
                   <tr key={m.memberId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
                       <Link to={`/participants/${m.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">
@@ -183,6 +195,7 @@ export default function DashboardAlertsWidget({ analytics }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </DashCard>}
 
@@ -198,8 +211,9 @@ export default function DashboardAlertsWidget({ analytics }) {
             {AGE_OUT_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
           </select>
         </label>
+        {ageOutGroup.length > 0 && <ListFilterBar bar={ageOutSearch.bar} testId="age-out-filters" placeholder="Search member name or code" />}
         {shownAgeOut.length === 0 ? (
-          <DashboardEmpty title={ageOut.length === 0 ? 'No Youth Club member is near the age limit' : 'Nobody in this group is near the age limit'} hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
+          <DashboardEmpty title={ageOut.length === 0 ? 'No Youth Club member is near the age limit' : ageOutGroup.length > 0 ? 'Nobody matches this selection' : 'Nobody in this group is near the age limit'} hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">

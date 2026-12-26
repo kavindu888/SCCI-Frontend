@@ -7,6 +7,7 @@ import { usePaging } from '@/hooks/usePaging';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatDate, humanize } from '@/lib/formatters';
 import { DashCard, DashboardEmpty } from './DashboardStates';
+import ListFilterBar, { useListFilters } from './ListFilterBar';
 
 /**
  * Members whose membership has ended with no payment for the new period. Bills are added by hand, so this list is how
@@ -14,7 +15,12 @@ import { DashCard, DashboardEmpty } from './DashboardStates';
  */
 export default function RenewalsOverdue({ rows }) {
   const { isAdmin } = useCurrentUser();
-  const paging = usePaging(rows.length);
+  const filters = useListFilters(rows, {
+    category: { label: 'Categories', get: (m) => m.categoryName },
+    status: { label: 'Statuses', get: (m) => humanize(m.status) },
+  }, (m) => `${m.displayName} ${m.membershipNo ?? ''} ${m.lifeMemberNo ?? ''}`);
+  const shown = filters.rows;
+  const paging = usePaging(shown.length);
   return (
     <DashCard
       testId="renewals-overdue"
@@ -25,6 +31,8 @@ export default function RenewalsOverdue({ rows }) {
         <DashboardEmpty title="No renewal is overdue" />
       ) : (
         <>
+          <ListFilterBar bar={filters.bar} testId="renewals-filters" placeholder="Search member name or number" onChange={() => paging.setPage(1)} />
+          {shown.length === 0 && <p data-testid="renewals-filter-empty" className="py-6 text-center text-xs text-slate-500">No overdue renewal matches this selection.</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[11px]">
@@ -39,7 +47,7 @@ export default function RenewalsOverdue({ rows }) {
                 </tr>
               </thead>
               <tbody>
-                {paging.slice(rows).map((m) => (
+                {paging.slice(shown).map((m) => (
                   <tr key={m.memberId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
                       <Link to={`/participants/${m.participantId}?tab=billing`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">
@@ -68,7 +76,7 @@ export default function RenewalsOverdue({ rows }) {
               </tbody>
             </table>
           </div>
-          <Pager label="Renewals overdue" page={paging.page} pageSize={paging.pageSize} total={rows.length}
+          <Pager label="Renewals overdue" page={paging.page} pageSize={paging.pageSize} total={shown.length}
             onPageChange={paging.setPage} onPageSizeChange={paging.setPageSize} className="mt-3" />
         </>
       )}
