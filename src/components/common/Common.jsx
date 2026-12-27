@@ -24,11 +24,11 @@ export function PageHeader({ title, description, actions, section, actionsBelow 
   const { chamber } = useChamber();
   return (
     <div className="relative mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-4 px-1 pt-4">
-      <div>
+      <div className="min-w-0 max-w-full">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span data-testid="page-header-chamber">{chamberShortName(chamber)}</span>{section ? ` · ${section}` : ''}
         </p>
-        <h1 className="mt-1.5 text-[34px] leading-tight font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+        <h1 className="mt-1.5 break-words text-[26px] sm:text-[34px] leading-tight font-extrabold tracking-tight text-slate-900 dark:text-white">{title}</h1>
         {description && (typeof description === 'string'
           ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>
           : <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</div>)}

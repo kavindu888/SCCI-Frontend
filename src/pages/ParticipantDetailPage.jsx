@@ -625,7 +625,7 @@ export default function ParticipantDetailPage() {
     <div>
       <PageHeader
         title={
-          <span className="inline-flex items-center gap-3">
+          <span className="flex flex-wrap items-center gap-3">
             <ParticipantAvatar participant={participant} size="lg" testId="header-avatar" />
             <span>{participant.displayName}</span>
             <HistoricalEntryChip participant={participant} />
@@ -635,7 +635,7 @@ export default function ParticipantDetailPage() {
           <span className="flex flex-wrap items-center gap-2">
             {/* P7b-2: request number (SCCI-A) until Board approval, member number (SCCI-M) after; old paper number if any */}
             {participant.member?.membershipNo ? (
-              <Chip tone="green" icon="member" size="md" data-testid="header-number">
+              <Chip tone="green" icon="member" size="md" className="h-auto max-w-full !shrink !whitespace-normal py-1 !leading-snug" data-testid="header-number">
                 {participant.member.lifeMemberNo
                   ? <LifeMemberNo number={participant.member.lifeMemberNo} memberNo={participant.member.membershipNo} />
                   : <>Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span></>}
