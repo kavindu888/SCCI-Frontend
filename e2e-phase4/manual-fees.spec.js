@@ -215,7 +215,7 @@ test('MF-5: the renewal notice window is a saved setting that drives Subscriptio
   const original = (await api.get('/settings/Lifecycle')).value;
   const m = await approved(`Manual Window ${stamp()}`);
   const valid = (await api.get(`/participants/${m.participantId}`)).member.validUntil.slice(0, 10);
-  const left = Math.round((Date.parse(valid) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
+  const left = Math.round((Date.parse(valid) - Date.parse(new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10))) / 86400000);
   const listed = async () => (await api.get('/dashboard/analytics')).fees.endingSoon.some((r) => r.memberId === m.id);
   for (const days of [30, 365]) {
     await api.put('/settings/Lifecycle', { value: { ...original, expiryAlertDays: days }, reason: 'Manual fee e2e window' });
