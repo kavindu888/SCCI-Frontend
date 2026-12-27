@@ -277,7 +277,7 @@ test.describe('3. Chamber roles and positions', () => {
     const p = await person(`Legacy Roles ${tag}`, randomNic(), true);
     const saved = await api.post(`/participants/${p.id}/existing-member`, {
       memberSince: '2012-03-04', category: 'IndividualNormal', ...NOMINEE, validUntil: '2030-12-31',
-      chamberRoles: [{ position: 'Chairman', committee: 'Trade Committee', fromDate: '2013-01-01' }, { committee: 'Youth Committee' }],
+      chamberRoles: [{ position: 'Chairman', committee: 'Trade Committee', fromDate: '2013-01-01' }, { committee: 'Youth Committee', fromDate: '2015-01-01' }],
     });
     expect(saved.membershipNo).toBeTruthy();
     const roles = await api.get(`/participants/${p.id}/chamber-roles`);

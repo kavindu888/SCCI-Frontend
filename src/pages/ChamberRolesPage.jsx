@@ -11,6 +11,7 @@ import { linkClass, tdClass, thClass } from '@/components/common/FilterBits';
 import { Field, inputClass } from '@/components/services/ServiceDialogs';
 import { approvalText, roleDates } from '@/components/roles/ChamberRolesTab';
 import { useRoleOptions } from '@/components/roles/RoleParts';
+import { InterestedInRoles } from '@/components/roles/RoleInterest';
 import { apiErrorMessage } from '@/api/client';
 import { listChamberRoles } from '@/api/stage3.api';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -111,6 +112,7 @@ export default function ChamberRolesPage() {
             onPageChange={paging.setPage} onPageSizeChange={paging.setPageSize} />
         </CardContent>
       </Card>
+      <InterestedInRoles />
     </div>
   );
 }

@@ -23,6 +23,7 @@ import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
 import { RecordDetailsCard } from '@/components/participants/NomineeFields';
 import { MissingDetailsCard, isImportant, useMissingDetails } from '@/components/applications/MissingDetails';
+import ReturnToDecision from '@/components/applications/ReturnToDecision';
 import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
 import { useSettings } from '@/hooks/useSettings';
@@ -815,6 +816,8 @@ export default function ParticipantDetailPage() {
         />
         <RecordDetailsCard participant={participant} />
       </div>
+
+      <ReturnToDecision participantId={participant.id} />
 
       <Tabs key={requestedTab ?? 'default'} defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
         <TabsList>

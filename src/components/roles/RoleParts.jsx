@@ -26,7 +26,7 @@ function DateBox({ label, value, onChange }) {
 }
 
 /** Role fields (all optional except one of position / committee). `value` is an emptyRole-shaped object. */
-export function RoleFields({ value, onChange, idPrefix = 'role' }) {
+export function RoleFields({ value, onChange, idPrefix = 'role', fromRequired = false }) {
   const { data } = useRoleOptions();
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
   const positions = (data?.positions ?? []).filter((o) => o.isActive);
@@ -42,10 +42,10 @@ export function RoleFields({ value, onChange, idPrefix = 'role' }) {
           <input aria-label="Committee / body" className={inputClass} maxLength={150} list={`${idPrefix}-committees`} placeholder="Choose or type" value={value.committee} onChange={set('committee')} />
           <datalist id={`${idPrefix}-committees`}>{committees.map((o) => <option key={o.id} value={o.name} />)}</datalist>
         </Field>
-        <DateBox label="From" value={value.fromDate} onChange={(v) => onChange({ ...value, fromDate: v })} />
+        <DateBox label={fromRequired ? 'From (required)' : 'From'} value={value.fromDate} onChange={(v) => onChange({ ...value, fromDate: v })} />
         <DateBox label="To (leave empty if still current)" value={value.toDate} onChange={(v) => onChange({ ...value, toDate: v })} />
       </div>
-      <p className="text-[11px] text-slate-500">Enter a position or a committee. Dates are optional. Nothing else is mandatory.</p>
+      <p className="text-[11px] text-slate-500">{fromRequired ? 'Enter a position or a committee, and the From date. Nothing else is mandatory.' : 'Enter a position or a committee. Dates are optional. Nothing else is mandatory.'}</p>
       <fieldset className="space-y-3 rounded-xl border border-[color:var(--glass-border)] p-3">
         <legend className="px-1 text-xs font-bold text-slate-700 dark:text-slate-200">Approval (optional)</legend>
         <div className="grid gap-3 sm:grid-cols-2">

@@ -20,6 +20,7 @@ export const removeBlacklist = (pid, body) => data(client.post(`/ratings/${pid}/
 
 // Chamber roles.
 export const listChamberRoles = (params) => data(client.get('/chamber-roles', { params: clean(params) }));
+export const listInterestedInRoles = (params) => data(client.get('/chamber-roles/interested', { params: clean(params) }));
 export const listPersonRoles = (pid) => data(client.get(`/participants/${pid}/chamber-roles`));
 export const saveChamberRole = (pid, id, body) =>
   data(id ? client.put(`/chamber-roles/${id}`, body) : client.post(`/participants/${pid}/chamber-roles`, body));

@@ -12,6 +12,7 @@ export function checklistTarget(key, participantId, applicationId) {
     case 'contact':
       return `${person}?edit=personal`;
     case 'decision':
+    case 'incomplete':
       return applicationId ? `/applications/${applicationId}?step=3` : `${person}?tab=applications`;
     case 'nominee':
       return `${person}?edit=nominee`;
@@ -23,4 +24,20 @@ export function checklistTarget(key, participantId, applicationId) {
     default:
       return person;
   }
+}
+
+/** The documents that "Eligible" needs: they are fixed together before going back. */
+export const DOCUMENT_KEYS = ['photo', 'identity', 'br'];
+
+/** A return address is only ever a path inside this app. */
+export const safeReturn = (path) => (path && path.startsWith('/') && !path.startsWith('//') ? path : null);
+
+/** The same target, remembering where to go back to once the item is filled in. */
+export function checklistFixTarget(key, participantId, applicationId, returnTo) {
+  const back = safeReturn(returnTo);
+  const target = checklistTarget(key, participantId, applicationId);
+  if (!back || !target.startsWith('/participants/')) return target;
+  // The BR certificate is uploaded straight from the document vault.
+  const base = key === 'br' ? `/participants/${participantId}?tab=documents` : target;
+  return `${base}${base.includes('?') ? '&' : '?'}fix=${key}&return=${encodeURIComponent(back)}`;
 }

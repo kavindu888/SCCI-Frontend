@@ -1,7 +1,7 @@
 // Review and approval of a membership application (BR-027): eligibility checks, submit, the Eligibility, Committee and
 // Board decisions, the status track and the audit log. The server decides every rule; this screen shows them.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -29,6 +29,7 @@ import { useRecordDecision, useReviseDecision, useSkipStages, useSubmitApplicati
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ChecklistItems } from './MissingDetails';
+import { checklistFixTarget } from '@/lib/checklist';
 import { applicationStatusLabel, formatDate, formatDateTime, todayDateOnly } from '@/lib/formatters';
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,24 @@ import { chipTone } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
 
 const P = PERMISSIONS.Application;
+
+/** Where "fix this" comes back to: the Review and approval step of the application. */
+const decisionPath = (application) => `/applications/${application.id}?step=${normalizeStatus(application.status) === 'Draft' ? 2 : 3}`;
+
+/** The missing documents as links to where each one is added. */
+function MissingLinks({ items, application, returnTo }) {
+  return (
+    <ul className="list-disc pl-5">
+      {items.map((i) => (
+        <li key={`${i.key}-${i.label}`}>
+          <Link className="font-semibold underline" data-testid={`fix-${i.key}`} to={checklistFixTarget(i.key, application.participantId, application.id, returnTo)}>
+            {i.label} (add)
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const money = (n) => `LKR ${Number(n ?? 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -548,9 +567,7 @@ export function DecisionForm({ application, stage, onDone }) {
       {documentsBlock && (
         <div role="alert" data-testid="mandatory-documents-block" className="space-y-1 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
           <p className="font-semibold">This application cannot be marked Eligible while mandatory documents are missing:</p>
-          <ul className="list-disc pl-5">
-            {missingDocuments.map((i) => <li key={`${i.key}-${i.label}`}>{i.label}</li>)}
-          </ul>
+          <MissingLinks items={missingDocuments} application={application} returnTo={decisionPath(application)} />
         </div>
       )}
       {failures && <EligibilityChecklist checks={failures.map((f) => ({ ...f, passed: false }))} />}
@@ -733,7 +750,18 @@ const REVISE_LABELS = { approved: 'Change (given by mistake)', skipped: 'Record 
 /** A passed stage, changed afterwards: skipped gets its decision, a refusal is changed, an approval given by mistake is taken back. */
 function ReviseAction({ application, stage, state }) {
   const { isAdmin, can } = useCurrentUser();
-  const [open, setOpen] = useState(false);
+  // ?revise=Eligibility opens the dialog again after the missing details were added.
+  const [params, setParams] = useSearchParams();
+  const [opened, setOpened] = useState(false);
+  const open = opened || params.get('revise') === stage;
+  const setOpen = (value) => {
+    setOpened(value);
+    if (!value && params.has('revise')) {
+      const next = new URLSearchParams(params);
+      next.delete('revise');
+      setParams(next, { replace: true });
+    }
+  };
   if (!isAdmin() || !can(P.Approve)) return null;
   return (
     <div className="mt-3">
@@ -811,7 +839,7 @@ function ReviseForm({ application, stage, state, onClose }) {
       {missingDocuments.length > 0 && (
         <div role="alert" className={cn('rounded-lg border p-3 text-sm', chipTone('red'))}>
           <p className="font-semibold">Eligible cannot be recorded while mandatory documents are missing:</p>
-          <ul className="list-disc pl-5">{missingDocuments.map((i) => <li key={`${i.key}-${i.label}`}>{i.label}</li>)}</ul>
+          <MissingLinks items={missingDocuments} application={application} returnTo={`${decisionPath(application)}&revise=${stage}`} />
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -882,7 +910,7 @@ function StageCard({ application, stage, onShowLog }) {
           </p>
         )}
         {stage === 'Eligibility' && application.checklist?.length > 0 && (
-          <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" />
+          <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" returnTo={decisionPath(application)} />
         )}
         {/* key: a saved decision starts the form afresh */}
         <DecisionForm key={(application.approvalSteps ?? []).length} application={application} stage={stage} />
@@ -958,7 +986,7 @@ export function EligibilityPanel({ application }) {
       <div className="space-y-4">
         <EligibilityChecklist checks={application.eligibilityChecks} />
         {application.checklist?.length > 0 && !(currentStage(application) === 'Eligibility' && status !== 'Draft') && (
-          <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" />
+          <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" returnTo={decisionPath(application)} />
         )}
         {canSubmit && <SubmitForReview application={application} />}
         {status !== 'Draft' && (

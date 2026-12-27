@@ -16,6 +16,7 @@ import { downloadAssociationExcelTemplate } from '@/lib/exportTemplates';
 import { Users, Upload, FileSpreadsheet, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CheckboxGroup, PeopleTable, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import { RoleInterestField } from '@/components/roles/RoleInterest';
 import {
   COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, MAJOR_MARKETS,
   ORGANISATION_TYPES, cleanDetails,
@@ -278,6 +279,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
 
       {/* P4c-3: categories, markets and benefits */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
+        <RoleInterestField value={details.interestedRoles} onChange={setDetail('interestedRoles')} />
         <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
           value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
         {!isAssociation && (

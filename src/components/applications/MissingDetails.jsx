@@ -1,10 +1,10 @@
 // Release 1.1: the checklist of an applicant or member, a tick or a cross per item. A missing item links to where it is entered.
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { getMissingDetails } from '@/api/participants.api';
 import { cn } from '@/lib/utils';
-import { checklistTarget } from '@/lib/checklist';
+import { checklistFixTarget } from '@/lib/checklist';
 
 const LEVELS = { Mandatory: 'Mandatory', Required: 'Required', Warning: 'Warning', Optional: 'Optional' };
 
@@ -38,7 +38,10 @@ export function ChecklistItems({ items, testId = 'missing-details-items', ...pro
   );
 }
 
-function ItemList({ items, participantId, applicationId, compact = false, idPrefix = '' }) {
+function ItemList({ items, participantId, applicationId, compact = false, idPrefix = '', returnTo }) {
+  const [params] = useSearchParams();
+  // On the participant page a link keeps the way back it arrived with.
+  const back = returnTo ?? params.get('return');
   return (
     <ul className={cn('grid gap-2', !compact && 'md:grid-cols-2')}>
       {items.map((item) => {
@@ -72,7 +75,7 @@ function ItemList({ items, participantId, applicationId, compact = false, idPref
             {item.ok ? (
               <div className={box}>{inner}</div>
             ) : (
-              <Link to={checklistTarget(item.key, participantId, item.applicationId ?? applicationId)} className={cn(box, 'transition-shadow hover:shadow-sm')}>
+              <Link to={checklistFixTarget(item.key, participantId, item.applicationId ?? applicationId, back)} className={cn(box, 'transition-shadow hover:shadow-sm')}>
                 {inner}
               </Link>
             )}

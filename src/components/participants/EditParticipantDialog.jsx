@@ -15,6 +15,7 @@ import {
 } from '@/lib/clientForm';
 import { LengthCounter } from '@/components/common/FormFields';
 import { CheckboxGroup, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import { RoleInterestField } from '@/components/roles/RoleInterest';
 import DatePicker from '@/components/common/DatePicker';
 
 export default function EditParticipantDialog({ participant }) {
@@ -354,6 +355,7 @@ export default function EditParticipantDialog({ participant }) {
           {/* P4c-3: categories, markets, interests and communication */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3" data-testid="edit-profile-details">
             <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+            <RoleInterestField value={details.interestedRoles} onChange={setDetail('interestedRoles')} />
             <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
               value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
             {ind ? (

@@ -14,6 +14,7 @@ import {
   SERVICES_REQUIRED, ageFrom, cleanDetails,
 } from '@/lib/clientForm';
 import { CheckboxGroup, PlainSelect } from '@/components/common/ClientFormControls';
+import { RoleInterestField } from '@/components/roles/RoleInterest';
 import { GeoFormFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
@@ -492,6 +493,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
       {/* P4c-3: categories, challenges, services, communication and committee interests */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
         <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+        <RoleInterestField value={details.interestedRoles} onChange={setDetail('interestedRoles')} />
         <CheckboxGroup label="Entrepreneur categories" testId="entrepreneur-categories" options={ENTREPRENEUR_CATEGORIES}
           value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
         <CheckboxGroup label="Business challenges" options={BUSINESS_CHALLENGES}

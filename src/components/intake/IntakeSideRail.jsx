@@ -130,6 +130,8 @@ export default function IntakeSideRail({ step, application, existingMode, select
                 participantId={application.participantId}
                 applicationId={application.id}
                 testId="rail-checklist"
+                // New Intake keeps a draft only; a submitted application is reopened on its own page.
+                returnTo={status === 'Draft' ? '/intake/new' : `/applications/${application.id}?step=3`}
                 idPrefix="rail-"
                 compact
               />

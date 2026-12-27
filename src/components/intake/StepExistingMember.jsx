@@ -32,6 +32,7 @@ export function existingDetailsError(d, participant) {
   if (!d.category) return 'Choose the membership category.';
   // Valid until may stay empty when the old file does not show it: the member is saved as "Unknown / To verify".
   if (d.validUntil && d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
+  if ((d.chamberRoles ?? []).some((r) => !r.fromDate && Object.values(r).some(Boolean))) return 'Enter the From date of every Chamber role.';
   // The nominee (Step 1) and the proposer (this step) are optional: a missing one is a warning, never a block.
   return null;
 }
@@ -55,10 +56,10 @@ function ExistingRoles({ value, onChange }) {
           <Plus className="h-3.5 w-3.5" /> Add a role
         </Button>
       </div>
-      {!value.length && <p className="text-[11px] text-slate-500">Positions this person held in the chamber. Everything is optional, including the dates.</p>}
+      {!value.length && <p className="text-[11px] text-slate-500">Positions this person holds or held in the chamber. Each role needs its From date.</p>}
       {value.map((role, i) => (
         <div key={i} data-testid="existing-role" className="space-y-2 rounded-xl border border-[color:var(--glass-border)] p-3">
-          <RoleFields value={role} onChange={(r) => update(i, r)} idPrefix={`existing-role-${i}`} />
+          <RoleFields value={role} onChange={(r) => update(i, r)} idPrefix={`existing-role-${i}`} fromRequired />
           <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => onChange(value.filter((_, at) => at !== i))}>
             <Trash2 className="h-3.5 w-3.5" /> Remove this role
           </Button>

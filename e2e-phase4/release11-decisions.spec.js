@@ -52,3 +52,48 @@ test('a skipped stage is decided later, the member stays, and the warnings show 
   await expect(page.getByTestId('alert-decision-review')).toBeVisible();
   expectNoConsoleErrors(errors);
 });
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const file = { name: 'scan.png', mimeType: 'image/png', buffer: PNG };
+
+for (const skipped of [false, true]) {
+  test(`${skipped ? 'a skipped' : 'the open'} Eligibility: a missing document is added from the list and the decision comes back`, async ({ page }) => {
+    const p = await api.post('/participants/individuals', { displayName: `Return Person ${Date.now()}`, nic: randomNic(), mobile: '0771234567' });
+    const app = await api.post('/membership-applications', { participantId: p.id, categoryApplied: 'IndividualNormal' });
+    await api.post(`/membership-applications/${app.id}/submit`, {});
+    if (skipped) await api.post(`/membership-applications/${app.id}/skip`, { to: 'Committee', reason: 'Urgent' });
+
+    const errors = await openAs(page, token);
+    await page.goto(`/applications/${app.id}?step=3`);
+    if (skipped) await page.getByTestId('revise-Eligibility').click();
+    const form = page.getByTestId(skipped ? 'revise-dialog' : 'eligibility-decision');
+    await form.getByTestId('fix-identity').click();
+
+    await expect(page.getByTestId('return-to-decision')).toContainText('Profile photo');
+    await page.getByLabel('Upload NIC copy', { exact: true }).setInputFiles(file);
+    await expect(page.getByTestId('return-to-decision')).not.toContainText('NIC copy');
+    await page.getByLabel('Upload photo').setInputFiles(file);
+
+    await expect(page).toHaveURL(new RegExp(`/applications/${app.id}\\?step=3`));
+    await expect(form).toBeVisible();
+    await expect(form.getByTestId('fix-identity')).toHaveCount(0);
+    await expect(form).not.toContainText('mandatory documents are missing');
+    expectNoConsoleErrors(errors);
+  });
+}
+
+test('a role someone would like to hold is ticked at registration and listed on the Chamber Roles page', async ({ page }) => {
+  const errors = await openAs(page, token);
+  const name = `Interest Person ${Date.now()}`;
+  await page.goto('/intake/new');
+  const interest = page.getByTestId('role-interest');
+  await expect(interest).toBeVisible();
+  await expect(page.getByText('Common Chamber Roles:')).toHaveCount(0);
+  const p = await api.post('/participants/individuals', { displayName: name, nic: randomNic(), mobile: '0771234567', profileDetails: { interestedRoles: ['Committee Member'] } });
+  await page.goto('/chamber-roles');
+  const row = page.getByTestId('roles-interested').getByTestId('interested-row').filter({ hasText: name });
+  await expect(row).toContainText('Committee Member');
+  await row.getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`/participants/${p.id}`));
+  expectNoConsoleErrors(errors);
+});
