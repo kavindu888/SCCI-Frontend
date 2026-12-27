@@ -26,6 +26,7 @@ import { MissingDetailsCard, isImportant, useMissingDetails } from '@/components
 import ReturnToDecision from '@/components/applications/ReturnToDecision';
 import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
+import { TransferButton, TransferHistory, TransferTags } from '@/components/participants/MembershipTransfer';
 import { useSettings } from '@/hooks/useSettings';
 import { activationRequest } from '@/lib/lifecycle';
 import { askDialog } from '@/components/common/AppDialog';
@@ -689,6 +690,8 @@ export default function ParticipantDetailPage() {
 
             {/* One state for the account and its membership (P4c-6): Deactivated, Active member, Active member · renewal overdue, ... */}
             <AccountStateBadge participant={participant} size="lg" />
+            <TransferTags participantId={participant.id} />
+            <TransferButton participant={participant} />
 
             {canManage && (<>
             {/* Toggle Status Button */}
@@ -762,6 +765,8 @@ export default function ParticipantDetailPage() {
           </Button>
         </div>
       )}
+
+      <TransferHistory participantId={participant.id} />
 
       {/* Renewal Overdue Alert Banner */}
       {standing.key === 'renewal_overdue' && participant.isActive !== false && (

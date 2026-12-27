@@ -19,6 +19,7 @@ import ChangePasswordPage from '@/pages/ChangePasswordPage';
 import DashboardPage from '@/pages/DashboardPage';
 import ParticipantSearchPage from '@/pages/ParticipantSearchPage';
 import ParticipantDetailPage from '@/pages/ParticipantDetailPage';
+import TransferMembershipPage from '@/pages/TransferMembershipPage';
 import NewApplicationPage from '@/pages/NewApplicationPage';
 import ApplicationDetailPage from '@/pages/ApplicationDetailPage';
 import MemberDetailPage from '@/pages/MemberDetailPage';
@@ -90,6 +91,7 @@ export default function App() {
                 <Route path="intake/new" element={<ErrorBoundary><>{guard(P.Participant.Register, <IntakeWizardPage />)}</></ErrorBoundary>} />
                 <Route path="participants" element={guard(P.Participant.Search, <ParticipantSearchPage />)} />
                 <Route path="participants/:id" element={guard(P.Participant.View, <ParticipantDetailPage />)} />
+                <Route path="participants/:id/transfer" element={guard(P.Participant.View, <TransferMembershipPage />)} />
                 <Route path="applications/new" element={guard(P.Application.Create, <NewApplicationPage />)} />
                 <Route path="applications/:id" element={guard(P.Application.View, <ApplicationDetailPage />)} />
                 <Route path="members/:id" element={guard(P.Member.View, <MemberDetailPage />)} />

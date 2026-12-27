@@ -18,6 +18,13 @@ export const saveExistingMember = (participantId, payload) =>
 export const editExistingMember = (participantId, payload) =>
   client.put(`/participants/${participantId}/existing-member`, payload).then((r) => r.data);
 
+// Membership transfer: the member record moves to another person, with the Board approval it was done on.
+export const listMembershipTransfers = (participantId) =>
+  client.get(`/participants/${participantId}/membership-transfers`).then((r) => r.data);
+
+export const transferMembership = (participantId, payload) =>
+  client.post(`/participants/${participantId}/membership-transfer`, payload).then((r) => r.data);
+
 export const getChangeHistory = (participantId) =>
   client.get(`/participants/${participantId}/change-history`).then((r) => r.data);
 
