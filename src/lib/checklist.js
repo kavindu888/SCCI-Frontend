@@ -30,7 +30,8 @@ export function checklistTarget(key, participantId, applicationId) {
 export const DOCUMENT_KEYS = ['photo', 'identity', 'br'];
 
 /** A return address is only ever a path inside this app. */
-export const safeReturn = (path) => (path && path.startsWith('/') && !path.startsWith('//') ? path : null);
+// Only a page of this app: no //host, and no backslash or control character a browser would read as one.
+export const safeReturn = (path) => (path && /^\/(?!\/)[^\\\x00-\x1f]*$/.test(path) ? path : null);
 
 /** The same target, remembering where to go back to once the item is filled in. */
 export function checklistFixTarget(key, participantId, applicationId, returnTo) {
