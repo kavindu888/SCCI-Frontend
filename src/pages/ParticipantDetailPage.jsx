@@ -22,7 +22,7 @@ import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
 import { RecordDetailsCard } from '@/components/participants/NomineeFields';
-import { MissingDetailsCard } from '@/components/applications/MissingDetails';
+import { MissingDetailsCard, isImportant, useMissingDetails } from '@/components/applications/MissingDetails';
 import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
 import { useSettings } from '@/hooks/useSettings';
@@ -523,6 +523,17 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
   );
 }
 
+/** Red count on the Documents tab: important items still missing. */
+function DocumentsAlert({ participantId }) {
+  const count = (useMissingDetails(participantId).data?.items ?? []).filter((i) => !i.ok && isImportant(i)).length;
+  if (!count) return null;
+  return (
+    <span data-testid="documents-tab-alert" title={`${count} important item(s) missing`} className="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
+      <AlertTriangle className="h-3 w-3" aria-hidden /> {count}
+    </span>
+  );
+}
+
 export default function ParticipantDetailPage() {
   const { id } = useParams();
   // P6-10: ?tab=billing opens a tab directly (Dashboard "Renew dues").
@@ -823,6 +834,7 @@ export default function ParticipantDetailPage() {
             <FileText className="h-3.5 w-3.5" />
             {/* Same total as the vault inside the tab (P4c-6). */}
             <span>Documents ({documentSummaryOf(participant).total})</span>
+            <DocumentsAlert participantId={participant.id} />
           </TabsTrigger>
           {(participant.type === 'Association' || participant.type === 'Organisation') && (
             <TabsTrigger value="roster" className="gap-1.5 text-blue-700 dark:text-sky-400 font-semibold">
@@ -1343,6 +1355,14 @@ export default function ParticipantDetailPage() {
 
         <TabsContent value="documents">
           <TabHeader title="Documents & Verification Vault" />
+          <div className="mb-4 empty:hidden">
+            <MissingDetailsCard
+              participantId={participant.id}
+              applicationId={(participant.membershipApplications ?? []).find((a) => !['Approved', 'Rejected'].includes(normalizeStatus(a.status)))?.id}
+              testId="documents-missing"
+              idPrefix="documents-"
+            />
+          </div>
           <ParticipantDocumentsTab participant={participant} onUpdated={() => refetch()} canManage={canManage} />
         </TabsContent>
 

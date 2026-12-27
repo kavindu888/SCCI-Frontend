@@ -138,3 +138,11 @@ export const useDeleteDraftApplication = (id, { onSuccess } = {}) =>
     success: 'Draft application deleted successfully.',
     onSuccess,
   });
+
+export const useReviseDecision = (id, { onSuccess } = {}) =>
+  useApiMutation({
+    mutationFn: (payload) => applicationsApi.reviseDecision(id, payload),
+    invalidate: () => [['application'], ['applications'], ['participant'], ['participants'], ['members'], ['member'], ['dashboard'], ['missing-details']],
+    success: 'Decision changed and logged.',
+    onSuccess,
+  });

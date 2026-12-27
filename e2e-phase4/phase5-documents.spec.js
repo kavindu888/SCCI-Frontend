@@ -162,8 +162,10 @@ test('P5-0: New Intake: an individual without a business passes the documents ru
   await expect(page.getByTestId('other-document-row')).toHaveCount(1);
 
   await page.getByRole('button', { name: /Continue to submit/ }).click();
-  const docs = page.getByTestId('eligibility-checks').getByRole('listitem').filter({ hasText: 'Required documents' });
-  await expect(docs).toContainText('No document is required (no business profile).');
+  // The right column lists every document by name; an individual without a business needs no BR certificate.
+  const list = page.getByTestId('rail-checklist');
+  await expect(list.getByTestId('rail-checklist-identity')).toBeVisible();
+  await expect(list.getByTestId('rail-checklist-br')).toHaveCount(0);
   await expect(page.getByTestId('eligibility-checks')).not.toContainText('NIC or passport');
   await expect(page.getByTestId('eligibility-checks')).not.toContainText('Bank statements');
   expectNoConsoleErrors(errors);

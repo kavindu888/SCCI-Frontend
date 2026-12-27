@@ -7,7 +7,12 @@ export function checklistTarget(key, participantId, applicationId) {
       return `${person}?tab=documents`;
     case 'br':
     case 'residence':
+    case 'business':
       return `${person}?tab=businesses`;
+    case 'contact':
+      return `${person}?edit=personal`;
+    case 'decision':
+      return applicationId ? `/applications/${applicationId}?step=3` : `${person}?tab=applications`;
     case 'nominee':
       return `${person}?edit=nominee`;
     case 'personal':

@@ -49,20 +49,29 @@ export function stageStep(application, stage, decision = 'Approved') {
     .pop() ?? null;
 }
 
-/** 'approved' | 'skipped' | 'current' | 'refused' | 'upcoming'. */
+/** How the comment of a decision changed afterwards starts (the same texts as the API). */
+const REVISION_PREFIXES = ['Changed later: ', 'Corrected, the earlier approval was given by mistake: '];
+const isRevision = (s) => REVISION_PREFIXES.some((p) => s.comments?.startsWith(p));
+
+/** What a passed stage stands at now: its latest approval, skip or later change. */
+export function effectiveStep(application, stage) {
+  return ordered(application)
+    .filter((s) => STEP_TYPES[stage].includes(s.stepType) && (s.decision === 'Approved' || s.decision === 'Skipped' || isRevision(s)))
+    .pop() ?? null;
+}
+
+const STATE_OF = { Approved: 'approved', Skipped: 'skipped', NotApproved: 'refused', NeedsMoreInformation: 'returned' };
+
+/** 'approved' | 'skipped' | 'current' | 'refused' | 'returned' | 'upcoming'. */
 export function stageState(application, stage) {
   const status = normalizeStatus(application?.status);
-  const skipped = !stageStep(application, stage) && Boolean(stageStep(application, stage, 'Skipped'));
-  if (status === 'Approved') return skipped ? 'skipped' : 'approved';
-  if (status === 'Rejected') {
-    if (stageStep(application, stage)) return 'approved';
-    if (skipped) return 'skipped';
-    return stageStep(application, stage, 'NotApproved') ? 'refused' : 'upcoming';
-  }
+  const effective = STATE_OF[effectiveStep(application, stage)?.decision];
+  if (status === 'Approved') return effective ?? 'approved';
+  if (status === 'Rejected') return effective ?? (stageStep(application, stage, 'NotApproved') ? 'refused' : 'upcoming');
   const current = currentStage(application);
   if (!current) return 'upcoming';
   const at = STAGES.indexOf(stage) - STAGES.indexOf(current);
-  return at < 0 ? (skipped ? 'skipped' : 'approved') : at === 0 ? 'current' : 'upcoming';
+  return at < 0 ? (effective ?? 'approved') : at === 0 ? 'current' : 'upcoming';
 }
 
 /** "asked by Board", for badges and lists; empty when nothing is waiting. */

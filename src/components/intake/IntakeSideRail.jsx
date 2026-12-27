@@ -1,5 +1,6 @@
 import { AlertTriangle, ArrowRightCircle, BadgeCheck, Coins, ListChecks } from 'lucide-react';
 import { EligibilityChecklist, SubmitForReview } from '@/components/applications/ApplicationWorkflow';
+import { ChecklistItems } from '@/components/applications/MissingDetails';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useFeeSettings } from '@/hooks/useAdminSettings';
 import { normalizeStatus } from '@/lib/applicationStatus';
@@ -121,7 +122,18 @@ export default function IntakeSideRail({ step, application, existingMode, select
       <RailCard icon={ListChecks} color="#2563EB" title="Eligibility checks" testId="rail-eligibility">
         {application?.eligibilityChecks?.length ? (
           <div className="space-y-3">
-            <EligibilityChecklist checks={application.eligibilityChecks} compact />
+            {/* The documents rule only knows the BR certificate; the full list below names every document. */}
+            <EligibilityChecklist checks={application.eligibilityChecks.filter((c) => !application.checklist?.length || c.rule !== 'DOCS')} compact />
+            {application.checklist?.length > 0 && (
+              <ChecklistItems
+                items={application.checklist.filter((i) => !['proposer', 'reasons', 'residence'].includes(i.key))}
+                participantId={application.participantId}
+                applicationId={application.id}
+                testId="rail-checklist"
+                idPrefix="rail-"
+                compact
+              />
+            )}
             {submitHere && <SubmitForReview application={application} />}
           </div>
         ) : (
@@ -142,7 +154,7 @@ export default function IntakeSideRail({ step, application, existingMode, select
             'Eligibility is screened.',
             'The Membership Development Committee reviews the application.',
             'After the Committee approves, the Board of Directors decides.',
-            'On Board approval the member number (SCCI-M) is assigned and the first bill is created.',
+            'On Board approval the member number (SCCI-M) is assigned. No bill is created automatically.',
           ].map((t, i) => (
             <li key={t} className="flex gap-2">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2F9E44]/15 text-[10px] font-bold text-[#2F9E44]">

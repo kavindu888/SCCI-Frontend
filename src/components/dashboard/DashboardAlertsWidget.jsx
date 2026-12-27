@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import client from '@/api/client';
 import MissingDetailsList from './MissingDetailsList';
 import { AlertTriangle, ArrowRight, Clock, CreditCard, ShieldAlert, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,6 +58,32 @@ function AlertCard({ title, value, badge, subtitle, footer, icon: Icon, tone, te
   );
 }
 
+// People with a document missing, and members whose approval was changed afterwards.
+function MissingWarningCards() {
+  const { data } = useQuery({
+    queryKey: ['dashboard', 'missing-details', 'warning-cards'],
+    queryFn: () => client.get('/dashboard/missing-details', { params: { items: 'Photo,NIC copy,BR certificate', page: 1, pageSize: 1 } }).then((r) => r.data),
+    staleTime: 0,
+  });
+  if (!data) return null;
+  const decisions = data.counts?.find((c) => c.chip === 'Decision')?.count ?? 0;
+  const footer = (
+    <Link to="/missing-details" className="font-bold text-[#2563EB] dark:text-[#1BA3C6] inline-flex items-center gap-1">
+      Open the list <ArrowRight className="h-3 w-3" />
+    </Link>
+  );
+  return (
+    <>
+      <AlertCard testId="alert-missing-documents" title="Missing documents" value={data.total} badge="people"
+        subtitle="Photo, NIC copy or BR certificate not attached" footer={footer} icon={AlertTriangle} tone="rose" />
+      {decisions > 0 && (
+        <AlertCard testId="alert-decision-review" title="Decisions to review" value={decisions} badge="members"
+          subtitle="Approval changed after the member was created" footer={footer} icon={ShieldAlert} tone="rose" />
+      )}
+    </>
+  );
+}
+
 export default function DashboardAlertsWidget({ analytics }) {
   const a = analytics.alerts;
   const expiring = a.expiring ?? [];
@@ -79,6 +107,7 @@ export default function DashboardAlertsWidget({ analytics }) {
   return (
     <div className="space-y-6" data-testid="alerts-tab">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MissingWarningCards />
         {showExpiry && <AlertCard
           testId="alert-renewal-horizon"
           title="Renewal horizon"

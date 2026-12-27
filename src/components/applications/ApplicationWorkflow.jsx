@@ -25,7 +25,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ApplicationStatusBadge } from '@/components/common/Common';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useRecordDecision, useSkipStages, useSubmitApplication } from '@/hooks/useMembershipApplications';
+import { useRecordDecision, useReviseDecision, useSkipStages, useSubmitApplication } from '@/hooks/useMembershipApplications';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ChecklistItems } from './MissingDetails';
@@ -33,7 +33,7 @@ import { applicationStatusLabel, formatDate, formatDateTime, todayDateOnly } fro
 import { PERMISSIONS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 import { eligibilityFailures, normalizeStatus } from '@/lib/applicationStatus';
-import { STAGES, STAGE_TITLES, askedByStage, currentStage, stageState, stageStep } from '@/lib/approvalStages';
+import { STAGES, STAGE_TITLES, askedByStage, currentStage, effectiveStep, stageState, stageStep } from '@/lib/approvalStages';
 import { Section } from './DecisionSections';
 import { chipTone } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
@@ -83,11 +83,12 @@ export function StatusTimeline({ application }) {
                     current && !asked && 'border-transparent bg-[#2563EB] text-white shadow-sm',
                     current && asked && chipTone('amber'),
                     state === 'refused' && chipTone('red'),
+                    state === 'returned' && chipTone('amber'),
                     state === 'skipped' && chipTone('amber'),
                     state === 'upcoming' && 'border-[color:var(--glass-border)] bg-white/40 text-slate-400 dark:bg-white/[0.02] dark:text-slate-500',
                   )}
                 >
-                  {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : state === 'refused' ? <CircleX className="h-3.5 w-3.5" /> : state === 'skipped' ? <SkipForward className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                  {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : state === 'refused' ? <CircleX className="h-3.5 w-3.5" /> : state === 'skipped' ? <SkipForward className="h-3.5 w-3.5" /> : state === 'returned' ? <CircleAlert className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
                   {t.label}
                 </span>
                 {skip && (
@@ -640,7 +641,7 @@ function SkipActions({ application, stage }) {
   };
   const skip = useSkipStages(application.id, { onSuccess: close });
   if (!application.allowSkip || !isAdmin() || stage === 'Board') return null;
-  const missing = stage === 'Eligibility' ? (application.checklist ?? []).filter((i) => !i.ok) : [];
+  const missing = stage === 'Eligibility' ? (application.checklist ?? []).filter((i) => !i.ok && i.level !== 'Optional') : [];
   const targets = stage === 'Eligibility' ? ['Committee', 'Board'] : ['Board'];
   return (
     <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-slate-800" data-testid="skip-actions">
@@ -727,6 +728,135 @@ function ApprovedCard({ application, stage, onShowLog }) {
   );
 }
 
+const REVISE_LABELS = { approved: 'Change (given by mistake)', skipped: 'Record decision', refused: 'Change decision', returned: 'Change decision' };
+
+/** A passed stage, changed afterwards: skipped gets its decision, a refusal is changed, an approval given by mistake is taken back. */
+function ReviseAction({ application, stage, state }) {
+  const { isAdmin, can } = useCurrentUser();
+  const [open, setOpen] = useState(false);
+  if (!isAdmin() || !can(P.Approve)) return null;
+  return (
+    <div className="mt-3">
+      <Button type="button" variant="outline" size="sm" data-testid={`revise-${stage}`} onClick={() => setOpen(true)}>
+        {REVISE_LABELS[state]}
+      </Button>
+      {open && (
+        <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="revise-dialog">
+            <ReviseForm application={application} stage={stage} state={state} onClose={() => setOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+function ReviseForm({ application, stage, state, onClose }) {
+  const approvedNow = state === 'approved';
+  const options = decisionsFor(stage).filter((d) => {
+    if (d.value === 'Approved') return !approvedNow;
+    if (d.value === 'NotApproved') return state !== 'refused';
+    return state !== 'returned';
+  });
+  const [decision, setDecision] = useState(options[0].value);
+  const [reason, setReason] = useState('');
+  const [mistake, setMistake] = useState(false);
+  const [meetingNo, setMeetingNo] = useState('');
+  const [meetingDate, setMeetingDate] = useState(todayDateOnly());
+  const [overrideReason, setOverrideReason] = useState('');
+  const revise = useReviseDecision(application.id, { onSuccess: onClose });
+
+  const approving = decision === 'Approved';
+  const isMember = normalizeStatus(application.status) === 'Approved';
+  const missingDocuments = stage === 'Eligibility' && approving ? (application.checklist ?? []).filter((i) => !i.ok && i.level === 'Mandatory') : [];
+  const showOverride = approving && (application.eligibilityChecks ?? []).some(blocks) && missingDocuments.length === 0;
+  const canSave = reason.trim() && (!approvedNow || mistake) && missingDocuments.length === 0 && (!showOverride || overrideReason.trim());
+
+  return (
+    <form
+      className="space-y-4"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!canSave) return;
+        revise.mutate({
+          stage,
+          decision,
+          reason: reason.trim(),
+          byMistake: mistake,
+          overrideReason: showOverride ? overrideReason.trim() : null,
+          meetingNo: meetingNo.trim() || null,
+          meetingDate: meetingDate || null,
+        });
+      }}
+    >
+      <DialogHeader>
+        <DialogTitle>{STAGE_TITLES[stage]}: change the decision</DialogTitle>
+        <DialogDescription>A new line is added to the activity log with your name. Nothing is removed.</DialogDescription>
+      </DialogHeader>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="New decision">
+        {options.map((d) => (
+          <Button key={d.value} type="button" role="radio" aria-checked={decision === d.value} size="sm" variant={decision === d.value ? 'default' : 'outline'} className="gap-1.5" onClick={() => setDecision(d.value)}>
+            <d.icon className="h-4 w-4" /> {d.label}
+          </Button>
+        ))}
+      </div>
+      {!approving && (
+        <p className={cn('rounded-lg border p-3 text-sm', chipTone('amber'))}>
+          {isMember
+            ? 'The member stays a member. A warning is shown on the member and on the dashboard until this stage is approved.'
+            : 'The application follows this decision: it is closed (not approved) or waits at this stage for information.'}
+        </p>
+      )}
+      {missingDocuments.length > 0 && (
+        <div role="alert" className={cn('rounded-lg border p-3 text-sm', chipTone('red'))}>
+          <p className="font-semibold">Eligible cannot be recorded while mandatory documents are missing:</p>
+          <ul className="list-disc pl-5">{missingDocuments.map((i) => <li key={`${i.key}-${i.label}`}>{i.label}</li>)}</ul>
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="revise-meeting">Meeting reference</Label>
+          <Input id="revise-meeting" autoCase={false} value={meetingNo} onChange={(e) => setMeetingNo(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="revise-date">Meeting date</Label>
+          <DatePicker id="revise-date" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="revise-reason">Reason (required)</Label>
+        <Textarea id="revise-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </div>
+      {showOverride && <OverrideField id="revise-override" value={overrideReason} onChange={setOverrideReason} />}
+      {approvedNow && (
+        <label className="flex items-start gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
+          <input type="checkbox" className="mt-1" data-testid="revise-mistake" checked={mistake} onChange={(e) => setMistake(e.target.checked)} />
+          This approval was given by mistake.
+        </label>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <LoadingButton type="submit" loading={revise.isPending} disabled={!canSave} data-testid="revise-save">Save change</LoadingButton>
+      </div>
+    </form>
+  );
+}
+
+/** A passed stage whose decision was changed to something other than an approval. */
+function ChangedCard({ application, stage, state }) {
+  const step = effectiveStep(application, stage);
+  return (
+    <div data-testid={`${stage.toLowerCase()}-changed`} className={cn('space-y-1 rounded-lg border p-3 text-sm', chipTone(state === 'refused' ? 'red' : 'amber'))}>
+      <p className="font-semibold">
+        {state === 'refused' ? 'Not approved' : 'Pending further information'}
+        {step ? ` · ${formatDate(step.meetingDate ?? step.createdAt)}${step.recordedBy ? ` by ${step.recordedBy}` : ''}` : ''}
+      </p>
+      {step?.comments && <p className="whitespace-pre-line">{step.comments}</p>}
+    </div>
+  );
+}
+
 /** One stage: the decision form while it is the current one, else what happened or what it waits for. */
 function StageCard({ application, stage, onShowLog }) {
   const { can } = useCurrentUser();
@@ -738,6 +868,7 @@ function StageCard({ application, stage, onShowLog }) {
     skipped: 'Skipped',
     current: asked ? 'Pending further information' : 'Waiting for decision',
     refused: 'Not approved',
+    returned: 'Pending further information',
     upcoming: '',
   }[state];
 
@@ -749,6 +880,9 @@ function StageCard({ application, stage, onShowLog }) {
           <p className="text-sm text-amber-800 dark:text-amber-300">
             Waiting for further information asked at this stage. A decision can be recorded at any time.
           </p>
+        )}
+        {stage === 'Eligibility' && application.checklist?.length > 0 && (
+          <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" />
         )}
         {/* key: a saved decision starts the form afresh */}
         <DecisionForm key={(application.approvalSteps ?? []).length} application={application} stage={stage} />
@@ -766,8 +900,10 @@ function StageCard({ application, stage, onShowLog }) {
       );
   } else if (state === 'skipped') {
     body = <SkippedCard application={application} stage={stage} />;
-  } else if (state === 'refused') {
-    body = <Note>The application was not approved. See the reason above.</Note>;
+  } else if (state === 'refused' || state === 'returned') {
+    body = effectiveStep(application, stage)
+      ? <ChangedCard application={application} stage={stage} state={state} />
+      : <Note>The application was not approved. See the reason above.</Note>;
   } else if (status === 'Rejected') {
     body = <Note>The application is closed.</Note>;
   } else if (status === 'Draft') {
@@ -788,6 +924,7 @@ function StageCard({ application, stage, onShowLog }) {
   return (
     <Stage stage={stage} state={heading}>
       {body}
+      {REVISE_LABELS[state] && status !== 'Draft' && <ReviseAction application={application} stage={stage} state={state} />}
     </Stage>
   );
 }
@@ -820,7 +957,7 @@ export function EligibilityPanel({ application }) {
     >
       <div className="space-y-4">
         <EligibilityChecklist checks={application.eligibilityChecks} />
-        {application.checklist?.length > 0 && (
+        {application.checklist?.length > 0 && !(currentStage(application) === 'Eligibility' && status !== 'Draft') && (
           <ChecklistItems items={application.checklist} participantId={application.participantId} applicationId={application.id} testId="eligibility-checklist" />
         )}
         {canSubmit && <SubmitForReview application={application} />}
@@ -842,6 +979,12 @@ export function ApprovalPanel({ application, showTimeline = true }) {
     <Section title="Review and approval" description="Eligibility is decided first, then the Membership Development Committee, then the Board of Directors.">
       <div className="space-y-5">
         {showTimeline && <ApplicationStatusHeader application={application} />}
+        {application.decisionWarnings?.length > 0 && (
+          <div role="alert" data-testid="decision-warning" className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm font-medium', chipTone('red'))}>
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            Changed after the Board approval: {application.decisionWarnings.join(', ')}. The member stays a member until you act.
+          </div>
+        )}
         <div className="space-y-4">
           {STAGES.map((stage) => (
             <StageCard key={stage} application={application} stage={stage} onShowLog={showLog} />

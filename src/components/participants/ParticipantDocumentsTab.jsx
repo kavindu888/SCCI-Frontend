@@ -41,7 +41,7 @@ export function documentSummaryOf(participant) {
 
 const BADGE = {
   Attached: chipTone('green'),
-  Missing: chipTone('amber'),
+  Missing: chipTone('red'),
   Pending: chipTone('blue'),
   Optional: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
 };
