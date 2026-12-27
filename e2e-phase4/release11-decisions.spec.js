@@ -91,9 +91,10 @@ test('a role someone would like to hold is ticked at registration and listed on 
   await expect(page.getByText('Common Chamber Roles:')).toHaveCount(0);
   const p = await api.post('/participants/individuals', { displayName: name, nic: randomNic(), mobile: '0771234567', profileDetails: { interestedRoles: ['Committee Member'] } });
   await page.goto('/chamber-roles');
+  await page.getByTestId('roles-view-interested').click();
   const row = page.getByTestId('roles-interested').getByTestId('interested-row').filter({ hasText: name });
   await expect(row).toContainText('Committee Member');
-  await row.getByRole('link').click();
+  await row.getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/participants/${p.id}`));
   expectNoConsoleErrors(errors);
 });

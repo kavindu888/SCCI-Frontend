@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/common/Chip';
+import { cn } from '@/lib/utils';
 import { CheckboxGroup } from '@/components/common/ClientFormControls';
 import { linkClass, tdClass, thClass } from '@/components/common/FilterBits';
 import { inputClass } from '@/components/services/ServiceDialogs';
@@ -29,14 +31,17 @@ export function RoleInterestField({ value, onChange }) {
   );
 }
 
-export function InterestedInRoles() {
-  const { data: options } = useRoleOptions();
-  const [position, setPosition] = useState('');
-  const { data } = useQuery({
+export const useInterested = (position) =>
+  useQuery({
     queryKey: ['chamber-roles', 'interested', position],
     queryFn: () => listInterestedInRoles({ position }),
     staleTime: 0,
   });
+
+export function InterestedInRoles() {
+  const { data: options } = useRoleOptions();
+  const [position, setPosition] = useState('');
+  const { data } = useInterested(position);
   const items = data?.items ?? [];
   return (
     <Card>
@@ -46,7 +51,7 @@ export function InterestedInRoles() {
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Interested in future roles ({data?.total ?? 0})</h3>
             <p className="text-[11px] text-slate-500">Open a person to check the record and give the role.</p>
           </div>
-          <select aria-label="Interested role" className={`${inputClass} w-auto`} value={position} onChange={(e) => setPosition(e.target.value)}>
+          <select aria-label="Interested role" className={cn(inputClass, 'w-full sm:w-64')} value={position} onChange={(e) => setPosition(e.target.value)}>
             <option value="">All roles</option>
             {positionsOf(options).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
@@ -56,7 +61,7 @@ export function InterestedInRoles() {
           <div className="max-h-96 overflow-auto">
             <table className="w-full">
               <thead className="border-b border-slate-200 dark:border-slate-800">
-                <tr>{['Person', 'Type', 'Interested in'].map((h) => <th key={h} className={thClass}>{h}</th>)}</tr>
+                <tr>{['Person', 'Type', 'Interested in', ''].map((h) => <th key={h} className={thClass}>{h}</th>)}</tr>
               </thead>
               <tbody>
                 {items.map((p) => (
@@ -66,7 +71,14 @@ export function InterestedInRoles() {
                       {p.number && <span className="block text-[11px] text-slate-500">{p.number}</span>}
                     </td>
                     <td className={tdClass}><Chip tone={p.isMember ? 'green' : 'grey'}>{p.isMember ? 'Member' : 'Not a member yet'}</Chip></td>
-                    <td className={tdClass}>{p.roles.join(', ')}</td>
+                    <td className={tdClass}>
+                      <div className="flex flex-wrap gap-1">{p.roles.map((r) => <Chip key={r} tone="blue">{r}</Chip>)}</div>
+                    </td>
+                    <td className={`${tdClass} text-right`}>
+                      <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                        <Link to={`/participants/${p.participantId}?tab=chamber-roles`}>Give role</Link>
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

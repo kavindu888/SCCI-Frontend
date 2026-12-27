@@ -219,12 +219,12 @@ test.describe('3. Chamber roles and positions', () => {
     await page.goto('/chamber-roles');
     await page.getByLabel('Search roles').fill(m.name);
     await expect(page.getByTestId('roles-row')).toHaveCount(2);
-    await page.getByLabel('Role status').selectOption('current');
+    await page.getByTestId('roles-view-current').click();
     await expect(page.getByTestId('roles-row')).toHaveCount(1);
     await expect(page.getByTestId('roles-row')).toContainText('Treasurer');
-    await page.getByLabel('Role status').selectOption('past');
+    await page.getByTestId('roles-view-past').click();
     await expect(page.getByTestId('roles-row')).toContainText('President');
-    await page.getByLabel('Role status').selectOption('all');
+    await page.getByTestId('roles-view-all').click();
     await page.getByLabel('Position', { exact: true }).selectOption('President');
     await expect(page.getByTestId('roles-row')).toHaveCount(1);
     await page.getByLabel('Position', { exact: true }).selectOption('');

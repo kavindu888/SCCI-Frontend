@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/common/Common';
@@ -11,7 +12,7 @@ import { linkClass, tdClass, thClass } from '@/components/common/FilterBits';
 import { Field, inputClass } from '@/components/services/ServiceDialogs';
 import { approvalText, roleDates } from '@/components/roles/ChamberRolesTab';
 import { useRoleOptions } from '@/components/roles/RoleParts';
-import { InterestedInRoles } from '@/components/roles/RoleInterest';
+import { InterestedInRoles, useInterested } from '@/components/roles/RoleInterest';
 import { apiErrorMessage } from '@/api/client';
 import { listChamberRoles } from '@/api/stage3.api';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -20,14 +21,36 @@ import { ROLE_PAGE_SIZES } from '@/lib/stage3';
 import ReportButton from '@/reports/ReportButton';
 import { chamberRolesReport } from '@/reports/definitions/stage3Reports';
 
-const noFilters = { position: '', committee: '', status: 'all', heldOn: '', search: '' };
+const noFilters = { position: '', committee: '', heldOn: '', search: '' };
+
+// The tabs: the first three are the role register by status, the last is who would like a role.
+const VIEWS = [
+  { value: 'all', label: 'All roles', status: '' },
+  { value: 'current', label: 'Current', status: 'current' },
+  { value: 'past', label: 'Past', status: 'past' },
+];
+
+function Count({ value }) {
+  if (value === undefined) return null;
+  return <span className="ml-1.5 rounded-full bg-black/10 px-1.5 text-[10px] font-bold tabular-nums dark:bg-white/15">{value}</span>;
+}
 
 /** Every role held in the chamber, with filters, "held on" date and export. */
 export default function ChamberRolesPage() {
   const { data: options } = useRoleOptions();
   const [filters, setFilters] = useState(noFilters);
   const search = useDebounce(filters.search.trim(), 300);
-  const query = { ...filters, status: filters.status === 'all' ? '' : filters.status, search };
+  const [params, setParams] = useSearchParams();
+  const view = [...VIEWS.map((v) => v.value), 'interested'].includes(params.get('view')) ? params.get('view') : 'all';
+  const query = { ...filters, status: VIEWS.find((v) => v.value === view)?.status ?? '', search };
+  const counts = useQueries({
+    queries: VIEWS.map((v) => ({
+      queryKey: ['chamber-roles', 'count', v.value],
+      queryFn: () => listChamberRoles({ status: v.status, page: 1, pageSize: 1 }),
+      staleTime: 0,
+    })),
+  });
+  const interested = useInterested('');
   const [total, setTotal] = useState(undefined);
   const paging = usePaging(total, ROLE_PAGE_SIZES);
   const { data, isError, error } = useQuery({
@@ -38,10 +61,26 @@ export default function ChamberRolesPage() {
   if (data && data.total !== total) setTotal(data.total);
   const set = (patch) => { setFilters({ ...filters, ...patch }); paging.setPage(1); };
   const items = data?.items ?? [];
+  const show = (next) => {
+    paging.setPage(1);
+    setParams(next === 'all' ? {} : { view: next }, { replace: true });
+  };
 
   return (
     <div className="space-y-4" data-testid="chamber-roles-page">
       <PageHeader title="Chamber Roles" description="Positions held in the chamber and its committees, current and past." />
+      <Tabs value={view} onValueChange={show}>
+        <TabsList aria-label="Chamber roles views">
+          {VIEWS.map((v, i) => (
+            <TabsTrigger key={v.value} value={v.value} data-testid={`roles-view-${v.value}`}>{v.label}<Count value={counts[i].data?.total} /></TabsTrigger>
+          ))}
+          <TabsTrigger value="interested" data-testid="roles-view-interested">Interested in future roles<Count value={interested.data?.total} /></TabsTrigger>
+        </TabsList>
+        <TabsContent value="interested" className="mt-4">
+          <InterestedInRoles />
+        </TabsContent>
+        {view !== 'interested' && (
+        <TabsContent value={view} className="mt-4 space-y-4">
       <Card>
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Position">
@@ -54,13 +93,6 @@ export default function ChamberRolesPage() {
             <select aria-label="Committee" className={inputClass} value={filters.committee} onChange={(e) => set({ committee: e.target.value })}>
               <option value="">All committees</option>
               {(options?.committees ?? []).map((o) => <option key={o.id} value={o.name}>{o.name}</option>)}
-            </select>
-          </Field>
-          <Field label="Status">
-            <select aria-label="Role status" className={inputClass} value={filters.status} onChange={(e) => set({ status: e.target.value })}>
-              <option value="all">All</option>
-              <option value="current">Current</option>
-              <option value="past">Past</option>
             </select>
           </Field>
           <div className="space-y-1">
@@ -112,7 +144,9 @@ export default function ChamberRolesPage() {
             onPageChange={paging.setPage} onPageSizeChange={paging.setPageSize} />
         </CardContent>
       </Card>
-      <InterestedInRoles />
+        </TabsContent>
+        )}
+      </Tabs>
     </div>
   );
 }
