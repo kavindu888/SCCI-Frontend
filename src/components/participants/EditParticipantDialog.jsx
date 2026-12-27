@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useUpdateParticipant } from '@/hooks/useParticipants';
 import { GeoFields } from '@/components/common/GeoFields';
-import { restrictSriLankanPhoneInput, validateSriLankanPhone } from '@/lib/validation';
+import { restrictSriLankanNicInput, restrictSriLankanPhoneInput, validateSriLankanNIC, validateSriLankanPhone } from '@/lib/validation';
 import {
   BUSINESS_CHALLENGES, COMMITTEE_INTERESTS, COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, ENTREPRENEUR_CATEGORIES,
   MAJOR_MARKETS, SERVICES_REQUIRED, cleanDetails,
@@ -57,6 +57,7 @@ export default function EditParticipantDialog({ participant }) {
     website: participant.website || '',
     socialMedia: participant.socialMedia || '',
     // Individual
+    nic: ind?.nic || '',
     nameWithInitials: ind?.nameWithInitials || '',
     dateOfBirth: ind?.dateOfBirth ? String(ind.dateOfBirth).slice(0, 10) : '',
     title: ind?.title || '',
@@ -83,6 +84,7 @@ export default function EditParticipantDialog({ participant }) {
       finalValue = restrictSriLankanPhoneInput(value);
     }
     if (validationError) setValidationError('');
+    if (name === 'nic') finalValue = restrictSriLankanNicInput(value);
     setFormData((prev) => ({ ...prev, [name]: finalValue }));
   };
 
@@ -109,7 +111,17 @@ export default function EditParticipantDialog({ participant }) {
         return;
       }
     }
+    // The NIC is sent only when it was changed (old V number -> new 12-digit number), so older records still save.
+    const nicChanged = Boolean(ind) && formData.nic !== (ind.nic || '');
+    if (nicChanged) {
+      const v = validateSriLankanNIC(formData.nic);
+      if (!v.isValid) {
+        setValidationError(v.message);
+        return;
+      }
+    }
     const payload = { ...formData, profileDetails: cleanDetails(details) ?? null };
+    if (!nicChanged) delete payload.nic;
     if (ind) {
       // Sent only when it was changed, so an older record without a nominee can still be edited.
       const before = nomineeOf(ind);
@@ -251,6 +263,11 @@ export default function EditParticipantDialog({ participant }) {
             </div>
             {ind && (
               <>
+                <div>
+              <label htmlFor="edit-nic" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">NIC number</label>
+              <input id="edit-nic" type="text" name="nic" maxLength={12} placeholder="912345678V or 199123405678" value={formData.nic} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white" />
+              <p className="mt-1 text-[11px] text-slate-500">A change (e.g. old V number to the 12-digit number) is kept in the change history.</p>
+            </div>
                 <div>
               <label htmlFor="edit-nameWithInitials" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Name with initials</label>
               <input id="edit-nameWithInitials" type="text" name="nameWithInitials" maxLength={150} value={formData.nameWithInitials} onChange={handleChange} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white" />

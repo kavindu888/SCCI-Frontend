@@ -92,11 +92,11 @@ export default function DashboardAlertsWidget({ analytics }) {
   const validity = useListFilters(expiring, {
     category: { label: 'Categories', get: (m) => humanize(m.category) },
     status: { label: 'Statuses', get: (m) => humanize(m.status) },
-  }, (m) => `${m.displayName} ${m.membershipNo ?? ''}`);
+  }, (m) => `${m.displayName} ${m.membershipNo ?? ''} ${m.searchKeys ?? ''}`);
   const ageOutGroup = ageOut.filter(AGE_OUT_FILTERS.find((f) => f.value === ageOutFilter).keep);
   const ageOutSearch = useListFilters(ageOutGroup, {
     state: { label: 'States', get: (y) => (y.hasAgedOut ? 'Aged out' : 'Not yet') },
-  }, (y) => `${y.displayName} ${y.scciCode ?? ''}`);
+  }, (y) => `${y.displayName} ${y.scciCode ?? ''} ${y.searchKeys ?? ''}`);
   const shownAgeOut = ageOutSearch.rows;
   const ageOutAge = a.youthMaxAge + 1;
   // QA1: the Alerts settings switches (Admin Settings, Policies). A switched-off alert is not shown.
@@ -183,7 +183,7 @@ export default function DashboardAlertsWidget({ analytics }) {
           <DashboardEmpty title={`No membership ends within the next ${a.expiryAlertDays} days`} />
         ) : (
           <>
-          <ListFilterBar bar={validity.bar} testId="validity-filters" placeholder="Search member name or number" />
+          <ListFilterBar bar={validity.bar} testId="validity-filters" placeholder="Search name, NIC, SCCI ID or number" />
           {validity.rows.length === 0 && <p data-testid="validity-filter-empty" className="py-6 text-center text-xs text-slate-500">No member matches this selection.</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -240,7 +240,7 @@ export default function DashboardAlertsWidget({ analytics }) {
             {AGE_OUT_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
           </select>
         </label>
-        {ageOutGroup.length > 0 && <ListFilterBar bar={ageOutSearch.bar} testId="age-out-filters" placeholder="Search member name or code" />}
+        {ageOutGroup.length > 0 && <ListFilterBar bar={ageOutSearch.bar} testId="age-out-filters" placeholder="Search name, NIC or SCCI ID" />}
         {shownAgeOut.length === 0 ? (
           <DashboardEmpty title={ageOut.length === 0 ? 'No Youth Club member is near the age limit' : ageOutGroup.length > 0 ? 'Nobody matches this selection' : 'Nobody in this group is near the age limit'} hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
         ) : (

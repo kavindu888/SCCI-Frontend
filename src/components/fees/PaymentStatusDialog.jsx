@@ -69,7 +69,7 @@ function PaymentStatusBody({ initial }) {
           <option value="Unpaid">Unpaid (any)</option>
           {Object.entries(PAYMENT_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <Input aria-label="Search member" placeholder="Search name or number" className="h-9 w-56 text-xs" value={search} onChange={change(setSearch)} />
+        <Input aria-label="Search member" placeholder="Search name, NIC, SCCI ID or number" className="h-9 w-56 text-xs" value={search} onChange={change(setSearch)} />
         <ReportButton report={paymentStatusReport} pageData={{ params, filterSummary }} testId="payment-status-export" />
       </div>
 

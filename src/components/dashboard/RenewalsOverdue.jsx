@@ -18,7 +18,7 @@ export default function RenewalsOverdue({ rows }) {
   const filters = useListFilters(rows, {
     category: { label: 'Categories', get: (m) => m.categoryName },
     status: { label: 'Statuses', get: (m) => humanize(m.status) },
-  }, (m) => `${m.displayName} ${m.membershipNo ?? ''} ${m.lifeMemberNo ?? ''}`);
+  }, (m) => `${m.displayName} ${m.membershipNo ?? ''} ${m.lifeMemberNo ?? ''} ${m.searchKeys ?? ''}`);
   const shown = filters.rows;
   const paging = usePaging(shown.length);
   return (
@@ -31,7 +31,7 @@ export default function RenewalsOverdue({ rows }) {
         <DashboardEmpty title="No renewal is overdue" />
       ) : (
         <>
-          <ListFilterBar bar={filters.bar} testId="renewals-filters" placeholder="Search member name or number" onChange={() => paging.setPage(1)} />
+          <ListFilterBar bar={filters.bar} testId="renewals-filters" placeholder="Search name, NIC, SCCI ID or number" onChange={() => paging.setPage(1)} />
           {shown.length === 0 && <p data-testid="renewals-filter-empty" className="py-6 text-center text-xs text-slate-500">No overdue renewal matches this selection.</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">

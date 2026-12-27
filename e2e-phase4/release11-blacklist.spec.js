@@ -129,6 +129,8 @@ test('New Intake with that NIC shows the popup and blocks; staff have no overrid
 });
 
 test('an administrator overrides with a reason: registered once and written into the history', async ({ page }) => {
+  // One NIC is one person: the flagged account gives up this number (the blacklist keeps it) before it is used again.
+  await api.put(`/participants/${person}`, { nic: randomNic() });
   await theme(page, 'dark');
   const errors = await openAs(page, token);
   await page.goto('/intake/new');

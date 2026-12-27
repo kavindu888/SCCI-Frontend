@@ -125,11 +125,8 @@ test.describe('2. Blacklist warnings never block', () => {
     await expect(warning).toContainText(red.number);
     await expect(warning.getByRole('link')).toHaveAttribute('href', `/participants/${red.id}`);
 
-    // nothing blocks: the registration API still saves, and says so
-    const saved = await api.post('/participants/individuals', { displayName: `Same Person ${tag}`, nic: nic.long, mobile: '0771234567', ...NOMINEE });
-    expect(saved.blacklistMatches?.[0]?.colour).toBe('Red');
-    const log = await api.get(`/participants/${saved.id}/change-log`).catch(() => null);
-    if (log) expect(JSON.stringify(log)).toContain('Blacklist');
+    // one NIC is one person: the other spelling cannot be registered a second time
+    expect(await status('post', '/participants/individuals', { displayName: `Same Person ${tag}`, nic: nic.long, mobile: '0771234567', ...NOMINEE })).toBe(409);
     expectNoConsoleErrors(errors.filter((e) => !/404|409/.test(e)));
   });
 
@@ -157,8 +154,7 @@ test.describe('2. Blacklist warnings never block', () => {
     const nic = nicPair();
     const red = await member(`Draft Red ${tag}`, nic.old);
     await api.post(`/ratings/${red.id}/entries`, { colour: 'Red' });
-    const other = await person(`Draft Other ${tag}`, nic.long);
-    const app = await api.post('/membership-applications', { participantId: other.id, categoryApplied: 'IndividualNormal' });
+    const app = await api.post('/membership-applications', { participantId: red.id, categoryApplied: 'IndividualNormal' });
     expect(JSON.stringify(app.blacklistMatches ?? [])).toContain('Red');
     const detail = await api.get(`/membership-applications/${app.id}`);
     expect(JSON.stringify(detail)).toContain('BlacklistWarning');
