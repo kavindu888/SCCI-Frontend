@@ -379,6 +379,8 @@ test("P6-10: Alerts: renewal horizon, urgent, pending deactivation, age-out; reg
   );
 
   const ageOut = tab.getByTestId("age-out-register");
+  await expect(ageOut.getByTestId("age-out-filter")).toHaveValue("affiliates");
+  await ageOut.getByTestId("age-out-filter").selectOption("all");
   if (alerts.ageOut.length === 0)
     await expect(ageOut.getByTestId("dashboard-empty")).toBeVisible();
   else

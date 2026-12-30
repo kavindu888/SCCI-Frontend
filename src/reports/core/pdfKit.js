@@ -729,7 +729,7 @@ export async function createPdfKit(cfg) {
       doc.setLineWidth(0.2);
       doc.line(MARGIN, PAGE_H - 13, PAGE_W - MARGIN, PAGE_H - 13);
       kit.text(`${short}  |  ${cfg.reportName}  |  Confidential`, MARGIN, PAGE_H - 8.6, { size: 7, color: 'muted' });
-      kit.text(`Page ${p} of ${pages}`, PAGE_W - MARGIN, PAGE_H - 8.6, { size: 7, color: 'muted', align: 'right' });
+      kit.text(`Page ${p} of ${pages}`, PAGE_W / 2, PAGE_H - 8.6, { size: 7, color: 'muted', align: 'center' });
     }
     return doc.output('arraybuffer');
   };

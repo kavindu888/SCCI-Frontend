@@ -79,6 +79,7 @@ test('R1-1: Dashboard report: only the ticked tabs, page per tab, API numbers, "
   for (const n of [a.kpis.chamberRoll, a.kpis.intakePipeline]) expect(text).toContain(String(n));
   pages.forEach((t, i) => expect(t, `footer on page ${i + 1}`).toContain(`Page ${i + 1} of ${pages.length}`));
   expect(text).toContain('Confidential');
+  expect(text).not.toMatch(/powered by|ceybase/i); // vendor mark belongs to the system screens only, never reports
   expect(text).toContain('|');
   expect(text).not.toContain('�');
   expect(text).not.toMatch(PLACEHOLDERS);

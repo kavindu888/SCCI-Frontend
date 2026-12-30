@@ -98,7 +98,7 @@ test('P7b-2b: Phase 6b screens: membership details + edit with reason, change hi
   const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567' });
   const future = new Date(Date.now() + 100 * 86400000).toISOString().slice(0, 10);
   const saved = await api.post(`/participants/${p.id}/existing-member`, {
-    memberSince: '2006-06-06', category: 'IndividualNormal', validUntil: future, oldMembershipNo: 'P7B-OLD',
+    memberSince: '2006-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: future, oldMembershipNo: 'P7B-OLD',
   });
   await api.post(`/members/${saved.memberId}/payments/historical`, {
     paidDate: '2015-01-10', amount: 1500, year: 2015, purpose: 'Annual fee', receiptNo: 'R-7B',
@@ -137,9 +137,10 @@ const ADMIN_TABS = [
   ['scale', 'Enterprise Scale Thresholds'],
   ['policy', 'Policies & DB Maintenance'],
   ['users', 'User Accounts & Roles'],
+  ['services', 'Services'],
 ];
 
-test('P7b-3: Admin Settings shell: hero, 8 folder tabs (colours, icon tiles, edge arrows)', async ({ page }) => {
+test('P7b-3: Admin Settings shell: hero, 9 folder tabs (colours, icon tiles, edge arrows)', async ({ page }) => {
   // These checks start from the dark look; the app default is light, so the test asks for dark once (a choice made later is kept).
   await page.addInitScript(() => { if (!localStorage.getItem('scci_theme_default_light')) { localStorage.setItem('scci_theme', 'dark'); localStorage.setItem('scci_theme_default_light', '1'); } });
   const errors = await openAs(page, token);
@@ -178,6 +179,7 @@ test('P7b-4: Admin Settings tab contents in light and dark (forms, fee matrix, s
     scale: /Enterprise Scale/,
     policy: /Membership lifecycle/,
     users: /User/,
+    services: /Training & Workshops/,
   };
   for (const theme of ['dark', 'light']) {
     await page.addInitScript((t) => (localStorage.setItem('scci_theme', t), localStorage.setItem('scci_theme_default_light', '1')), theme);

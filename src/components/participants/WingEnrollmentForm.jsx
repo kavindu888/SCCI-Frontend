@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { wingEnrollmentSchema } from '@/schemas/wingEnrollment.schema';
 import { Chip, chipTone } from '@/components/common/Chip';
 import DatePicker from '@/components/common/DatePicker';
+import { todayDate } from '@/lib/dates';
 
 // P4c-3: "Prefer not to say" is always allowed.
 const DISABILITY_TYPES = [
@@ -107,7 +108,7 @@ export default function WingEnrollmentForm({
     const dob = new Date(dobString);
     if (isNaN(dob.getTime())) return null;
 
-    const diffMs = Date.now() - dob.getTime();
+    const diffMs = todayDate().getTime() - dob.getTime();
     const age = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 365.25));
     const exceedsMax = age > policy.youthMaxAge;
     const belowMin = age < policy.youthMinAge;
@@ -131,7 +132,7 @@ export default function WingEnrollmentForm({
     if (isActuallyMember && joinDateStr) {
       const joinDate = new Date(joinDateStr);
       if (!isNaN(joinDate.getTime())) {
-        const diffMonths = Math.max(0, (Date.now() - joinDate.getTime()) / (1000 * 60 * 60 * 24 * 30.4375));
+        const diffMonths = Math.max(0, (todayDate().getTime() - joinDate.getTime()) / (1000 * 60 * 60 * 24 * 30.4375));
         systemYears = Math.floor(diffMonths / 12);
         systemMonths = Math.floor(diffMonths % 12);
       }
@@ -144,7 +145,7 @@ export default function WingEnrollmentForm({
     } else if (extraData.historicalChamberJoinDate) {
       const hDate = new Date(extraData.historicalChamberJoinDate);
       if (!isNaN(hDate.getTime())) {
-        const diffYears = Math.max(0, (Date.now() - hDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
+        const diffYears = Math.max(0, (todayDate().getTime() - hDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
         legacyYears = Math.floor(diffYears);
       }
     }
@@ -751,7 +752,7 @@ export default function WingEnrollmentForm({
                     if (e.target.value) {
                       const hDate = new Date(e.target.value);
                       if (!isNaN(hDate.getTime())) {
-                        const years = Math.max(0, Math.floor((Date.now() - hDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25)));
+                        const years = Math.max(0, Math.floor((todayDate().getTime() - hDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25)));
                         handleExtraChange('historicalActiveYears', years);
                       }
                     }

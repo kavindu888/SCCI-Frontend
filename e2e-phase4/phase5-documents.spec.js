@@ -57,13 +57,13 @@ test('P5-0: Documents tab: BR slot, photo placeholder/replace/remove, 3 named do
   await expect(br.getByTestId('slot-state')).toHaveText('Attached');
   await expect(br.getByTestId('slot-file')).toHaveText(/^spices-br\.pdf · PDF · \d+ B$/);
   await expect(page.getByText(/bank statement/i)).toHaveCount(0);
-  await expect(page.getByTestId('identity-slot')).toHaveCount(0);
+  await expect(page.getByTestId('identity-slot-NIC copy')).toBeVisible(); // Release 1.1: its own slot, empty here
 
   // No photo: the placeholder avatar (initials) in the header and the photo slot.
   await expect(page.getByTestId('header-avatar')).toHaveAttribute('data-avatar', 'placeholder');
   await expect(page.getByTestId('header-avatar')).toContainText('PD');
   const photo = page.getByTestId('photo-slot');
-  await expect(photo.getByTestId('slot-state')).toHaveText('Optional');
+  await expect(photo.getByTestId('slot-state')).toHaveText(p.type === 'Organisation' || p.type === 'Association' ? 'Optional' : 'Missing');
   await expect(photo.getByTestId('documents-avatar')).toHaveAttribute('data-avatar', 'placeholder');
 
   // A PDF is not a photo.
@@ -162,8 +162,10 @@ test('P5-0: New Intake: an individual without a business passes the documents ru
   await expect(page.getByTestId('other-document-row')).toHaveCount(1);
 
   await page.getByRole('button', { name: /Continue to submit/ }).click();
-  const docs = page.getByTestId('eligibility-checks').getByRole('listitem').filter({ hasText: 'Required documents' });
-  await expect(docs).toContainText('No document is required (no business profile).');
+  // The right column lists every document by name; an individual without a business needs no BR certificate.
+  const list = page.getByTestId('rail-checklist');
+  await expect(list.getByTestId('rail-checklist-identity')).toBeVisible();
+  await expect(list.getByTestId('rail-checklist-br')).toHaveCount(0);
   await expect(page.getByTestId('eligibility-checks')).not.toContainText('NIC or passport');
   await expect(page.getByTestId('eligibility-checks')).not.toContainText('Bank statements');
   expectNoConsoleErrors(errors);

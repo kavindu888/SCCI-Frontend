@@ -212,7 +212,7 @@ test('QA2-E: source scan: no native browser dialog call and no hand-made pill on
   const nativeCalls = grep('(^|[^.A-Za-z])(window\\.)(confirm|alert|prompt)\\(|(^|[^A-Za-z.])(alert|prompt)\\(');
   const real = nativeCalls.split('\n').filter((l) => l && !/:\s*(\/\/|\*|\/\*)/.test(l.replace(/^[^:]*:\d+:/, ':'))).join('\n');
   expect(real.trim(), 'native dialog calls').toBe('');
-  const hand = grep('<span[^>]*className=\\"[^\\"]*(px-[0-9.]+ )[^\\"]*rounded-full[^\\"]*(bg-)', '":!src/components/common/Chip.jsx" ":!src/components/ui/*" ":!src/components/chamberServices/*" ":!src/components/consultation/*"');
+  const hand = grep('<span[^>]*className=\\"[^\\"]*(px-[0-9.]+ )[^\\"]*rounded-full[^\\"]*(bg-)', '":!src/components/common/Chip.jsx" ":!src/components/ui/*" ":!src/components/consultation/*"');
   // A solid blue number badge (a count on a button) is not a status pill.
   const pills = hand.split('\n').filter((l) => l && !l.includes('bg-blue-600')).join('\n');
   expect(pills.trim(), 'hand-made pills outside the shared Chip').toBe('');

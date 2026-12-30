@@ -19,7 +19,7 @@ export default function StepParticipant({ onDone, existingMember = false }) {
           <TabsTrigger value="association">Register Association</TabsTrigger>
         </TabsList>
         <TabsContent value="individual">
-          <IndividualParticipantForm onSuccess={onDone} existingMember={existingMember} hideRoles={!existingMember} />
+          <IndividualParticipantForm onSuccess={onDone} existingMember={existingMember} hideRoles />
         </TabsContent>
         <TabsContent value="organisation">
           <OrganisationParticipantForm entityType="Organisation" onSuccess={onDone} existingMember={existingMember} />

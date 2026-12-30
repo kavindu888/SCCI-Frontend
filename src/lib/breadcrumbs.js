@@ -13,7 +13,6 @@ const REGISTRY = [
   { pattern: '/wings/:wingType', kind: 'static', label: 'Wing Directory', root: true },
   /* ── Sections B through H temporarily commented out pending Executive / Senior Director Approval ── */
   /*
-  { pattern: '/chamber-services', kind: 'static', label: 'Chamber Services', root: true },
   { pattern: '/training-programmes', kind: 'static', label: 'Training Academy', root: true },
   { pattern: '/lobbying-activities', kind: 'static', label: 'Lobbying & Advocacy', root: true },
   { pattern: '/projects-and-events', kind: 'static', label: 'Projects & Events', root: true },
@@ -21,6 +20,10 @@ const REGISTRY = [
   { pattern: '/consultation-assignments', kind: 'static', label: 'Consultations & Diagnostics', root: true },
   { pattern: '/job-bank', kind: 'static', label: 'Job Bank Service', root: true },
   */
+  { pattern: '/services', kind: 'static', label: 'Services', root: true },
+  { pattern: '/ratings', kind: 'static', label: 'Ratings', root: true },
+  { pattern: '/chamber-roles', kind: 'static', label: 'Chamber Roles', root: true },
+  { pattern: '/missing-details', kind: 'static', label: 'Missing details', root: true },
   { pattern: '/scale-businesses', kind: 'static', label: 'Businesses by scale', root: true },
   { pattern: '/admin/settings', kind: 'static', label: 'Admin Settings & Profile', root: true },
   { pattern: '/participants/:id', kind: 'participant' },

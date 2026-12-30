@@ -170,7 +170,7 @@ export default function StepSubmit({ application, participant, onStartAnother, o
               <li>Eligibility is screened.</li>
               <li>The Membership Development Committee reviews the application.</li>
               <li>After the Committee approves, the Board of Directors decides.</li>
-              <li>On Board approval the member code is assigned and the first bill is created.</li>
+              <li>On Board approval the member code is assigned. No bill is created automatically.</li>
             </ol>
           </div>
         )}

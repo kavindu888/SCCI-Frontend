@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, YEAR } from './helpers.js';
+import { apiClient, draftApplication, expectNoConsoleErrors, login, openAs, YEAR, fillFeeApproval } from './helpers.js';
 
 // P6-14: one regression pass over the four Release 1 screens (Dashboard, New Intake, Applications, Admin Settings),
 // with zero console errors. Throwaway database only (see playwright.config.js).
@@ -117,6 +117,7 @@ test('P6-14 regression: Dashboard tabs, Intake to Approved, participant detail f
     await page.getByRole('button', { name: 'Edit Association' }).click();
     await page.getByLabel('Entrance fee (one time)').fill('2100');
     await page.getByRole('spinbutton', { name: 'Yearly subscription' }).fill('1100');
+    await fillFeeApproval(page.getByTestId('fee-edit-dialog'), 'Regression fee edit');
     await page.getByTestId('fee-edit-dialog').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Association saved.' })).toBeVisible();
     await page.reload();

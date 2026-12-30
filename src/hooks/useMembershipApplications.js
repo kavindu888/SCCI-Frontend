@@ -109,6 +109,20 @@ export const useRecordDecision = (id, { onSuccess, onError } = {}) => {
   });
 };
 
+export const useSkipStages = (id, { onSuccess } = {}) => {
+  const queryClient = useQueryClient();
+  return useApiMutation({
+    mutationFn: (payload) => applicationsApi.skipStages(id, payload),
+    invalidate: () => [['application'], ['applications'], ['participant'], ['participants'], ['recent-applications'], ['dashboard']],
+    success: (_data, v) => `Skipped to ${v.to}.`,
+    onSuccess,
+    onError: (error) => {
+      if (error?.response?.status === 409) queryClient.invalidateQueries({ queryKey: ['application', id] });
+      return false;
+    },
+  });
+};
+
 export const useUpdateDraftApplication = (id, { onSuccess } = {}) =>
   useApiMutation({
     mutationFn: (payload) => applicationsApi.updateDraft(id, payload),
@@ -122,5 +136,13 @@ export const useDeleteDraftApplication = (id, { onSuccess } = {}) =>
     mutationFn: (overrideId) => applicationsApi.deleteDraft(overrideId || id),
     invalidate: () => [['applications'], ['participant']],
     success: 'Draft application deleted successfully.',
+    onSuccess,
+  });
+
+export const useReviseDecision = (id, { onSuccess } = {}) =>
+  useApiMutation({
+    mutationFn: (payload) => applicationsApi.reviseDecision(id, payload),
+    invalidate: () => [['application'], ['applications'], ['participant'], ['participants'], ['members'], ['member'], ['dashboard'], ['missing-details']],
+    success: 'Decision changed and logged.',
     onSuccess,
   });

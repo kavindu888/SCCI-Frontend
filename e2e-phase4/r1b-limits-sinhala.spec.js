@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate } from './helpers';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, setDate, fillNominee } from './helpers';
 
 // R1 final verification, part B: task 3 (text limits in the web form match the server) and task 5 (Sinhala and Tamil typed
 // in the browser: intake, save, participant page, search).

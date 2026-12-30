@@ -1,3 +1,5 @@
+import { announceBlacklist } from '@/lib/blacklistToast';
+import { handleBlacklistError } from '@/lib/blacklist';
 import axios from 'axios';
 import { getToken, logout } from '@/lib/auth';
 
@@ -29,7 +31,10 @@ export const setPasswordChangeRequiredHandler = (fn) => {
 };
 
 client.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config?.method && response.config.method !== 'get') announceBlacklist(response.data);
+    return response;
+  },
   (error) => {
     // A 401 from the sign-in call itself just means wrong credentials: the login form shows it; nothing to log out of.
     const isLoginCall = String(error.config?.url ?? '').endsWith('/auth/login');
@@ -40,7 +45,8 @@ client.interceptors.response.use(
     if (error.response?.status === 403 && error.response.data?.error?.name === 'PasswordChangeRequired') {
       onPasswordChangeRequired();
     }
-    return Promise.reject(error);
+    // A blacklisted person: the popup; an administrator's override repeats the request once.
+    return handleBlacklistError(error, client);
   },
 );
 

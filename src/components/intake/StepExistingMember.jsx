@@ -1,3 +1,4 @@
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -12,20 +13,27 @@ import { useSaveExistingMember } from '@/hooks/useParticipants';
 import { CATEGORY_LABELS, categoryOptionsFor } from '@/lib/enums';
 import { formatDate, todayDateOnly } from '@/lib/formatters';
 import DatePicker from '@/components/common/DatePicker';
+import { RecordNoteFields } from '@/components/participants/NomineeFields';
+import MemberProposerFields, { describeProposer } from '@/components/intake/MemberProposerFields';
+import ParticipantDocumentsTab from '@/components/participants/ParticipantDocumentsTab';
+import { RoleFields, emptyRole, roleBody } from '@/components/roles/RoleParts';
+import { Plus, Trash2 } from 'lucide-react';
 
 // P6b-1: steps 4 and 5 of New Intake in "Existing member" mode. A member from a paper file is saved directly as a
 // member: no Committee, no Board, no fee invoice. The member number SCCI-M-YYYY-NNNN (year = member since) is
 // generated at save; the paper number is kept only as "Old number".
 
-export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '' };
+export const EMPTY_EXISTING = { memberSince: '', category: '', validUntil: '', oldMembershipNo: '', paperFileReference: '', proposer: null, additionalDetails: '', numberHistory: '', chamberRoles: [] };
 
 /** Null when the details can be saved, else the message. */
-export function existingDetailsError(d) {
+export function existingDetailsError(d, participant) {
   if (!d.memberSince) return 'Enter the member since date.';
   if (d.memberSince > todayDateOnly()) return 'Member since cannot be in the future.';
   if (!d.category) return 'Choose the membership category.';
   // Valid until may stay empty when the old file does not show it: the member is saved as "Unknown / To verify".
   if (d.validUntil && d.validUntil < d.memberSince) return 'Valid until cannot be before member since.';
+  if ((d.chamberRoles ?? []).some((r) => !r.fromDate && Object.values(r).some(Boolean))) return 'Enter the From date of every Chamber role.';
+  // The nominee (Step 1) and the proposer (this step) are optional: a missing one is a warning, never a block.
   return null;
 }
 
@@ -37,14 +45,39 @@ const field = (id, label, input, hint) => (
   </div>
 );
 
+// Release 1.1 Stage 3: optional Chamber roles of the person (a NEW registration has no such section).
+function ExistingRoles({ value, onChange }) {
+  const update = (i, role) => onChange(value.map((r, at) => (at === i ? role : r)));
+  return (
+    <section className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-roles" aria-label="Chamber roles (optional)">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Chamber roles (optional)</h4>
+        <Button type="button" size="sm" variant="outline" className="gap-1.5" data-testid="existing-role-add" onClick={() => onChange([...value, { ...emptyRole }])}>
+          <Plus className="h-3.5 w-3.5" /> Add a role
+        </Button>
+      </div>
+      {!value.length && <p className="text-[11px] text-slate-500">Positions this person holds or held in the chamber. Each role needs its From date.</p>}
+      {value.map((role, i) => (
+        <div key={i} data-testid="existing-role" className="space-y-2 rounded-xl border border-[color:var(--glass-border)] p-3">
+          <RoleFields value={role} onChange={(r) => update(i, r)} idPrefix={`existing-role-${i}`} fromRequired />
+          <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => onChange(value.filter((_, at) => at !== i))}>
+            <Trash2 className="h-3.5 w-3.5" /> Remove this role
+          </Button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 // Step 4: only the membership details from the paper file.
 export function StepExistingMembership({ participant, value, onChange, onNext, onBack }) {
+  const [documentsOpen, setDocumentsOpen] = useState(false);
   const [error, setError] = useState('');
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
   const options = categoryOptionsFor(participant?.type);
 
   const next = () => {
-    const problem = existingDetailsError(value);
+    const problem = existingDetailsError(value, participant);
     setError(problem ?? '');
     if (!problem) onNext();
   };
@@ -55,6 +88,7 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
       description="Enter the membership as recorded in the paper file. Past dates are allowed. No Committee, Board or fee bill."
     >
       <div className="space-y-5" data-testid="existing-membership-step">
+        <BlacklistCheck participantId={participant?.id} onCancel={onBack} />
         <div className="grid gap-4 sm:grid-cols-2">
           {field('existing-since', 'Member since (required)',
             <DatePicker id="existing-since" max={todayDateOnly()} value={value.memberSince} onChange={set('memberSince')} />,
@@ -78,6 +112,15 @@ export function StepExistingMembership({ participant, value, onChange, onNext, o
           {field('existing-paper', 'Paper file reference (optional)',
             <Input id="existing-paper" autoCase={false} value={value.paperFileReference} onChange={set('paperFileReference')} placeholder="e.g. Cabinet 3 / File 12" />)}
         </div>
+        <MemberProposerFields idPrefix="existing-proposer" value={value.proposer} onChange={(proposer) => onChange({ ...value, proposer })} />
+        <RecordNoteFields idPrefix="existing" value={value} onChange={onChange} />
+        <ExistingRoles value={value.chamberRoles ?? []} onChange={(chamberRoles) => onChange({ ...value, chamberRoles })} />
+        <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800" data-testid="existing-documents" onToggle={(e) => setDocumentsOpen(e.currentTarget.open)}>
+          <summary className="cursor-pointer text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">Documents (optional): photo, NIC copy, BR certificate, up to 3 others</summary>
+          <div className="pt-3">
+            {documentsOpen && <ParticipantDocumentsTab participant={{ ...participant, entryMode: 'Historical' }} />}
+          </div>
+        </details>
         {/* Association and Corporate only (renders nothing for an individual) */}
         <MemberSheetCard participant={participant} />
         {error && <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>}
@@ -114,10 +157,12 @@ function Information({ checks }) {
 export function StepExistingSave({ participant, details, onBack, onAddAnother, onSaved }) {
   const [saved, setSaved] = useState(null);
   const save = useSaveExistingMember(participant.id);
-  const problem = existingDetailsError(details);
+  const problem = existingDetailsError(details, participant);
 
   const submit = (another) => {
     const payload = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v === '' ? null : v]));
+    // A role row with nothing in it is ignored; the others are sent with empty text as null.
+    payload.chamberRoles = (details.chamberRoles ?? []).map(roleBody).filter((r) => Object.values(r).some(Boolean));
     save.mutate(payload, {
       onSuccess: (result) => {
         toast.success(`Saved ${participant.displayName} ${result.membershipNo}`, { id: `saved-${result.memberId}` });
@@ -159,6 +204,9 @@ export function StepExistingSave({ participant, details, onBack, onAddAnother, o
     ['Valid until', formatDate(details.validUntil)],
     ['Old paper member number', details.oldMembershipNo || '—'],
     ['Paper file reference', details.paperFileReference || '—'],
+    ['Proposer', describeProposer(details.proposer)],
+    ['Additional details', details.additionalDetails || '—'],
+    ['Membership number history (record only)', details.numberHistory || '—'],
   ];
 
   return (

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/common/LoadingButton';
 import { useCreateJobPosting, useUpdateJobPosting } from '@/hooks/useJobBank';
 import DatePicker from '@/components/common/DatePicker';
+import { todayIso, addDays } from '@/lib/dates';
 
 const SECTORS = [
   'Gems & Jewellery',
@@ -33,7 +34,7 @@ export default function JobPostingForm({ posting, onClose }) {
     salaryRange: '',
     jobDescription: '',
     requirements: '',
-    closingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    closingDate: addDays(todayIso(), 30),
     status: 'Active',
     contactDetails: '',
   });

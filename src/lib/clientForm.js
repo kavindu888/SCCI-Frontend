@@ -1,3 +1,4 @@
+import { todayDate } from './dates';
 // P4c-2 / P4c-3: option lists of the client registration form. Same values as the API (Services/ClientFormFields.cs).
 
 const opts = (pairs) => pairs.map(([value, label]) => ({ value, label: label ?? value }));
@@ -63,7 +64,7 @@ export const MAJOR_MARKETS = opts([['Local'], ['Regional'], ['Export']]);
 export const MAIN_CONTACT_ROLE = 'MainContact';
 
 /** Age in whole years from a YYYY-MM-DD date of birth (shown, never stored). */
-export function ageFrom(dateOfBirth, today = new Date()) {
+export function ageFrom(dateOfBirth, today = todayDate()) {
   if (!dateOfBirth) return null;
   const dob = new Date(`${dateOfBirth}T00:00:00`);
   if (Number.isNaN(dob.getTime())) return null;

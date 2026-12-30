@@ -75,6 +75,8 @@ const SECTION_FNS = {
       );
       if (m.oldMembershipNo) rows.push(['Old member No.', m.oldMembershipNo]);
       if (m.paperFileReference) rows.push(['Paper file ref.', m.paperFileReference]);
+      if (m.numberHistory) rows.push(['Number history', m.numberHistory]);
+      if (m.additionalDetails) rows.push(['Additional details', m.additionalDetails]);
       if (m.closedDate) rows.push(['Closed on', dmy(m.closedDate)]);
     } else {
       rows.push(['Standing', humanize(p.membershipStandingKey)], ['Record status', p.isActive === false ? 'Deactivated' : 'Active']);
@@ -95,6 +97,11 @@ const SECTION_FNS = {
         ['Marital status', ind.maritalStatus],
       );
       if (ind.spouseName || ind.spouseContact) rows.push(['Spouse', ind.spouseName], ['Spouse contact', ind.spouseContact]);
+      if (ind.nomineeName) {
+        rows.push(['Nominee', ind.nomineeName], ['Nominee relationship', ind.nomineeRelationship], ['Nominee contact', ind.nomineeContact]);
+        if (ind.nomineeNic) rows.push(['Nominee NIC', ind.nomineeNic]);
+        if (ind.nomineeAddress) rows.push(['Nominee address', ind.nomineeAddress]);
+      }
     } else if (org) {
       rows.push(
         [registrationLabel(p.type), registrationValue(org.registrationNo || p.identifier)],

@@ -21,8 +21,12 @@ import BusinessProfileList from '@/components/participants/BusinessProfileList';
 import RepresentativeForm from '@/components/participants/RepresentativeForm';
 import SpecialWingsManager from '@/components/participants/SpecialWingsManager';
 import EditParticipantDialog from '@/components/participants/EditParticipantDialog';
+import { RecordDetailsCard } from '@/components/participants/NomineeFields';
+import { MissingDetailsCard, isImportant, useMissingDetails } from '@/components/applications/MissingDetails';
+import ReturnToDecision from '@/components/applications/ReturnToDecision';
 import ParticipantAvatar from '@/components/participants/ParticipantAvatar';
 import MemberStatusTimeline from '@/components/members/MemberStatusTimeline';
+import { TransferButton, TransferHistory, TransferTags } from '@/components/participants/MembershipTransfer';
 import { useSettings } from '@/hooks/useSettings';
 import { activationRequest } from '@/lib/lifecycle';
 import { askDialog } from '@/components/common/AppDialog';
@@ -33,6 +37,12 @@ import AffiliatedRosterTab from '@/components/participants/AffiliatedRosterTab';
 import ParticipantDocumentsTab, { documentSummaryOf } from '@/components/participants/ParticipantDocumentsTab';
 import LifeMembershipCard from '@/components/fees/LifeMembershipCard';
 import ParticipantBillingLedgerTab from '@/components/participants/ParticipantBillingLedgerTab';
+import RatingTab from '@/components/ratings/RatingTab';
+import { RatingBanner } from '@/components/ratings/RatingParts';
+import { BlacklistBanner } from '@/components/ratings/Blacklist';
+import ChamberRolesTab from '@/components/roles/ChamberRolesTab';
+import { getRating } from '@/api/stage3.api';
+import { MemberContributionsTab, MemberOtherIncomeTab, MemberServicesTab } from '@/components/services/MemberServiceTabs';
 import UpgradeAffiliateModal from '@/components/participants/UpgradeAffiliateModal';
 import { AccountStateBadge, resolveAccountState, resolveMembershipStanding } from '@/components/participants/MembershipStandingBadge';
 
@@ -72,12 +82,14 @@ import { formatDate, formatDateTime, humanize } from '@/lib/formatters';
 import ApplicationNumberBadge from '@/components/applications/ApplicationNumberBadge';
 import { cn } from '@/lib/utils';
 import { PERMISSIONS } from '@/lib/permissions';
+import { useQuery } from '@tanstack/react-query';
 import { isApprovalActionable } from '@/lib/quickActions';
 import { normalizeStatus } from '@/lib/applicationStatus';
 import { STAGES, askedByLabel, askedByStage, stageState, stageStep } from '@/lib/approvalStages';
 import { registrationLabel, registrationValue } from '@/lib/codes';
 import { Chip } from '@/components/common/Chip';
 import { askConfirm, notify } from '@/components/common/AppDialog';
+import { isPastIso } from '@/lib/dates';
 
 
 /** P4c-3: label of a stored option value. */
@@ -92,8 +104,10 @@ function StageTicks({ application }) {
         const state = stageState(application, stage);
         const step = stageStep(application, stage);
         const asked = askedByStage(application) === stage;
+        const skip = state === 'skipped' ? stageStep(application, stage, 'Skipped') : null;
         const text = {
           approved: step ? `approved ${formatDate(step.meetingDate ?? step.createdAt)}` : 'approved',
+          skipped: skip ? `skipped ${formatDate(skip.meetingDate ?? skip.createdAt)}${skip.recordedBy ? ` by ${skip.recordedBy}` : ''}. Reason: ${skip.comments ?? ''}` : 'skipped',
           current: asked ? 'pending further information' : 'current stage',
           refused: 'not approved',
           upcoming: 'not yet',
@@ -108,6 +122,7 @@ function StageTicks({ application }) {
               state === 'current' && 'font-semibold text-slate-900 dark:text-white',
               state === 'upcoming' && 'text-slate-400 dark:text-slate-500',
               state === 'refused' && 'text-rose-700 dark:text-rose-300',
+              state === 'skipped' && 'text-amber-700 dark:text-amber-300',
             )}
           >
             {state === 'approved' ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
@@ -471,7 +486,7 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
             <InfoItem label="Member since">{formatDate(member.joinDate)}</InfoItem>
             <InfoItem label="Status">{resolveAccountState(participant).text}</InfoItem>
             <InfoItem label="Valid Until">
-              <span className={cn('font-semibold', member.validUntil && new Date(member.validUntil) < new Date() ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
+              <span className={cn('font-semibold', member.validUntil && isPastIso(member.validUntil) ? 'text-rose-600 font-bold' : 'text-slate-900 dark:text-white')}>
                 {member.validUntil ? formatDate(member.validUntil) : member.status === 'ToVerify' ? 'Unknown' : 'Continuous / Not Set'}
               </span>
             </InfoItem>
@@ -510,6 +525,17 @@ function MembershipTab({ member, participant, onOpenUpgrade }) {
   );
 }
 
+/** Red count on the Documents tab: important items still missing. */
+function DocumentsAlert({ participantId }) {
+  const count = (useMissingDetails(participantId).data?.items ?? []).filter((i) => !i.ok && isImportant(i)).length;
+  if (!count) return null;
+  return (
+    <span data-testid="documents-tab-alert" title={`${count} important item(s) missing`} className="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
+      <AlertTriangle className="h-3 w-3" aria-hidden /> {count}
+    </span>
+  );
+}
+
 export default function ParticipantDetailPage() {
   const { id } = useParams();
   // P6-10: ?tab=billing opens a tab directly (Dashboard "Renew dues").
@@ -517,6 +543,8 @@ export default function ParticipantDetailPage() {
   const requestedTab = tabParams.get('tab');
   const { data: participant, isLoading, isError, refetch } = useParticipant(id);
   const { can } = useCurrentUser();
+  const canRate = can(PERMISSIONS.Rating.Manage);
+  const { data: rating } = useQuery({ queryKey: ['rating', id], queryFn: () => getRating(id), enabled: canRate });
   const [approvalTarget, setApprovalTarget] = useState(null); // application whose quick approval dialog is open
   const [expandedAppId, setExpandedAppId] = useState(null);
   const [isAssociationBulkImportOpen, setIsAssociationBulkImportOpen] = useState(false);
@@ -597,7 +625,7 @@ export default function ParticipantDetailPage() {
     <div>
       <PageHeader
         title={
-          <span className="inline-flex items-center gap-3">
+          <span className="flex flex-wrap items-center gap-3">
             <ParticipantAvatar participant={participant} size="lg" testId="header-avatar" />
             <span>{participant.displayName}</span>
             <HistoricalEntryChip participant={participant} />
@@ -607,7 +635,7 @@ export default function ParticipantDetailPage() {
           <span className="flex flex-wrap items-center gap-2">
             {/* P7b-2: request number (SCCI-A) until Board approval, member number (SCCI-M) after; old paper number if any */}
             {participant.member?.membershipNo ? (
-              <Chip tone="green" icon="member" size="md" data-testid="header-number">
+              <Chip tone="green" icon="member" size="md" className="h-auto max-w-full !shrink !whitespace-normal py-1 !leading-snug" data-testid="header-number">
                 {participant.member.lifeMemberNo
                   ? <LifeMemberNo number={participant.member.lifeMemberNo} memberNo={participant.member.membershipNo} />
                   : <>Member No. <span className="font-mono font-bold">{participant.member.membershipNo}</span></>}
@@ -662,6 +690,8 @@ export default function ParticipantDetailPage() {
 
             {/* One state for the account and its membership (P4c-6): Deactivated, Active member, Active member · renewal overdue, ... */}
             <AccountStateBadge participant={participant} size="lg" />
+            <TransferTags participantId={participant.id} />
+            <TransferButton participant={participant} />
 
             {canManage && (<>
             {/* Toggle Status Button */}
@@ -736,6 +766,8 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
+      <TransferHistory participantId={participant.id} />
+
       {/* Renewal Overdue Alert Banner */}
       {standing.key === 'renewal_overdue' && participant.isActive !== false && (
         <div className="glass mb-6 p-4 rounded-2xl shadow-[inset_4px_0_0_#D9A021] flex items-center justify-between gap-4 flex-wrap">
@@ -780,7 +812,19 @@ export default function ParticipantDetailPage() {
         </div>
       )}
 
-      <Tabs defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
+      {canRate && rating && <div className="mb-4 empty:hidden"><BlacklistBanner blacklist={rating.blacklist} /><RatingBanner colour={rating.colour} /></div>}
+
+      <div className="mb-6 space-y-4 empty:hidden">
+        <MissingDetailsCard
+          participantId={participant.id}
+          applicationId={(participant.membershipApplications ?? []).find((a) => !['Approved', 'Rejected'].includes(normalizeStatus(a.status)))?.id}
+        />
+        <RecordDetailsCard participant={participant} />
+      </div>
+
+      <ReturnToDecision participantId={participant.id} />
+
+      <Tabs key={requestedTab ?? 'default'} defaultValue={requestedTab || (participant.member ? "membership" : "profile")}>
         <TabsList>
           <TabsTrigger value="membership" className="gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
             <Award className="h-3.5 w-3.5" />
@@ -798,6 +842,7 @@ export default function ParticipantDetailPage() {
             <FileText className="h-3.5 w-3.5" />
             {/* Same total as the vault inside the tab (P4c-6). */}
             <span>Documents ({documentSummaryOf(participant).total})</span>
+            <DocumentsAlert participantId={participant.id} />
           </TabsTrigger>
           {(participant.type === 'Association' || participant.type === 'Organisation') && (
             <TabsTrigger value="roster" className="gap-1.5 text-blue-700 dark:text-sky-400 font-semibold">
@@ -806,7 +851,30 @@ export default function ParticipantDetailPage() {
             </TabsTrigger>
           )}
           <TabsTrigger value="applications">Applications</TabsTrigger>
+          <TabsTrigger value="services">Services</TabsTrigger>
+          <TabsTrigger value="contributions">Contributions</TabsTrigger>
+          <TabsTrigger value="other-income">Other income</TabsTrigger>
+          <TabsTrigger value="chamber-roles">Chamber roles</TabsTrigger>
+          {canRate && <TabsTrigger value="rating" data-testid="rating-tab-trigger">Rating</TabsTrigger>}
         </TabsList>
+
+        <TabsContent value="services">
+          <MemberServicesTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
+        </TabsContent>
+        <TabsContent value="contributions">
+          <MemberContributionsTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
+        </TabsContent>
+        <TabsContent value="chamber-roles">
+          <ChamberRolesTab participant={participant} canManage={can(PERMISSIONS.ChamberRole.Manage)} />
+        </TabsContent>
+        {canRate && (
+          <TabsContent value="rating">
+            <RatingTab participant={participant} />
+          </TabsContent>
+        )}
+        <TabsContent value="other-income" className="space-y-2">
+          <MemberOtherIncomeTab participant={participant} canManage={can(PERMISSIONS.Participant.Register)} />
+        </TabsContent>
 
         <TabsContent value="membership" className="space-y-4">
           <LifeMembershipCard participantId={participant.id} />
@@ -1295,6 +1363,14 @@ export default function ParticipantDetailPage() {
 
         <TabsContent value="documents">
           <TabHeader title="Documents & Verification Vault" />
+          <div className="mb-4 empty:hidden">
+            <MissingDetailsCard
+              participantId={participant.id}
+              applicationId={(participant.membershipApplications ?? []).find((a) => !['Approved', 'Rejected'].includes(normalizeStatus(a.status)))?.id}
+              testId="documents-missing"
+              idPrefix="documents-"
+            />
+          </div>
           <ParticipantDocumentsTab participant={participant} onUpdated={() => refetch()} canManage={canManage} />
         </TabsContent>
 

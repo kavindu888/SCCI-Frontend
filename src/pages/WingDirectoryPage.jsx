@@ -213,7 +213,7 @@ export default function WingDirectoryPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* ── Top Header Navigation & Action Bar ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
         <Button
           variant="ghost"
           size="sm"
@@ -224,7 +224,7 @@ export default function WingDirectoryPage() {
           <span>Back to Dashboard (Wings Tab)</span>
         </Button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <ReportButton
             report={clubReport}
             pageData={clubReportPageData}

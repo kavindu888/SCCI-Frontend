@@ -35,7 +35,7 @@ export default function LegacyBoardApprovedPanel() {
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-400">
             Applications marked Board approved by the old system that never became members. Finalizing creates the member
-            code and the first bill for each one and records it in the application log.
+            code for each one and records it in the application log. No bill is created automatically.
           </p>
         </div>
       </div>

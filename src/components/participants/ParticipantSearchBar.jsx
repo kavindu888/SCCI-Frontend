@@ -38,6 +38,7 @@ import UnifiedFilterDrawer, {
 import { registrationValue } from '@/lib/codes';
 import { HistoricalEntryChip } from '@/components/participants/ExistingMemberPanel';
 import { LifeMemberChip } from '@/components/common/LifeMemberNo';
+import { RatingBadge } from '@/components/ratings/RatingStars';
 
 const PAGE_SIZE = 10;
 
@@ -66,13 +67,19 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
   return (
     <li
       data-type={p.type}
-      className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[#2563EB]/[0.04] dark:hover:bg-white/[0.04] transition-colors"
+      className="flex flex-col items-start gap-2.5 px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 hover:bg-[#2563EB]/[0.04] dark:hover:bg-white/[0.04] transition-colors"
     >
-      <div className="min-w-0 flex-1">
+      <div className="w-full min-w-0 lg:w-auto lg:flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <p className="font-bold text-slate-900 dark:text-white" style={{ fontFamily: 'var(--font-heading)' }}>
             {p.displayName}
           </p>
+          {p.ratingWarning === 'Blacklisted' && <RatingBadge value={p.ratingWarning} />}
+          {(p.ratingWarning === 'Red' || p.ratingWarning === 'Orange') && (
+            <span data-testid="list-rating-warning" data-colour={p.ratingWarning} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              Rated <RatingBadge value={p.ratingWarning} />
+            </span>
+          )}
           {wingCount > 1 ? (
             <Chip tone="blue" icon="lifeMember">Multi-Wing ({wingCount})</Chip>
           ) : wingCount === 1 ? (
@@ -90,7 +97,7 @@ function ParticipantRow({ participant: p, onSelect, onActivated }) {
           {p.email ? ` • ${p.email}` : ''}
         </p>
       </div>
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0 lg:flex-nowrap">
         <MembershipStandingBadge participant={p} size="sm" />
 
         {p.isActive === false && (
@@ -311,8 +318,8 @@ export default function ParticipantSearchBar({ onSelect }) {
   return (
     <div className="space-y-4" data-testid="participant-directory">
       {/* Top Search & Filter Bar */}
-      <div className="glass rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-        <div className="relative flex-1">
+      <div className="glass rounded-2xl p-3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+        <div className="relative flex-1 sm:min-w-[260px]">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
           <Input
             aria-label="Search by Name, NIC, or business registration number"

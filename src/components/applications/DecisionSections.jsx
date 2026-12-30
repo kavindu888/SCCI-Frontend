@@ -26,10 +26,13 @@ export function Section({ title, description, children, className }) {
 
 export function ProposerPicker({ application, editable }) {
   const { data: participant } = useParticipant(application.participantId);
-  const { data: participantsData } = useParticipantList({ page: 1, pageSize: 100 }, { enabled: Boolean(editable) });
+  const [searchTerm, setSearchTerm] = useState('');
+  const { data: participantsData } = useParticipantList(
+    { page: 1, pageSize: 100, search: searchTerm.trim() || undefined },
+    { enabled: Boolean(editable) },
+  );
   const mutation = useNominateProposer(application.id);
   const [mode, setMode] = useState('search'); // 'search' | 'manual' | 'nonMember'
-  const [searchTerm, setSearchTerm] = useState('');
   const [isChanging, setIsChanging] = useState(false);
 
   // Non-member proposer state
@@ -44,12 +47,8 @@ export function ProposerPicker({ application, editable }) {
   const allParticipants = participantsData?.items ?? (Array.isArray(participantsData) ? participantsData : []);
   const currentProposerName = application.proposer?.name || application.proposerMembershipNo || (application.proposerRepresentativeId ? 'Nominated Representative' : null);
 
-  const filteredMembers = searchTerm.trim()
-    ? allParticipants.filter((p) => {
-        const text = `${p.displayName || ''} ${p.identifier || ''} ${p.member?.membershipNo || ''} ${p.member?.lifeMemberNo || ''}`.toLowerCase();
-        return text.includes(searchTerm.toLowerCase());
-      })
-    : allParticipants.slice(0, 8);
+  // The server matches name, NIC, SCCI ID and numbers over every account, not only the first page.
+  const filteredMembers = searchTerm.trim() ? allParticipants : allParticipants.slice(0, 8);
 
   const handleSelectMember = (p) => {
     mutation.mutate({
@@ -224,7 +223,7 @@ export function ProposerPicker({ application, editable }) {
               <div className="space-y-2">
                 <input
                   type="text"
-                  placeholder="Search active chamber member by Name, NIC, or Reg No..."
+                  placeholder="Search active chamber member by Name, NIC, SCCI ID, or Reg No..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"

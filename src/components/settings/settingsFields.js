@@ -41,6 +41,12 @@ export const MEMBERSHIP_FIELDS = [
   { path: 'defaultValidityYears', label: 'Membership validity (years)', type: 'number', min: 1, max: 10 },
   { path: 'lifeMemberMinYears', label: 'Years of membership before Life Membership', type: 'number', min: 0, max: 50 },
   {
+    path: 'allowSkipApprovalStages',
+    label: 'Allow skipping approval stages',
+    type: 'boolean',
+    help: 'On: an administrator can skip Eligibility and / or the Committee, with a reason. The Board decision is never skipped.',
+  },
+  {
     path: 'sabaragamuwaDistricts',
     label: 'Districts counted as Sabaragamuwa (for the residence warning only)',
     type: 'multiselect',

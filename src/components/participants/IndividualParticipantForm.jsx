@@ -14,6 +14,7 @@ import {
   SERVICES_REQUIRED, ageFrom, cleanDetails,
 } from '@/lib/clientForm';
 import { CheckboxGroup, PlainSelect } from '@/components/common/ClientFormControls';
+import { RoleInterestField } from '@/components/roles/RoleInterest';
 import { GeoFormFields } from '@/components/common/GeoFields';
 import { omitEmpty } from '@/lib/formatters';
 import { individualParticipantSchema } from '@/schemas/individualParticipant.schema';
@@ -21,6 +22,10 @@ import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { PHOTO_ACCEPT, checkDocumentFile } from '@/lib/documentFiles';
 import { Chip } from '@/components/common/Chip';
+import { BlacklistWarnings, useBlacklistCheck } from '@/components/ratings/RatingParts';
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
+import { NomineeFields } from './NomineeFields';
+import { emptyNominee } from '@/lib/nominee';
 
 const EMPTY = {
   displayName: '', nic: '', title: 'Mr.', gender: '', maritalStatus: '', dateOfBirth: '',
@@ -60,6 +65,7 @@ const PRESET_CHAMBER_ROLES = [
 export default function IndividualParticipantForm({ onSuccess, existingMember = false, hideRoles = false }) {
   const form = useZodForm(individualParticipantSchema, EMPTY);
   const [joinedDate, setJoinedDate] = useState('');
+  const nicMatches = useBlacklistCheck(form.watch('nic'));
   const mutation = useRegisterIndividual({ onSuccess: (p) => onSuccess?.(p, existingMember ? { memberSince: joinedDate } : undefined) });
   // P4c-3: multi-select answers, sent as profileDetails.
   const [details, setDetails] = useState({});
@@ -167,10 +173,13 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
     setJoinedError(problem ?? '');
     return !problem;
   };
+  // Release 1.1: the nominee (optional, both modes). Nothing is blocked without it; the checklist shows a warning.
+  const [nominee, setNominee] = useState(emptyNominee);
   const handleSubmit = (values) => {
     if (!checkJoined()) return;
     const payload = omitEmpty(values);
     if (payload.memberPictureUrl) payload.memberPictureName = pictureFileName;
+    for (const [key, value] of Object.entries(nominee)) if (value.trim()) payload[key] = value.trim();
     if (!hideRoles && selectedRoles.length > 0) {
       payload.chamberRoles = selectedRoles;
     }
@@ -219,6 +228,8 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="email" maxLength={200} label="Email address" type="email" />
         <GeoFormFields form={form} />
       </div>
+      <BlacklistCheck nic={form.watch('nic')} name={form.watch('displayName')} onCancel={() => form.reset()} />
+      <BlacklistWarnings matches={nicMatches} />
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
       {/* 1st-Gen Parent / Sponsor Linkage (Son/Daughter of existing member)        */}
@@ -476,9 +487,13 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <TextField form={form} name="socialMedia" maxLength={500} label="Social media" placeholder="e.g. facebook.com/yourpage" />
       </div>
 
+      <NomineeFields idPrefix="register" value={nominee} onChange={setNominee}
+        hint="Optional. You can save without it and add it later; until then it shows as a warning." />
+
       {/* P4c-3: categories, challenges, services, communication and committee interests */}
       <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] space-y-3.5">
         <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">Profile &amp; interests</p>
+        <RoleInterestField value={details.interestedRoles} onChange={setDetail('interestedRoles')} />
         <CheckboxGroup label="Entrepreneur categories" testId="entrepreneur-categories" options={ENTREPRENEUR_CATEGORIES}
           value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
         <CheckboxGroup label="Business challenges" options={BUSINESS_CHALLENGES}
@@ -502,7 +517,7 @@ export default function IndividualParticipantForm({ onSuccess, existingMember = 
         <div className="flex items-center gap-2">
           <UploadCloud className="h-4 w-4 text-blue-600 dark:text-cyan-400" />
           <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-            Member photo (optional)
+            {existingMember ? 'Member photo (optional)' : 'Profile photo (mandatory before Eligible)'}
           </h4>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">

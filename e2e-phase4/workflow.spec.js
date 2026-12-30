@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee, feeLine, screen } from './helpers.js';
+import { YEAR, apiClient, draftApplication, expectNoConsoleErrors, login, openAs, setFee, feeLine, screen, PDF_DATA_URL } from './helpers.js';
 
 let token;
 let api;
@@ -77,13 +77,20 @@ test('P4-2/P4-4: submit, Committee asks for information, resubmit, Committee and
 });
 
 test('P4-3: failing rules block Eligible; an admin override needs a reason and is logged', async ({ page }) => {
-  const { appId } = await draftApplication(api, { complete: false });
+  const { appId, participantId } = await draftApplication(api, { complete: false });
   const errors = await openAs(page, token);
+  await page.goto(`/applications/${appId}`);
+  await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
+  await expect(page.getByTestId('eligibility-checks')).toContainText('3 of 3 eligibility rules not met. 1 warning (nothing is blocked).');
+  await api.post(`/participants/${participantId}/business-profiles`, {
+    businessName: 'Override Trading', businessRegistrationNo: `PV ${Date.now().toString().slice(-6)}`, isPrimary: true,
+    brDocumentUrl: PDF_DATA_URL, brDocumentName: 'br.pdf',
+  });
   await page.goto(`/applications/${appId}`);
   await progress(page).getByRole('button', { name: /Eligibility & submit/ }).click();
 
   const checks = page.getByTestId('eligibility-checks');
-  await expect(checks).toContainText('3 of 3 eligibility rules not met. 1 warning (nothing is blocked).');
+  await expect(checks).toContainText('2 of 3 eligibility rules not met. 1 warning (nothing is blocked).');
   for (const t of ['Proposer', 'Three reasons for joining', 'One year in Sabaragamuwa', 'Required documents']) {
     await expect(checks).toContainText(t);
   }

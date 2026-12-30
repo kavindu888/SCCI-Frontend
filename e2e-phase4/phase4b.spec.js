@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee, setDate, screen } from './helpers.js';
+import { YEAR, apiClient, expectNoConsoleErrors, login, openAs, randomNic, setFee, setDate, screen, attachMandatory } from './helpers.js';
 
 // Phase 4b addendum (items 8-12). The approval flow is locked by the client:
 // Intake -> Submit (eligibility) -> Committee -> Board -> Approved (member code + bill), with "Not approved" and
@@ -93,7 +93,9 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
   await banner.getByRole('link', { name: 'Open application review' }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]{36}$/);
   const appId = page.url().split('/').pop();
-  // Eligible, with the override reason the rules need.
+  // Eligible needs the photo and the NIC copy, and the override reason the other rules need.
+  await attachMandatory(api, appId);
+  await page.reload();
   const screening = page.getByTestId('eligibility-decision');
   await screening.getByLabel(/Administrator override reason/).fill('Founding member of the Ratnapura traders; papers verified');
   await screening.getByRole('button', { name: 'Record Eligibility decision' }).click();
@@ -154,6 +156,7 @@ test('P4b-10/11: fresh Individual: override submit, Committee, Board, member cod
 
 test('P4b-10: Pending further information needs a reason, then the application is resubmitted', async ({ page }) => {
   const { appId } = await individualDraft(`P4b Info ${stamp()}`);
+  await attachMandatory(api, appId); // Release 1.1: Eligible needs the photo and the NIC copy
   const errors = await openAs(page, token);
   await page.goto(`/applications/${appId}`);
 

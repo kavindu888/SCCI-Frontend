@@ -84,7 +84,7 @@ export default function ScaleBusinessesPage() {
       </div>
 
       <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-        <input aria-label="Search businesses" placeholder="Search name, registration or member number" maxLength={100} value={search}
+        <input aria-label="Search businesses" placeholder="Search name, NIC, SCCI ID or number" maxLength={100} value={search}
           onChange={(e) => reset(setSearch)(e.target.value)} className={`${inputClass} sm:w-72`} />
         <select aria-label="Scale" value={tier} onChange={(e) => pickTier(e.target.value)} className={inputClass}>
           <option value="">All scales ({data?.all ?? '…'})</option>

@@ -9,6 +9,7 @@ import { declineLifeMembership, getLifeMembership, grantLifeMembership, requestL
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatCurrency, formatDate } from '@/lib/formatters';
 import DatePicker from '@/components/common/DatePicker';
+import { todayIso } from '@/lib/dates';
 
 const errorText = (e) => e?.response?.data?.error?.message || 'Something went wrong. Please try again.';
 
@@ -20,7 +21,7 @@ export default function LifeMembershipCard({ participantId }) {
   const staff = admin || user?.role === 'MembershipOfficer';
   const key = ['life-membership', participantId];
   const { data } = useQuery({ queryKey: key, queryFn: () => getLifeMembership(participantId) });
-  const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [date, setDate] = useState(() => todayIso());
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
 

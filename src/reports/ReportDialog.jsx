@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { useReportContext } from './useReportContext';
 import client from '@/api/client';
+import { todayDate } from '@/lib/dates';
 
 // SEC-R1: reports are built in the browser, so the server is told when one is downloaded or printed (who / which report / format,
 // never the content). Fire and forget: a failure here must never block the report.
@@ -28,7 +29,7 @@ const FORMAT_LABEL = { pdf: 'PDF', xlsx: 'Excel', doc: 'Word' };
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const today = () => {
-  const d = new Date();
+  const d = todayDate();
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 };
 

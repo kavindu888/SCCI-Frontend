@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen } from './helpers.js';
+import { apiClient, expectNoConsoleErrors, login, openAs, randomNic, YEAR, setDate, screen, fillNominee } from './helpers.js';
 
 // R1 final verification, part B, task 1. Youth Business Club and Life Member through the FULL intake, in both modes
 // (New application, Existing member): Step 1 form, Step 3 wing enrolment through the form, Step 4/5, then the saved

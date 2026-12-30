@@ -60,6 +60,7 @@ export default function DashboardPage() {
   const { data: analytics, refetch, isFetching } = analyticsQuery;
 
   const currentDate = new Date().toLocaleDateString('en-GB', {
+    timeZone: 'Asia/Colombo',
     weekday: 'long',
     day: 'numeric',
     month: 'long',

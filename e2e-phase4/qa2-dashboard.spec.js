@@ -18,6 +18,8 @@ const kpi = (page, id) => page.getByTestId(`kpi-${id}`).getByTestId('value');
 const decide = (id, stage, decision, reason) => api.post(`/membership-applications/${id}/decision`, { stage, decision, reason, meetingNo: 'QA2' });
 
 async function goHome(page) {
+  // R1.1: the Applications group is closed away from the account pages.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Applications' }).click();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Active Accounts/ }).first().click();
   await expect(page).not.toHaveURL(/\/$/);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dashboard' }).click();

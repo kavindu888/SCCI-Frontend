@@ -21,6 +21,7 @@ import { useForeignTours, useDeleteForeignTour } from '@/hooks/useForeignTours';
 import { formatDate } from '@/lib/formatters';
 import { askConfirm } from '@/components/common/AppDialog';
 import { chipTone } from '@/components/common/Chip';
+import { todayIso } from '@/lib/dates';
 
 export default function ForeignToursPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -113,7 +114,7 @@ export default function ForeignToursPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `SCCI_Foreign_Tours_Registry_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `SCCI_Foreign_Tours_Registry_${todayIso()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

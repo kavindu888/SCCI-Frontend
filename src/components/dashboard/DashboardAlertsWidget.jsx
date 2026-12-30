@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import client from '@/api/client';
+import MissingDetailsList from './MissingDetailsList';
 import { AlertTriangle, ArrowRight, Clock, CreditCard, ShieldAlert, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDate, humanize } from '@/lib/formatters';
@@ -6,6 +10,14 @@ import { cn } from '@/lib/utils';
 import { DashCard, DashboardEmpty } from './DashboardStates';
 import { chipTone } from '@/components/common/Chip';
 import RenewalsOverdue from './RenewalsOverdue';
+import ListFilterBar, { useListFilters } from './ListFilterBar';
+
+// Release 1.1: whom the Youth age-out register lists. A club affiliate has no chamber membership.
+const AGE_OUT_FILTERS = [
+  { value: 'affiliates', label: 'Club affiliates (non-members)', keep: (y) => !y.isChamberMember },
+  { value: 'members', label: 'Chamber members', keep: (y) => y.isChamberMember },
+  { value: 'all', label: 'All', keep: () => true },
+];
 
 // P6-10: Alerts & Renewals. Windows come from the settings (Lifecycle.expiryAlertDays, YouthClub.nearAgeOutAlertDays,
 // YouthClub.maxAge) through GET /api/dashboard/analytics; the Grace / Arrears / Pending deactivation counts are the
@@ -46,10 +58,46 @@ function AlertCard({ title, value, badge, subtitle, footer, icon: Icon, tone, te
   );
 }
 
+// People with a document missing, and members whose approval was changed afterwards.
+function MissingWarningCards() {
+  const { data } = useQuery({
+    queryKey: ['dashboard', 'missing-details', 'warning-cards'],
+    queryFn: () => client.get('/dashboard/missing-details', { params: { items: 'Photo,NIC copy,BR certificate', page: 1, pageSize: 1 } }).then((r) => r.data),
+    staleTime: 0,
+  });
+  if (!data) return null;
+  const decisions = data.counts?.find((c) => c.chip === 'Decision')?.count ?? 0;
+  const footer = (
+    <Link to="/missing-details" className="font-bold text-[#2563EB] dark:text-[#1BA3C6] inline-flex items-center gap-1">
+      Open the list <ArrowRight className="h-3 w-3" />
+    </Link>
+  );
+  return (
+    <>
+      <AlertCard testId="alert-missing-documents" title="Missing documents" value={data.total} badge="people"
+        subtitle="Photo, NIC copy or BR certificate not attached" footer={footer} icon={AlertTriangle} tone="rose" />
+      {decisions > 0 && (
+        <AlertCard testId="alert-decision-review" title="Decisions to review" value={decisions} badge="members"
+          subtitle="Approval changed after the member was created" footer={footer} icon={ShieldAlert} tone="rose" />
+      )}
+    </>
+  );
+}
+
 export default function DashboardAlertsWidget({ analytics }) {
   const a = analytics.alerts;
   const expiring = a.expiring ?? [];
   const ageOut = a.ageOut ?? [];
+  const [ageOutFilter, setAgeOutFilter] = useState('affiliates');
+  const validity = useListFilters(expiring, {
+    category: { label: 'Categories', get: (m) => humanize(m.category) },
+    status: { label: 'Statuses', get: (m) => humanize(m.status) },
+  }, (m) => `${m.displayName} ${m.membershipNo ?? ''} ${m.searchKeys ?? ''}`);
+  const ageOutGroup = ageOut.filter(AGE_OUT_FILTERS.find((f) => f.value === ageOutFilter).keep);
+  const ageOutSearch = useListFilters(ageOutGroup, {
+    state: { label: 'States', get: (y) => (y.hasAgedOut ? 'Aged out' : 'Not yet') },
+  }, (y) => `${y.displayName} ${y.scciCode ?? ''} ${y.searchKeys ?? ''}`);
+  const shownAgeOut = ageOutSearch.rows;
   const ageOutAge = a.youthMaxAge + 1;
   // QA1: the Alerts settings switches (Admin Settings, Policies). A switched-off alert is not shown.
   const showExpiry = a.showExpiryAlerts !== false;
@@ -59,6 +107,7 @@ export default function DashboardAlertsWidget({ analytics }) {
   return (
     <div className="space-y-6" data-testid="alerts-tab">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MissingWarningCards />
         {showExpiry && <AlertCard
           testId="alert-renewal-horizon"
           title="Renewal horizon"
@@ -116,6 +165,13 @@ export default function DashboardAlertsWidget({ analytics }) {
         <DashboardEmpty title="All dashboard alerts are switched off" hint="Turn them on in Admin Settings, Policies, Dashboard alerts." />
       )}
 
+      <p className="text-xs">
+        <Link to="/missing-details" data-testid="alerts-missing-link" className="font-bold text-[#2563EB] dark:text-[#1BA3C6] inline-flex items-center gap-1">
+          See every application and member with missing details <ArrowRight className="h-3 w-3" />
+        </Link>
+      </p>
+      <MissingDetailsList />
+
       <RenewalsOverdue rows={a.renewalsOverdue ?? []} />
 
       {showExpiry && <DashCard
@@ -126,6 +182,9 @@ export default function DashboardAlertsWidget({ analytics }) {
         {expiring.length === 0 ? (
           <DashboardEmpty title={`No membership ends within the next ${a.expiryAlertDays} days`} />
         ) : (
+          <>
+          <ListFilterBar bar={validity.bar} testId="validity-filters" placeholder="Search name, NIC, SCCI ID or number" />
+          {validity.rows.length === 0 && <p data-testid="validity-filter-empty" className="py-6 text-center text-xs text-slate-500">No member matches this selection.</p>}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-50/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[11px]">
@@ -139,7 +198,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                 </tr>
               </thead>
               <tbody>
-                {expiring.map((m) => (
+                {validity.rows.map((m) => (
                   <tr key={m.memberId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
                       <Link to={`/participants/${m.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">
@@ -165,6 +224,7 @@ export default function DashboardAlertsWidget({ analytics }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </DashCard>}
 
@@ -173,8 +233,16 @@ export default function DashboardAlertsWidget({ analytics }) {
         title="Youth age-out register"
         subtitle={`Current Youth Business Club members reaching age ${ageOutAge} within ${a.nearAgeOutAlertDays} days, or already past it`}
       >
-        {ageOut.length === 0 ? (
-          <DashboardEmpty title="No Youth Club member is near the age limit" hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
+        <label className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Show
+          <select data-testid="age-out-filter" value={ageOutFilter} onChange={(e) => setAgeOutFilter(e.target.value)}
+            className="h-9 max-w-full rounded-lg border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-900">
+            {AGE_OUT_FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+          </select>
+        </label>
+        {ageOutGroup.length > 0 && <ListFilterBar bar={ageOutSearch.bar} testId="age-out-filters" placeholder="Search name, NIC or SCCI ID" />}
+        {shownAgeOut.length === 0 ? (
+          <DashboardEmpty title={ageOut.length === 0 ? 'No Youth Club member is near the age limit' : ageOutGroup.length > 0 ? 'Nobody matches this selection' : 'Nobody in this group is near the age limit'} hint={`Ages ${a.youthMinAge} to ${a.youthMaxAge}; alert window ${a.nearAgeOutAlertDays} days.`} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -188,7 +256,7 @@ export default function DashboardAlertsWidget({ analytics }) {
                 </tr>
               </thead>
               <tbody>
-                {ageOut.map((y) => (
+                {shownAgeOut.map((y) => (
                   <tr key={y.participantId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 px-3">
                       <Link to={`/participants/${y.participantId}`} className="font-bold text-slate-900 dark:text-white hover:text-[#2563EB]">

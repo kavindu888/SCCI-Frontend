@@ -1,3 +1,4 @@
+import { BlacklistCheck } from '@/components/ratings/Blacklist';
 import { useSectorOptions } from '@/hooks/useSectors';
 import { todayIso } from '@/lib/dates';
 import { useEffect, useState, useRef } from 'react';
@@ -15,6 +16,7 @@ import { downloadAssociationExcelTemplate } from '@/lib/exportTemplates';
 import { Users, Upload, FileSpreadsheet, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CheckboxGroup, PeopleTable, PlainInput, PlainSelect } from '@/components/common/ClientFormControls';
+import { RoleInterestField } from '@/components/roles/RoleInterest';
 import {
   COMMUNICATION_LANGUAGES, COMMUNICATION_METHODS, CORPORATE_FORMS, ENTREPRENEUR_CATEGORIES, MAJOR_MARKETS,
   ORGANISATION_TYPES, cleanDetails,
@@ -148,6 +150,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
   return (
     <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
       {existingMember && <JoinedDateField value={joinedDate} onChange={setJoinedDate} error={joinedError} />}
+      <BlacklistCheck regNo={form.watch('identifier')} name={form.watch('registeredName')} onCancel={() => form.setValue('identifier', '')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           form={form}
@@ -252,6 +255,9 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
         </div>
       </div>
 
+      <BlacklistCheck nic={mainContact.nic} onCancel={() => setMainContact((now) => ({ ...now, nic: '' }))} />
+      {directors.map((d, i) => <BlacklistCheck key={i} nic={d.nic} />)}
+
       {/* P4c-2: directors / owners table */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
         <PeopleTable
@@ -273,6 +279,7 @@ export default function OrganisationParticipantForm({ onSuccess, entityType = 'O
 
       {/* P4c-3: categories, markets and benefits */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#121520] p-4 space-y-3">
+        <RoleInterestField value={details.interestedRoles} onChange={setDetail('interestedRoles')} />
         <CheckboxGroup label="Entrepreneur categories" options={ENTREPRENEUR_CATEGORIES}
           value={details.entrepreneurCategories} onChange={setDetail('entrepreneurCategories')} />
         {!isAssociation && (

@@ -41,10 +41,11 @@ async function approved(name, category = 'Corporate') {
 const ledger = async (m) => (await api.get(`/participants/${m.participantId}`)).member.payments;
 const dialogOf = (page) => page.getByTestId('add-fee-dialog');
 
-async function addThroughDialog(page, type, amount) {
+async function addThroughDialog(page, type, amount, year) {
   await page.getByTestId('add-fee').click();
   const dialog = dialogOf(page);
   await dialog.locator('#add-fee-type').selectOption(type);
+  if (year) await dialog.locator('#add-fee-year').fill(String(year)); // Release 1.1: an entrance fee starts on the join year
   await expect(dialog.getByTestId('add-fee-amount')).toHaveText(lkr(amount));
   await expect(dialog.locator('input[type="number"]')).toHaveCount(1); // the year only: the amount cannot be typed
   await dialog.getByTestId('add-fee-save').click();
@@ -118,16 +119,16 @@ test('MF-2: club fees for a person; a pending record is removed with a reason; M
   await setFee(api, 'IndividualNormal', 2000, 1500);
   const person = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567', dateOfBirth: '2000-01-01', gender: 'Female', district: 'Ratnapura' });
   const next = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
-  const saved = await api.post(`/participants/${person.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', validUntil: next });
+  const saved = await api.post(`/participants/${person.id}/existing-member`, { memberSince: '2015-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: next });
   const m = { participantId: person.id, id: saved.memberId };
   await api.post(`/participants/${m.participantId}/wing-enrollments`, { wingType: 'YouthBusinessClub', enrolledDate: new Date().toISOString().slice(0, 10) });
   expect(await ledger(m)).toHaveLength(0);
 
   const errors = await openAs(page, token);
   await page.goto(`/participants/${m.participantId}?tab=billing`);
-  await addThroughDialog(page, 'YouthBusinessClubEntranceFee', 1100);
+  await addThroughDialog(page, 'YouthBusinessClubEntranceFee', 1100, new Date().getFullYear());
   await addThroughDialog(page, 'YouthBusinessClubSubscription', 600);
-  await addThroughDialog(page, 'EntranceFee', 2000);
+  await addThroughDialog(page, 'EntranceFee', 2000, new Date().getFullYear());
 
   // Remove the club subscription: a reason is required.
   await page.getByRole('button', { name: /^Remove Youth.*Subscription/i }).click();
@@ -175,7 +176,7 @@ test('MF-4: an unpaid renewal is on the Dashboard until it is paid; the row open
   const name = `Manual Lapsed ${stamp()}`;
   const p = await api.post('/participants/individuals', { existingMember: true, displayName: name, nic: randomNic(), mobile: '0771234567' });
   const lapsed = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10);
-  const saved = await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2006-06-06', category: 'IndividualNormal', validUntil: lapsed });
+  const saved = await api.post(`/participants/${p.id}/existing-member`, { memberSince: '2006-06-06', category: 'IndividualNormal', nomineeName: 'Kamala Perera', nomineeRelationship: 'Mother', nomineeContact: '0712223334', validUntil: lapsed });
   await api.post('/members/evaluate-lifecycle');
   const m = { participantId: p.id, id: saved.memberId };
   expect(await ledger(m)).toHaveLength(0);
@@ -214,7 +215,7 @@ test('MF-5: the renewal notice window is a saved setting that drives Subscriptio
   const original = (await api.get('/settings/Lifecycle')).value;
   const m = await approved(`Manual Window ${stamp()}`);
   const valid = (await api.get(`/participants/${m.participantId}`)).member.validUntil.slice(0, 10);
-  const left = Math.round((Date.parse(valid) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
+  const left = Math.round((Date.parse(valid) - Date.parse(new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10))) / 86400000);
   const listed = async () => (await api.get('/dashboard/analytics')).fees.endingSoon.some((r) => r.memberId === m.id);
   for (const days of [30, 365]) {
     await api.put('/settings/Lifecycle', { value: { ...original, expiryAlertDays: days }, reason: 'Manual fee e2e window' });

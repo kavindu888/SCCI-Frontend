@@ -9,6 +9,7 @@ import { LoadingButton } from '@/components/common/LoadingButton';
 import DatePicker from '@/components/common/DatePicker';
 import { addFee, getFeeOptions } from '@/api/members.api';
 import { formatCurrency, formatDate } from '@/lib/formatters';
+import { currentYear } from '@/lib/dates';
 
 const label = 'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1';
 const control = 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white';
@@ -46,6 +47,12 @@ function AddFeeForm({ memberId, onAdded, onShowRecord, onClose }) {
   const duplicate = existing
     ? { message: option.yearly ? `${option.label} for ${shownYear} is already in the ledger.` : `${option.label} is already in the ledger (${existing.year}).`, paymentId: existing.id }
     : refused?.paymentId ? refused : null;
+  const yearAmount = option.amounts ? option.amounts[shownYear] ?? null : option.amount;
+  const yearMissing = Boolean(data.feeYears) && !data.feeYears.includes(Number(shownYear));
+  const configured = option.amounts ? yearAmount !== null && !yearMissing : option.configured;
+  const notConfigured = yearMissing
+    ? `No fee set for ${shownYear} in Settings. Add that fee year first.`
+    : option.message || `Fee not configured in Settings for ${shownYear}.`;
   const covered = option.type === 'AnnualFee' && data.validUntil && Number(shownYear) < Number(data.validUntil.slice(0, 4));
   const choose = (value) => {
     setType(value);
@@ -87,7 +94,7 @@ function AddFeeForm({ memberId, onAdded, onShowRecord, onClose }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className={label} htmlFor="add-fee-year">Year *</label>
-          <Input id="add-fee-year" type="number" required min={2000} max={new Date().getFullYear() + 5} value={shownYear}
+          <Input id="add-fee-year" type="number" required min={1900} max={currentYear() + 5} value={shownYear}
             onChange={(e) => { setYear(e.target.value); setRefused(null); }} className={control} />
         </div>
         <div>
@@ -108,13 +115,13 @@ function AddFeeForm({ memberId, onAdded, onShowRecord, onClose }) {
       <div>
         <span className={label}>Amount (from Settings, Fee Matrix)</span>
         <p className={`${control} font-mono font-bold bg-slate-50 dark:bg-slate-800`} data-testid="add-fee-amount">
-          {option.configured ? formatCurrency(option.amount) : '-'}
+          {configured ? formatCurrency(yearAmount) : '-'}
         </p>
       </div>
 
-      {!option.configured && (
+      {!configured && (
         <p role="alert" className={`${notice} ${amber}`} data-testid="add-fee-not-configured">
-          {option.message} <Link to="/admin/settings?tab=fees" className="underline font-semibold">Open the Fee Matrix</Link>
+          {notConfigured} <Link to="/admin/settings?tab=fees" className="underline font-semibold">Open the Fee Matrix</Link>
         </p>
       )}
 
@@ -137,7 +144,7 @@ function AddFeeForm({ memberId, onAdded, onShowRecord, onClose }) {
 
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-        <LoadingButton type="submit" size="sm" loading={saving} disabled={!option.configured || Boolean(existing)} data-testid="add-fee-save"
+        <LoadingButton type="submit" size="sm" loading={saving} disabled={!configured || Boolean(existing)} data-testid="add-fee-save"
           className="bg-primary text-white">
           Add fee
         </LoadingButton>
